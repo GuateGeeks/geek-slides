@@ -1,13 +1,13 @@
 import { createBrowserRouter, type RouteObject } from "react-router";
 import { Layout } from "../components/Layout";
 import {
-  ControlPage,
   EditorPage,
   HomePage,
   NotFoundPage,
   PresentPage,
   PresenterGate,
 } from "../pages/pages";
+import { ControlPage } from "../features/presenter/ControlPage";
 import { JoinPage } from "../features/participant/JoinPage";
 import { ParticipantPage } from "../features/participant/ParticipantPage";
 import { PresentationsPage } from "../features/presentations/PresentationsPage";

@@ -1,0 +1,179 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
+import type { PublicState, Slide } from "@geek-slides/shared";
+
+const callFunction = vi.fn();
+let rejectWith: unknown = null;
+vi.mock("../../../src/lib/callFunction", () => ({
+  callFunction: async (...a: unknown[]) => {
+    if (rejectWith) throw rejectWith;
+    return callFunction(...a);
+  },
+}));
+vi.mock("qrcode", () => ({ default: { toDataURL: async () => "data:image/png;base64,AAAA" } }));
+
+let hookValue: { state: PublicState | null; connection: "connecting" | "live" | "offline"; error: unknown; retry: () => void };
+vi.mock("../../../src/features/sessions/usePublicState", () => ({ usePublicState: () => hookValue }));
+vi.mock("../../../src/features/sessions/useSessionDoc", () => ({
+  useSessionDoc: () => ({ joinCode: "ABC234", presentationId: "p1", versionId: "v1", hostId: "u1" }),
+}));
+vi.mock("../../../src/features/sessions/useVersion", () => ({ useVersion: () => ({ title: "Demo", slides }) }));
+let responses: unknown[] = [];
+vi.mock("../../../src/features/presenter/useResponses", () => ({ useResponses: () => responses }));
+vi.mock("../../../src/features/presenter/usePresenceCount", () => ({ usePresenceCount: () => 2 }));
+
+import { ControlPage } from "../../../src/features/presenter/ControlPage";
+import { AppError, messageFor } from "../../../src/lib/errors";
+import { joinUrl } from "../../../src/lib/publicUrl";
+
+const mcInteraction = {
+  id: "a1",
+  type: "multiple-choice" as const,
+  prompt: "¿Cuál prefieres?",
+  config: {
+    options: [
+      { id: "o1", label: "Rojo" },
+      { id: "o2", label: "Azul" },
+    ],
+    multiple: false,
+    minSelections: 1,
+    maxSelections: 1,
+  },
+  resultMode: "bar-chart" as const,
+  revealPolicy: "presenter-controlled" as const,
+  allowUpdate: false,
+  timeLimitSeconds: null,
+};
+const slides: Slide[] = [
+  { id: "s1", h: 0, v: 0, title: "Intro", notes: "Nota privada", interaction: null } as Slide,
+  { id: "s2", h: 1, v: 0, title: "Pregunta", interaction: mcInteraction } as Slide,
+  { id: "s3", h: 2, v: 0, title: "Cierre", interaction: null } as Slide,
+];
+const base: PublicState = {
+  sessionId: "S1",
+  status: "live",
+  currentSlideId: "s1",
+  horizontalIndex: 0,
+  verticalIndex: 0,
+  fragmentIndex: -1,
+  activityId: null,
+  activityPhase: "none",
+  revision: 4,
+  resultsVisible: false,
+  liveResults: false,
+  activity: null,
+  results: null,
+  updatedAt: "x",
+};
+const show = (over: Partial<PublicState> = {}) => {
+  hookValue = { state: { ...base, ...over }, connection: "live", error: null, retry: () => undefined };
+};
+function setup() {
+  render(
+    <MemoryRouter initialEntries={["/control/S1"]}>
+      <Routes>
+        <Route path="/control/:sessionId" element={<ControlPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  return userEvent.setup();
+}
+const commandButtons = () =>
+  screen.getAllByRole("button").concat(screen.queryAllByRole("switch")).concat(screen.queryAllByRole("checkbox"));
+
+describe("ControlPage", () => {
+  beforeEach(() => {
+    callFunction.mockReset();
+    callFunction.mockResolvedValue({ revision: 5 });
+    rejectWith = null;
+    responses = [];
+    show();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("muestra el código grande y un QR con la URL de unión", async () => {
+    setup();
+    expect(screen.getByText("ABC234")).toBeTruthy();
+    const img = await screen.findByAltText(new RegExp(joinUrl("ABC234").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    await waitFor(() => expect(img.getAttribute("src")).toMatch(/^data:image/));
+  });
+
+  it("muestra slide actual, siguiente y notas privadas", () => {
+    setup();
+    expect(screen.getByText("Intro")).toBeTruthy();
+    expect(screen.getByText("Pregunta")).toBeTruthy();
+    expect(screen.getByText("Nota privada")).toBeTruthy();
+  });
+
+  it("Siguiente llama controlSession con la revisión actual", async () => {
+    const u = setup();
+    await u.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(callFunction).toHaveBeenCalledWith("controlSession", {
+      sessionId: "S1",
+      expectedRevision: 4,
+      command: "navigate",
+      targetSlideId: "s2",
+    });
+  });
+
+  it("mientras hay un comando pendiente todos los controles están deshabilitados", async () => {
+    callFunction.mockReturnValue(new Promise(() => undefined));
+    const u = setup();
+    await u.click(screen.getByRole("button", { name: "Siguiente" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Finalizar" }) as HTMLButtonElement).disabled).toBe(true));
+    for (const el of commandButtons()) expect((el as HTMLButtonElement).disabled).toBe(true);
+    expect(callFunction).toHaveBeenCalledTimes(1);
+  });
+
+  it("REVISION_CONFLICT avisa y rehabilita los botones", async () => {
+    rejectWith = new AppError("REVISION_CONFLICT", { currentRevision: 6 });
+    const u = setup();
+    await u.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(messageFor("REVISION_CONFLICT"));
+    expect((screen.getByRole("button", { name: "Siguiente" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("Finalizar pide confirmación antes de llamar end", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const u = setup();
+    await u.click(screen.getByRole("button", { name: "Finalizar" }));
+    expect(callFunction).not.toHaveBeenCalled();
+    await u.click(screen.getByRole("button", { name: "Finalizar" }));
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(callFunction).toHaveBeenCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, command: "end" });
+  });
+
+  it("muestra conectados y respuestas", () => {
+    responses = [{ optionIds: ["o1"] }, { optionIds: ["o1"] }, { optionIds: ["o2"] }];
+    setup();
+    expect(screen.getByText("Conectados (aprox.): 2")).toBeTruthy();
+    expect(screen.getByText("Respuestas: 3")).toBeTruthy();
+  });
+
+  it("el interruptor de resultados en vivo envía el valor contrario", async () => {
+    const u = setup();
+    await u.click(screen.getByLabelText("Resultados en vivo en el proyector"));
+    expect(callFunction).toHaveBeenCalledWith("controlSession", {
+      sessionId: "S1",
+      expectedRevision: 4,
+      command: "setLiveResults",
+      enabled: true,
+    });
+  });
+
+  it("en lobby solo Iniciar y Finalizar están habilitados", () => {
+    show({ status: "lobby", currentSlideId: null });
+    setup();
+    const enabled = screen
+      .getAllByRole("button")
+      .filter((b) => !(b as HTMLButtonElement).disabled)
+      .map((b) => b.textContent);
+    expect(enabled.sort()).toEqual(["Finalizar", "Iniciar"]);
+  });
+});
