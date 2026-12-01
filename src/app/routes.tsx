@@ -8,9 +8,9 @@ import {
   NotFoundPage,
   ParticipantSessionPage,
   PresentPage,
-  PresentationsPage,
   PresenterGate,
 } from "../pages/pages";
+import { PresentationsPage } from "../features/presentations/PresentationsPage";
 
 export const routes: RouteObject[] = [
   {
