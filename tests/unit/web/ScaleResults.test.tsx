@@ -1,0 +1,44 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { ScaleResults } from "../../../src/interactions/scale/ScaleResults";
+
+const activity = (min: number, max: number, step: number) =>
+  ({ id: "a1", type: "scale", prompt: "p", config: { min, max, step, minLabel: "Poco", maxLabel: "Mucho" }, resultMode: "distribution" }) as never;
+
+describe("ScaleResults", () => {
+  afterEach(cleanup);
+  it("una fila por valor con conteo y porcentaje, y pie con media", () => {
+    render(
+      <ScaleResults
+        activity={activity(1, 5, 1)}
+        results={{ type: "scale", respondents: 3, distribution: { "1": 0, "2": 1, "3": 0, "4": 2, "5": 0 }, mean: 3.33 }}
+      />,
+    );
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(5);
+    expect(items[1]?.textContent).toContain("1 · 33 %");
+    expect(items[3]?.textContent).toContain("2 · 67 %");
+    expect(screen.getByText("3 respuestas · media 3,33")).toBeTruthy();
+  });
+  it("paso decimal y rango negativo", () => {
+    render(
+      <ScaleResults
+        activity={activity(-1, 0.5, 0.5)}
+        results={{ type: "scale", respondents: 1, distribution: { "-1": 0, "-0.5": 1, "0": 0, "0.5": 0 }, mean: -0.5 }}
+      />,
+    );
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(4);
+    expect(items[1]?.textContent).toContain("-0,5");
+    expect(items[1]?.textContent).toContain("100 %");
+  });
+  it("sin respuestas", () => {
+    render(<ScaleResults activity={activity(1, 3, 1)} results={{ type: "scale", respondents: 0, distribution: { "1": 0, "2": 0, "3": 0 }, mean: null }} />);
+    expect(screen.getByText("Sin respuestas todavía")).toBeTruthy();
+  });
+  it("media nula con respuestas dice sin respuestas en el pie", () => {
+    render(<ScaleResults activity={activity(1, 3, 1)} results={{ type: "scale", respondents: 1, distribution: { "1": 1, "2": 0, "3": 0 }, mean: null }} />);
+    expect(screen.getByText("1 respuestas · media sin respuestas")).toBeTruthy();
+  });
+});

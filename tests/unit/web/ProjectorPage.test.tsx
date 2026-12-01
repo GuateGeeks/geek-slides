@@ -18,9 +18,9 @@ vi.mock("../../../src/features/projector/RevealDeck", () => ({
 let hookValue: { state: PublicState | null; connection: string; error: unknown; retry: () => void };
 let sessionHook: { session: unknown; error: unknown; retry: () => void };
 let versionHook: { version: unknown; error: unknown; retry: () => void };
-let responses: unknown[] = [];
+let records: unknown[] = [];
 let loaded = true;
-const useResponses = vi.fn((_sid: string, _aid: string | null) => ({ responses, loaded, error: null, retry: () => undefined }));
+const useResponses = vi.fn((_sid: string, _aid: string | null) => ({ records, loaded, error: null, retry: () => undefined }));
 vi.mock("../../../src/features/sessions/usePublicState", () => ({ usePublicState: () => hookValue }));
 vi.mock("../../../src/features/sessions/useSessionDoc", () => ({ useSessionDoc: () => sessionHook }));
 vi.mock("../../../src/features/sessions/useVersion", () => ({ useVersion: () => versionHook }));
@@ -52,6 +52,7 @@ const base: PublicState = {
   activityId: "a1", activityPhase: "open", revision: 3, resultsVisible: false, liveResults: false,
   activity, results: null, updatedAt: "x",
 } as PublicState;
+const rec = (id: string, value: unknown, moderation: string | null = null) => ({ id, value, moderation, updatedAtMs: 1 });
 const published = { type: "multiple-choice", respondents: 5, counts: { o1: 5, o2: 0 } };
 const show = (over: Partial<PublicState> = {}) => {
   hookValue = { state: { ...base, ...over }, connection: "live", error: null, retry: () => undefined };
@@ -66,7 +67,7 @@ const renderPage = () =>
   );
 
 beforeEach(() => {
-  responses = [];
+  records = [];
   loaded = true;
   useResponses.mockClear();
   sessionHook = { session: { joinCode: "ABC123", presentationId: "p", versionId: "v" }, error: null, retry: () => undefined };
@@ -89,14 +90,14 @@ describe("ProjectorPage", () => {
     expect(screen.queryByText(/Entra en/)).toBeNull();
   });
   it("resultsVisible sin en vivo usa state.results y no escucha respuestas", () => {
-    responses = [{ optionIds: ["o2"] }];
+    records = [rec("r1", { optionIds: ["o2"] })];
     show({ resultsVisible: true, liveResults: false, results: published as never });
     renderPage();
     expect(screen.getByText("5 · 100 %")).toBeTruthy();
     expect(useResponses).toHaveBeenCalledWith("S1", null);
   });
   it("en vivo agrega las respuestas de useResponses", () => {
-    responses = [{ optionIds: ["o2"] }, { optionIds: ["o2"] }];
+    records = [rec("r1", { optionIds: ["o2"] }), rec("r2", { optionIds: ["o2"] })];
     show({ resultsVisible: true, liveResults: true, results: published as never });
     renderPage();
     expect(useResponses).toHaveBeenCalledWith("S1", "a1");
@@ -138,5 +139,19 @@ describe("ProjectorPage", () => {
     expect(screen.getByRole("alert")).toBeTruthy();
     screen.getByRole("button", { name: "Reintentar" }).click();
     expect(retry).toHaveBeenCalled();
+  });
+  it("texto libre en vivo: el texto pendiente no está en el DOM y el aprobado sí", () => {
+    const ft = { id: "a1", type: "free-text" as const, prompt: "¿Algo?", config: { maxLength: 200 }, resultMode: "text-list" as const, revealPolicy: "presenter-controlled" as const, allowUpdate: false, timeLimitSeconds: null };
+    versionHook = { version: { title: "Demo", slides: [{ ...slides[1], interaction: ft }] }, error: null, retry: () => undefined };
+    records = [rec("r1", { text: "texto aprobado" }, "approved"), rec("r2", { text: "texto pendiente" }, "pending")];
+    show({
+      resultsVisible: true,
+      liveResults: true,
+      activity: { id: "a1", type: "free-text", prompt: "¿Algo?", config: ft.config, resultMode: "text-list" } as never,
+      results: { type: "free-text", respondents: 0, approvedCount: 0, items: [] } as never,
+    });
+    renderPage();
+    expect(screen.getByText("texto aprobado")).toBeTruthy();
+    expect(screen.queryByText("texto pendiente")).toBeNull();
   });
 });

@@ -3,11 +3,10 @@ import { aggregate, type ActivityResults } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { QrCode } from "../../components/QrCode";
-import { ResultsBars } from "../../interactions/multiple-choice/ResultsBars";
+import { getInteractionUi } from "../../interactions/registry";
 import { AppError } from "../../lib/errors";
 import { joinUrl } from "../../lib/publicUrl";
 import { useResponses } from "../presenter/useResponses";
-import { toRecords } from "../presenter/toRecords";
 import { usePublicState } from "../sessions/usePublicState";
 import { useSessionDoc } from "../sessions/useSessionDoc";
 import { useVersion } from "../sessions/useVersion";
@@ -19,7 +18,7 @@ export function ProjectorPage() {
   const { session, error: sessionError, retry: retrySession } = useSessionDoc(sessionId);
   const { version, error: versionError, retry: retryVersion } = useVersion(session?.presentationId, session?.versionId);
   const live = !!state && state.resultsVisible && state.liveResults;
-  const { responses, loaded, error: responsesError, retry: retryResponses } = useResponses(sessionId, live ? (state?.activityId ?? null) : null);
+  const { records, loaded, error: responsesError, retry: retryResponses } = useResponses(sessionId, live ? (state?.activityId ?? null) : null);
 
   const failures: { error: AppError; retry: () => void }[] = [];
   for (const [e, r] of [[error, retry], [sessionError, retrySession], [versionError, retryVersion], [responsesError, retryResponses]] as const) {
@@ -48,8 +47,9 @@ export function ProjectorPage() {
   let results: ActivityResults | null = null;
   if (state.resultsVisible && state.activity) {
     // En vivo, hasta que llegue el primer snapshot de respuestas se muestra la instantánea publicada (evita parpadear «Sin respuestas todavía»).
-    results = live ? (loaded ? (interaction ? aggregate(interaction, toRecords(responses)) : null) : state.results) : state.results;
+    results = live ? (loaded ? (interaction ? aggregate(interaction, records) : null) : state.results) : state.results;
   }
+  const Results = interaction ? getInteractionUi(interaction.type)?.Results : undefined;
   const showJoin = (state.activityPhase === "open" || state.status === "lobby") && !!session;
   const url = session ? joinUrl(session.joinCode) : "";
 
@@ -60,10 +60,10 @@ export function ProjectorPage() {
         <p className="absolute inset-x-0 top-8 z-10 text-center text-3xl font-bold">La sesión aún no empieza</p>
       )}
       {version && <RevealDeck slides={slides} h={state.horizontalIndex} v={state.verticalIndex} />}
-      {results && state.activity && (
+      {results && Results && state.activity && (
         <aside aria-label="Resultados" className="absolute right-8 top-8 z-10 w-[min(36rem,45vw)] rounded-xl bg-white p-6 text-xl text-slate-900 shadow-xl">
           <h2 className="mb-3 text-2xl font-bold">{state.activity.prompt}</h2>
-          <ResultsBars results={results} activity={state.activity} />
+          <Results results={results} activity={state.activity} />
         </aside>
       )}
       {showJoin && (

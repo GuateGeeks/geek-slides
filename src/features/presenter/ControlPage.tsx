@@ -7,13 +7,12 @@ import { QrCode } from "../../components/QrCode";
 import { callFunction } from "../../lib/callFunction";
 import { AppError } from "../../lib/errors";
 import { joinUrl } from "../../lib/publicUrl";
-import { ResultsBars } from "../../interactions/multiple-choice/ResultsBars";
+import { getInteractionUi } from "../../interactions/registry";
 import { usePublicState } from "../sessions/usePublicState";
 import { useSessionDoc } from "../sessions/useSessionDoc";
 import { useVersion } from "../sessions/useVersion";
 import { usePresenceCount } from "./usePresenceCount";
 import { useResponses } from "./useResponses";
-import { toRecords } from "./toRecords";
 
 type Params = Record<string, unknown>;
 
@@ -22,7 +21,7 @@ export function ControlPage() {
   const { state, error, retry, apply } = usePublicState(sessionId);
   const { session, error: sessionError, retry: retrySession } = useSessionDoc(sessionId);
   const { version, error: versionError, retry: retryVersion } = useVersion(session?.presentationId, session?.versionId);
-  const { responses, error: responsesError, retry: retryResponses } = useResponses(sessionId, state?.activityId ?? null);
+  const { records, error: responsesError, retry: retryResponses } = useResponses(sessionId, state?.activityId ?? null);
   const connected = usePresenceCount(sessionId);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -59,8 +58,8 @@ export function ControlPage() {
   const nextId = state?.currentSlideId ? neighborSlideId(slides, state.currentSlideId, "next") : null;
   const next = nextId ? slides.find((s) => s.id === nextId) ?? null : null;
   const interaction = current?.interaction ?? null;
-  const privateResults =
-    interaction?.type === "multiple-choice" && state?.activity ? aggregate(interaction, toRecords(responses)) : null;
+  const privateResults = interaction && state?.activity ? aggregate(interaction, records) : null;
+  const Results = interaction ? getInteractionUi(interaction.type)?.Results : undefined;
 
   const status = state?.status;
   const live = status === "live";
@@ -178,11 +177,11 @@ export function ControlPage() {
           )
         )}
         <p>Conectados (aprox.): {connected}</p>
-        <p>{responsesError ? "Respuestas: no disponible" : `Respuestas: ${responses.length}`}</p>
-        {privateResults && state?.activity && (
+        <p>{responsesError ? "Respuestas: no disponible" : `Respuestas: ${records.length}`}</p>
+        {privateResults && Results && state?.activity && (
           <div className="grid gap-2">
             <h2 className="font-bold">Resultados (privados)</h2>
-            <ResultsBars results={privateResults} activity={state.activity} />
+            <Results results={privateResults} activity={state.activity} />
           </div>
         )}
       </aside>

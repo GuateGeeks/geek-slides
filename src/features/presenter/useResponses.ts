@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { collection, onSnapshot, query, where } from "firebase/firestore";
-import type { ResponseValue } from "@geek-slides/shared";
+import type { Moderation, ResponseRecord, ResponseValue } from "@geek-slides/shared";
 import { db } from "../../lib/firebase";
 import { AppError } from "../../lib/errors";
 
@@ -8,18 +8,30 @@ import { AppError } from "../../lib/errors";
 export function useResponses(
   sessionId: string,
   activityId: string | null,
-): { responses: ResponseValue[]; error: AppError | null; loaded: boolean; retry: () => void } {
+): { records: ResponseRecord[]; error: AppError | null; loaded: boolean; retry: () => void } {
   const [attempt, setAttempt] = useState(0);
-  const [value, setValue] = useState<{ responses: ResponseValue[]; error: AppError | null; loaded: boolean }>({ responses: [], error: null, loaded: false });
+  const [value, setValue] = useState<{ records: ResponseRecord[]; error: AppError | null; loaded: boolean }>({ records: [], error: null, loaded: false });
   useEffect(() => {
-    setValue({ responses: [], error: null, loaded: false });
+    setValue({ records: [], error: null, loaded: false });
     if (!activityId) return;
     return onSnapshot(
       query(collection(db, "sessions", sessionId, "responses"), where("activityId", "==", activityId)),
-      (snap) => setValue({ responses: snap.docs.map((d) => d.data().value as ResponseValue), error: null, loaded: true }),
+      (snap) => setValue({
+          records: snap.docs.map((d) => {
+            const data = d.data();
+            return {
+              id: d.id,
+              value: data.value as ResponseValue,
+              moderation: (data.moderation as Moderation | undefined) ?? null,
+              updatedAtMs: (data.updatedAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0,
+            };
+          }),
+          error: null,
+          loaded: true,
+        }),
       (err) =>
         setValue({
-          responses: [],
+          records: [],
           loaded: false,
           error: new AppError((err as { code?: string }).code === "permission-denied" ? "FORBIDDEN" : "UNAVAILABLE"),
         }),

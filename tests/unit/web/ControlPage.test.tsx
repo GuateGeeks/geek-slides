@@ -37,8 +37,8 @@ vi.mock("../../../src/features/sessions/useSessionDoc", () => ({
   useSessionDoc: () => sessionHook,
 }));
 vi.mock("../../../src/features/sessions/useVersion", () => ({ useVersion: () => versionHook }));
-let responses: unknown[] = [];
-vi.mock("../../../src/features/presenter/useResponses", () => ({ useResponses: () => ({ responses, error: responsesError, retry: retryResponses }) }));
+let records: unknown[] = [];
+vi.mock("../../../src/features/presenter/useResponses", () => ({ useResponses: () => ({ records, error: responsesError, retry: retryResponses }) }));
 vi.mock("../../../src/features/presenter/usePresenceCount", () => ({ usePresenceCount: () => 2 }));
 
 import { ControlPage } from "../../../src/features/presenter/ControlPage";
@@ -105,7 +105,7 @@ describe("ControlPage", () => {
     callFunction.mockReset();
     callFunction.mockResolvedValue({ revision: 5 });
     rejectWith = null;
-    responses = [];
+    records = [];
     responsesError = null;
     retrySession.mockReset();
     retryVersion.mockReset();
@@ -215,10 +215,23 @@ describe("ControlPage", () => {
   });
 
   it("muestra conectados y respuestas", () => {
-    responses = [{ optionIds: ["o1"] }, { optionIds: ["o1"] }, { optionIds: ["o2"] }];
+    records = ["o1", "o1", "o2"].map((o, i) => ({ id: `r${i}`, value: { optionIds: [o] }, moderation: null, updatedAtMs: 1 }));
     setup();
     expect(screen.getByText("Conectados (aprox.): 2")).toBeTruthy();
     expect(screen.getByText("Respuestas: 3")).toBeTruthy();
+  });
+
+  it("opción múltiple muestra barras privadas con los registros", () => {
+    records = ["o1", "o1", "o2"].map((o, i) => ({ id: `r${i}`, value: { optionIds: [o] }, moderation: null, updatedAtMs: 1 }));
+    show({
+      currentSlideId: "s2",
+      activityId: "a1",
+      activityPhase: "open",
+      activity: { id: "a1", type: "multiple-choice", prompt: "¿Cuál prefieres?", config: mcInteraction.config, resultMode: "bar-chart" } as never,
+    });
+    setup();
+    expect(screen.getByText("Resultados (privados)")).toBeTruthy();
+    expect(screen.getByText("2 · 67 %")).toBeTruthy();
   });
 
   it("el interruptor de resultados en vivo envía el valor contrario", async () => {
