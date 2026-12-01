@@ -142,4 +142,78 @@ describe("submitResponse", () => {
     expect(docs.size).toBe(accepted);
     await expect(send("alice", { optionIds: ["a"] })).rejects.toMatchObject({ code: "ACTIVITY_CLOSED" });
   });
+
+  describe("moderación y escala", () => {
+    const at = (sid: string, uid: string) => db.doc(`sessions/${sid}/responses/activity-03__${uid}`);
+    const sendText = (send: ReturnType<typeof makeHelpers>["send"], uid: string, text: string) =>
+      send(uid, { text }, { expectedActivityId: "activity-03" });
+    async function textSetup(auto: boolean) {
+      const s = await setup();
+      if (auto) await s.ctl({ command: "setAutoApprove", enabled: true });
+      await s.ctl({ command: "navigate", targetSlideId: "slide-03" });
+      return s;
+    }
+
+    it("texto libre entra pending sin automático y approved con automático", async () => {
+      const off = await textSetup(false);
+      await sendText(off.send, "alice", "hola");
+      expect((await at(off.sessionId, "alice").get()).data()).toMatchObject({ moderation: "pending", moderatedAt: null });
+      await clearEmulators();
+      const on = await textSetup(true);
+      await sendText(on.send, "alice", "hola");
+      expect((await at(on.sessionId, "alice").get()).data()).toMatchObject({ moderation: "approved", moderatedAt: null });
+    });
+
+    it("aprobado y luego editado con aprobación manual vuelve a pending", async () => {
+      const { sessionId, send, ctl } = await textSetup(true);
+      await sendText(send, "alice", "uno");
+      expect((await at(sessionId, "alice").get()).get("moderation")).toBe("approved");
+      await ctl({ command: "setAutoApprove", enabled: false });
+      await sendText(send, "alice", "dos");
+      expect((await at(sessionId, "alice").get()).data()).toMatchObject({ moderation: "pending", value: { text: "dos" } });
+    });
+
+    it("hidden sigue hidden al editar aunque el automático esté encendido", async () => {
+      const { sessionId, send } = await textSetup(true);
+      await sendText(send, "alice", "uno");
+      await at(sessionId, "alice").update({ moderation: "hidden" });
+      await sendText(send, "alice", "dos");
+      expect((await at(sessionId, "alice").get()).data()).toMatchObject({ moderation: "hidden", value: { text: "dos" } });
+    });
+
+    it("reenvío idéntico conserva el estado y no escribe el documento", async () => {
+      const { sessionId, send, ctl } = await textSetup(false);
+      await sendText(send, "alice", "uno");
+      await at(sessionId, "alice").update({ moderation: "hidden" });
+      const before = (await at(sessionId, "alice").get()).data()!;
+      await ctl({ command: "setAutoApprove", enabled: true });
+      await sendText(send, "alice", "uno");
+      expect((await at(sessionId, "alice").get()).data()).toEqual(before);
+    });
+
+    it("encender el automático no aprueba pendientes con texto idéntico", async () => {
+      const { sessionId, send, ctl } = await textSetup(false);
+      await sendText(send, "alice", "uno");
+      await ctl({ command: "setAutoApprove", enabled: true });
+      await sendText(send, "alice", "uno");
+      expect((await at(sessionId, "alice").get()).get("moderation")).toBe("pending");
+    });
+
+    it("las respuestas que no son texto libre no guardan moderación", async () => {
+      const { sessionId, send } = await setup();
+      await send("alice", { optionIds: ["a"] });
+      const d = (await db.doc(`sessions/${sessionId}/responses/activity-02__alice`).get()).data()!;
+      expect(d).not.toHaveProperty("moderation");
+      expect(d).not.toHaveProperty("moderatedAt");
+    });
+
+    it("escala: 4 se acepta y 2.5 es INVALID_ARGUMENT", async () => {
+      const { sessionId, send, ctl } = await setup();
+      await ctl({ command: "navigate", targetSlideId: "slide-04" });
+      const r = await send("alice", { value: 4 }, { expectedActivityId: "activity-04" });
+      expect(r.value).toEqual({ value: 4 });
+      await expect(send("bob", { value: 2.5 }, { expectedActivityId: "activity-04" })).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+      expect(await responseCount(sessionId)).toBe(1);
+    });
+  });
 });

@@ -117,6 +117,25 @@ describe("controlSession", () => {
     expect(refreshed.publicState.results).toEqual({ type: "multiple-choice", respondents: 1, counts: { a: 1, b: 0, c: 0 } });
   });
 
+  it("publishResults de texto libre publica solo aprobados y no filtra pendientes", async () => {
+    const { sessionId, ctl } = await setup();
+    await ctl({ command: "start" }, 0);
+    await ctl({ command: "navigate", targetSlideId: "slide-03" }, 1);
+    const now = Timestamp.now();
+    for (const [uid, text, moderation] of [["alice", "texto aprobado", "approved"], ["bob", "secreto pendiente", "pending"]] as const) {
+      await db.doc(`sessions/${sessionId}/responses/activity-03__${uid}`).set({
+        activityId: "activity-03", uid, value: { text }, moderation, moderatedAt: null, requestId: rid(), createdAt: now, updatedAt: now,
+      });
+    }
+    const r = await ctl({ command: "publishResults" }, 2);
+    const results = r.publicState.results as { type: string; items: { id: string; text: string }[] };
+    expect(results.type).toBe("free-text");
+    expect(results.items.map((i) => i.text)).toEqual(["texto aprobado"]);
+    const stored = await publicDoc(sessionId);
+    expect(JSON.stringify(stored)).not.toContain("secreto pendiente");
+    expect(JSON.stringify(stored)).not.toContain("alice");
+  });
+
   it("setAutoApprove cambia autoApproveText en el documento e incrementa revision", async () => {
     const { sessionId, ctl } = await setup();
     expect((await db.doc(`sessions/${sessionId}`).get()).data()!.autoApproveText).toBe(false);

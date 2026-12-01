@@ -1,6 +1,8 @@
 import {
   idSchema,
   isActivityOpen,
+  nextModeration,
+  type Moderation,
   requestIdSchema,
   sameResponse,
   SUPPORTED_RESPONSE_TYPES,
@@ -86,6 +88,9 @@ export async function handleSubmitResponse(ctx: CallContext, data: SubmitRespons
     const normalized = parsed.value;
 
     const now = Timestamp.now();
+    const isText = interaction.type === "free-text";
+    const moderationFor = (textChanged: boolean) =>
+      nextModeration((previous.get("moderation") as Moderation | undefined) ?? null, state.autoApproveText, textChanged);
     let stored: FirebaseFirestore.DocumentData;
     if (previous.exists) {
       if (sameResponse(previous.get("value") as ResponseValue, normalized)) {
@@ -93,7 +98,13 @@ export async function handleSubmitResponse(ctx: CallContext, data: SubmitRespons
       } else if (!interaction.allowUpdate) {
         fail("ALREADY_SUBMITTED", "Ya enviaste tu respuesta.");
       } else {
-        stored = { ...previous.data()!, value: normalized, requestId, updatedAt: now };
+        stored = {
+          ...previous.data()!,
+          value: normalized,
+          requestId,
+          updatedAt: now,
+          ...(isText ? { moderation: moderationFor(true) } : {}),
+        };
         tx.set(responseRef, stored);
       }
     } else {
@@ -104,6 +115,7 @@ export async function handleSubmitResponse(ctx: CallContext, data: SubmitRespons
         requestId,
         createdAt: now,
         updatedAt: now,
+        ...(isText ? { moderation: moderationFor(true), moderatedAt: null } : {}),
       };
       tx.set(responseRef, stored);
     }
