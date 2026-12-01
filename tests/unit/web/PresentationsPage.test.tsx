@@ -25,6 +25,9 @@ vi.mock("../../../src/features/presentations/usePresentations", () => ({
   }),
 }));
 
+let mySessions: { sessions: unknown[]; error: unknown; loaded: boolean; retry: () => void } = { sessions: [], error: null, loaded: true, retry: () => {} };
+vi.mock("../../../src/features/presentations/useMySessions", () => ({ useMySessions: () => mySessions }));
+
 import { PresentationsPage } from "../../../src/features/presentations/PresentationsPage";
 import { AppError } from "../../../src/lib/errors";
 
@@ -34,6 +37,7 @@ function setup() {
       <Routes>
         <Route path="/presentations" element={<PresentationsPage />} />
         <Route path="/control/:sessionId" element={<p>Panel S1</p>} />
+        <Route path="/reports/:sessionId" element={<p>Reporte</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -46,6 +50,7 @@ describe("PresentationsPage", () => {
   beforeEach(() => {
     callFunction.mockReset();
     rejectWith = null;
+    mySessions = { sessions: [], error: null, loaded: true, retry: () => {} };
   });
   afterEach(cleanup);
 
@@ -97,5 +102,51 @@ describe("PresentationsPage", () => {
     await u.click(screen.getByRole("button", { name: /Crear sesión/ }));
     expect(callFunction).toHaveBeenCalledWith("createSession", { presentationId: "p1", versionId: "v1" });
     expect(await screen.findByText("Panel S1")).toBeTruthy();
+  });
+
+  describe("Mis sesiones", () => {
+    const base = { joinCode: "ABC234", createdAtMs: Date.UTC(2026, 10, 30, 15, 0) };
+    it("una fila por sesión con título, código, estado, fecha y enlaces", () => {
+      mySessions.sessions = [
+        { id: "S1", presentationId: "p1", status: "lobby", ...base },
+        { id: "S2", presentationId: "p1", status: "live", ...base, joinCode: "LIVE22" },
+        { id: "S3", presentationId: "zzz", status: "ended", ...base, joinCode: "END222" },
+      ];
+      setup();
+      expect(screen.getByRole("heading", { name: "Mis sesiones" })).toBeTruthy();
+      const rows = screen.getAllByRole("listitem").filter((li) => li.textContent?.includes("Código"));
+      expect(rows).toHaveLength(3);
+      expect(rows[0]!.textContent).toContain("IA en la educación");
+      expect(rows[0]!.textContent).toContain("ABC234");
+      expect(rows[0]!.textContent).toContain("En espera");
+      expect(rows[0]!.textContent).toContain(new Date(base.createdAtMs).toLocaleString("es"));
+      expect(rows[1]!.textContent).toContain("En vivo");
+      expect(rows[2]!.textContent).toContain("Finalizada");
+      expect(rows[2]!.textContent).toContain("Presentación sin título");
+      const panel = rows[0]!.querySelector('a[href="/control/S1"]');
+      expect(panel?.textContent).toBe("Panel");
+      expect(rows[0]!.querySelector('a[href="/reports/S1"]')?.textContent).toBe("Reporte");
+    });
+
+    it("sin sesiones: texto vacío", () => {
+      setup();
+      expect(screen.getByText("Todavía no has creado sesiones")).toBeTruthy();
+    });
+
+    it("cargando: no muestra el texto vacío", () => {
+      mySessions.loaded = false;
+      setup();
+      expect(screen.getByText("Cargando sesiones…")).toBeTruthy();
+      expect(screen.queryByText("Todavía no has creado sesiones")).toBeNull();
+    });
+
+    it("error: banner y Reintentar", async () => {
+      const retry = vi.fn();
+      mySessions = { sessions: [], error: new AppError("UNAVAILABLE"), loaded: false, retry };
+      const u = setup();
+      expect(screen.getAllByRole("alert").length).toBeGreaterThan(0);
+      await u.click(screen.getByRole("button", { name: "Reintentar" }));
+      expect(retry).toHaveBeenCalledTimes(1);
+    });
   });
 });

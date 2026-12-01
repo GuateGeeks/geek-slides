@@ -1,16 +1,23 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { MAX_PRESENTATION_BYTES, parsePresentation } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { callFunction } from "../../lib/callFunction";
 import { AppError } from "../../lib/errors";
 import { useAuthUser } from "../auth/useAuthUser";
+import { useMySessions } from "./useMySessions";
 import { usePresentations } from "./usePresentations";
+
+const STATUS_LABEL = { lobby: "En espera", live: "En vivo", ended: "Finalizada" } as const;
+const LINK_CLASS =
+  "inline-flex min-h-11 items-center rounded border border-indigo-700 px-4 font-semibold text-indigo-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-400";
 
 export function PresentationsPage() {
   const { user } = useAuthUser();
   const { items, loading, error: listError } = usePresentations(user?.uid ?? "");
+  const mine = useMySessions(user?.uid ?? null);
+  const titles = new Map(items.map((p) => [p.id, p.title]));
   const navigate = useNavigate();
   const [issues, setIssues] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -110,6 +117,43 @@ export function PresentationsPage() {
           ))}
         </ul>
       )}
+
+      <section aria-labelledby="my-sessions" className="grid gap-3">
+        <h2 id="my-sessions" className="text-xl font-bold">
+          Mis sesiones
+        </h2>
+        {mine.error ? (
+          <div className="grid justify-items-start gap-2">
+            <ErrorBanner message={mine.error.message} />
+            <Button onClick={mine.retry}>Reintentar</Button>
+          </div>
+        ) : !mine.loaded ? (
+          <p role="status">Cargando sesiones…</p>
+        ) : mine.sessions.length === 0 ? (
+          <p>Todavía no has creado sesiones</p>
+        ) : (
+          <ul className="grid gap-3">
+            {mine.sessions.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white p-4">
+                <div>
+                  <p className="font-semibold">{titles.get(s.presentationId) ?? "Presentación sin título"}</p>
+                  <p className="text-sm text-slate-700">
+                    Código {s.joinCode} · {STATUS_LABEL[s.status] ?? s.status} · {new Date(s.createdAtMs).toLocaleString("es")}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Link to={`/control/${s.id}`} className={LINK_CLASS}>
+                    Panel
+                  </Link>
+                  <Link to={`/reports/${s.id}`} className={LINK_CLASS}>
+                    Reporte
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </section>
   );
 }
