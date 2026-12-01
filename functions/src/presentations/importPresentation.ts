@@ -44,7 +44,10 @@ export async function handleImportPresentation(
 
   return db.runTransaction(async (tx) => {
     const [receipt, pres] = await Promise.all([tx.get(receiptRef), tx.get(presRef)]);
-    if (receipt.exists) return receipt.get("result") as ImportPresentationResult;
+    if (receipt.exists) {
+      if (receipt.get("op") !== "importPresentation") fail("INVALID_ARGUMENT", "requestId ya usado en otra operación.");
+      return receipt.get("result") as ImportPresentationResult;
+    }
     if (pres.exists && pres.get("ownerId") !== ctx.uid) {
       fail("FORBIDDEN", "La presentación pertenece a otro usuario.");
     }

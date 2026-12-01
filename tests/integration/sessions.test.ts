@@ -89,4 +89,43 @@ describe("joinSession", () => {
     await db.doc(`sessions/${s.sessionId}`).update({ status: "ended" });
     await expect(handleJoinSession(anon("z"), { requestId: rid(), code: s.joinCode })).rejects.toMatchObject({ code: "SESSION_ENDED" });
   });
+
+  it("repetir requestId tras finalizar falla y no escribe RTDB", async () => {
+    const { s } = await newSession();
+    const req = rid();
+    await handleJoinSession(anon("alice"), { requestId: req, code: s.joinCode });
+    await db.doc(`sessions/${s.sessionId}`).update({ status: "ended" });
+    await rtdb.ref(`liveSessions/${s.sessionId}`).remove();
+    await expect(handleJoinSession(anon("alice"), { requestId: req, code: s.joinCode })).rejects.toMatchObject({ code: "SESSION_ENDED" });
+    expect((await rtdb.ref(`liveSessions/${s.sessionId}/members/alice`).get()).exists()).toBe(false);
+  });
+
+  it("ráfaga concurrente respeta el límite de fallos", async () => {
+    await newSession();
+    const res = await Promise.allSettled(
+      Array.from({ length: 20 }, () => handleJoinSession(anon("eve"), { requestId: rid(), code: "ZZZZZZ" })),
+    );
+    const codes = res.map((r) => (r.status === "rejected" ? (r.reason as { code: string }).code : "OK"));
+    expect(codes.filter((c) => c === "INVALID_CODE").length).toBeLessThanOrEqual(10);
+    expect(codes.filter((c) => c === "RATE_LIMITED").length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("un requestId de otra operación se rechaza", async () => {
+    const { presentationId, versionId } = await importDemo(host);
+    const req = rid();
+    await handleCreateSession(host, { requestId: req, presentationId, versionId });
+    await expect(handleJoinSession(host, { requestId: req, code: "ZZZZZZ" })).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+  });
+});
+
+describe("createSession replay", () => {
+  it("repetir tras finalizar no reescribe hostId", async () => {
+    const { presentationId, versionId } = await importDemo(host);
+    const req = rid();
+    const a = await handleCreateSession(host, { requestId: req, presentationId, versionId });
+    await db.doc(`sessions/${a.sessionId}`).update({ status: "ended" });
+    await rtdb.ref(`liveSessions/${a.sessionId}`).remove();
+    await expect(handleCreateSession(host, { requestId: req, presentationId, versionId })).rejects.toMatchObject({ code: "SESSION_ENDED" });
+    expect((await rtdb.ref(`liveSessions/${a.sessionId}/hostId`).get()).exists()).toBe(false);
+  });
 });

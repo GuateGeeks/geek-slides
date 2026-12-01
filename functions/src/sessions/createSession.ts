@@ -28,7 +28,14 @@ export async function handleCreateSession(
 
   const result = await db.runTransaction(async (tx) => {
     const [receipt, pres, version] = await Promise.all([tx.get(receiptRef), tx.get(presRef), tx.get(versionRef)]);
-    if (receipt.exists) return receipt.get("result") as CreateSessionResult;
+    if (receipt.exists) {
+      if (receipt.get("op") !== "createSession") fail("INVALID_ARGUMENT", "requestId ya usado en otra operación.");
+      const prev = receipt.get("result") as CreateSessionResult;
+      const session = await tx.get(db.collection("sessions").doc(prev.sessionId));
+      if (!session.exists) fail("INVALID_ARGUMENT", "La sesión no existe.");
+      if (session.get("status") === "ended") fail("SESSION_ENDED", "La sesión ya finalizó.");
+      return prev;
+    }
     if (!pres.exists || pres.get("ownerId") !== ctx.uid) {
       fail("FORBIDDEN", "No puedes crear sesiones de esta presentación.");
     }

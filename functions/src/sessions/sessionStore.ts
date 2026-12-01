@@ -40,20 +40,21 @@ export interface SessionRead {
 export async function readSession(tx: Transaction, sessionId: string): Promise<SessionRead> {
   const ref = db.collection("sessions").doc(sessionId);
   const snap = await tx.get(ref);
-  if (!snap.exists) fail("INVALID_ARGUMENT", "La sesión no existe.");
+  if (!snap.exists) fail("FORBIDDEN", "No tienes acceso a esta sesión.");
   const data = snap.data()!;
   return { ref, data, state: sessionStateFromDoc(data) };
 }
 
 const slidesCache = new Map<string, Slide[]>();
 
-/** Las versiones son inmutables, así que se cachean por versionId (único). */
+/** Las versiones son inmutables, así que se cachean por presentationId/versionId. */
 export async function loadVersionSlides(presentationId: string, versionId: string): Promise<Slide[]> {
-  const hit = slidesCache.get(versionId);
+  const cacheKey = `${presentationId}/${versionId}`;
+  const hit = slidesCache.get(cacheKey);
   if (hit) return hit;
   const snap = await db.doc(`presentations/${presentationId}/versions/${versionId}`).get();
   if (!snap.exists) fail("INVALID_ARGUMENT", "La versión no existe.");
   const slides = snap.get("slides") as Slide[];
-  slidesCache.set(versionId, slides);
+  slidesCache.set(cacheKey, slides);
   return slides;
 }
