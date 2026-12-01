@@ -24,18 +24,19 @@ type Format = "csv" | "json";
 export function ReportsPage() {
   const { sessionId = "" } = useParams();
   const navigate = useNavigate();
-  const { session, error: sessionError, retry: retrySession } = useSessionDoc(sessionId);
+  const { session, loaded: sessionLoaded, error: sessionError, retry: retrySession } = useSessionDoc(sessionId);
   const { version, error: versionError, retry: retryVersion } = useVersion(session?.presentationId, session?.versionId);
-  const { records, error: responsesError, retry: retryResponses } = useAllResponses(sessionId);
+  const { records, loaded, error: responsesError, retry: retryResponses } = useAllResponses(sessionId);
   const [downloading, setDownloading] = useState<Format | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
   const ended = session?.status === "ended";
+  const ready = loaded && !responsesError;
   const activities = orderSlides(version?.slides ?? []).flatMap((s) => (s.interaction ? [s.interaction] : []));
 
   async function download(format: Format) {
-    if (downloading) return;
+    if (downloading || !ready) return;
     setDownloading(format);
     setFailure(null);
     try {
@@ -49,7 +50,7 @@ export function ReportsPage() {
   }
 
   async function remove() {
-    if (deleting || !ended) return;
+    if (deleting || !ended || !ready) return;
     if (!window.confirm("¿Borrar la sesión? Se eliminarán sus respuestas y no se puede deshacer.")) return;
     setDeleting(true);
     setFailure(null);
@@ -62,29 +63,34 @@ export function ReportsPage() {
     }
   }
 
+  if (sessionLoaded && !session && !sessionError) return <p role="status" className="text-xl font-bold">La sesión ya no existe</p>;
+
   return (
     <section className="grid gap-6" aria-label="Reporte de la sesión">
       <div className="grid gap-1">
         <h1 className="text-2xl font-bold">{version?.title ? `Reporte: ${version.title}` : "Reporte"}</h1>
         {session && <p>Estado: {STATUS_LABEL[session.status]}</p>}
+        {session?.createdAt && <p>Creada: {new Date(session.createdAt.toMillis()).toLocaleString("es")}</p>}
+        {session?.updatedAt && <p>Última actividad: {new Date(session.updatedAt.toMillis()).toLocaleString("es")}</p>}
       </div>
       <LoadError error={sessionError} message="No pudimos cargar la sesión." onRetry={retrySession} />
       <LoadError error={versionError} message="No pudimos cargar la presentación." onRetry={retryVersion} />
       <LoadError error={responsesError} message="No pudimos cargar las respuestas." onRetry={retryResponses} />
       <ErrorBanner message={failure} />
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" disabled={downloading !== null} onClick={() => void download("csv")}>
+        <Button variant="secondary" disabled={!ready || downloading !== null} onClick={() => void download("csv")}>
           Descargar CSV
         </Button>
-        <Button variant="secondary" disabled={downloading !== null} onClick={() => void download("json")}>
+        <Button variant="secondary" disabled={!ready || downloading !== null} onClick={() => void download("json")}>
           Descargar JSON
         </Button>
-        <Button variant="secondary" disabled={!ended || deleting} onClick={() => void remove()}>
+        <Button variant="secondary" disabled={!ended || !ready || deleting} aria-describedby={session && !ended ? "delete-hint" : undefined} onClick={() => void remove()}>
           Borrar sesión
         </Button>
-        {session && !ended && <p>Finaliza la sesión para poder borrarla</p>}
+        {session && !ended && <p id="delete-hint">Finaliza la sesión para poder borrarla</p>}
       </div>
-      {activities.map((interaction) => (
+      {!loaded && !responsesError && <p role="status">Cargando respuestas…</p>}
+      {loaded && !responsesError && activities.map((interaction) => (
         <ActivityReport key={interaction.id} interaction={interaction} records={records.filter((r) => r.activityId === interaction.id)} />
       ))}
     </section>

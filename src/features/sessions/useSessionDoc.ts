@@ -12,20 +12,23 @@ export interface SessionDoc {
   joinCode: string;
   liveResults: boolean;
   autoApproveText?: boolean;
+  createdAt?: { toMillis(): number };
+  updatedAt?: { toMillis(): number };
 }
 
 /** Documento privado de la sesión (solo lo lee el propietario). `error` se limpia al reintentar o al recibir datos. */
-export function useSessionDoc(sessionId: string): { session: SessionDoc | null; error: AppError | null; retry: () => void } {
+export function useSessionDoc(sessionId: string): { session: SessionDoc | null; loaded: boolean; error: AppError | null; retry: () => void } {
   const [attempt, setAttempt] = useState(0);
-  const [value, setValue] = useState<{ session: SessionDoc | null; error: AppError | null }>({ session: null, error: null });
+  const [value, setValue] = useState<{ session: SessionDoc | null; loaded: boolean; error: AppError | null }>({ session: null, loaded: false, error: null });
   useEffect(() => {
-    setValue({ session: null, error: null });
+    setValue({ session: null, loaded: false, error: null });
     return onSnapshot(
       doc(db, "sessions", sessionId),
-      (snap) => setValue({ session: snap.exists() ? (snap.data() as SessionDoc) : null, error: null }),
+      (snap) => setValue({ session: snap.exists() ? (snap.data() as SessionDoc) : null, loaded: true, error: null }),
       (err) =>
         setValue({
           session: null,
+          loaded: false,
           error: new AppError((err as { code?: string }).code === "permission-denied" ? "FORBIDDEN" : "UNAVAILABLE"),
         }),
     );
