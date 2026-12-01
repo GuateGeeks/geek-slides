@@ -1,0 +1,7 @@
+{
+  "sessionId": "sesion-demo",
+  "command": "navigate",
+  "expectedRevision": 19,
+  "requestId": "ejemplo-operacion-002",
+  "targetSlideId": "slide-03"
+}

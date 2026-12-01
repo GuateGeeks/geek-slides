@@ -1,0 +1,15 @@
+{
+  "sessionId": "sesion-demo",
+  "status": "live",
+  "currentSlideId": "slide-02",
+  "horizontalIndex": 1,
+  "verticalIndex": 0,
+  "fragmentIndex": -1,
+  "activityId": "activity-02",
+  "activityPhase": "open",
+  "revision": 19,
+  "resultsVisible": false,
+  "activity": {"id":"activity-02","type":"multiple-choice","prompt":"Selecciona una respuesta","config":{"options":[{"id":"a","label":"Educación"},{"id":"b","label":"Trabajo"},{"id":"c","label":"Creatividad"}],"multiple":false,"minSelections":1,"maxSelections":1},"resultMode":"bar-chart","revealPolicy":"presenter-controlled","allowUpdate":false,"timeLimitSeconds":null},
+  "results": null,
+  "updatedAt": "2026-11-30T18:00:00Z"
+}

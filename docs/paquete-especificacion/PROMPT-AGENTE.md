@@ -1,0 +1,11 @@
+# Prompt maestro para el agente implementador
+
+Actúa como ingeniero principal full-stack. Implementa Geek Slides de forma autónoma a partir de `ESPECIFICACION.md` y los ejemplos de este paquete. Primero inspecciona el repositorio y sus instrucciones; conserva los cambios existentes. Identifica cualquier restricción real del entorno antes de modificar archivos. No interpretes estos ejemplos como credenciales ni como una implementación existente.
+
+Construye el MVP por incrementos verificables: proyecto React/TypeScript/Vite; carga de presentación declarativa versionada; Firebase Auth, Hosting, Firestore, RTDB y Functions; sesión y admisión; proyector Reveal.js; panel de control; móvil; tres interacciones; resultados; reglas; pruebas y documentación operativa. El editor visual y Socrates son posteriores. Mantén las autorizaciones y validaciones del lado servidor; nunca confíes en el código de acceso, estado móvil o UI como control de seguridad.
+
+Respeta especialmente: Firestore es la autoridad transaccional para fase y respuestas; RTDB es una proyección reparable para difusión; no existe transacción entre bases. Implementa cierre/envío serializados en Firestore, deduplicación idempotente y una proyección monotónica con reintentos y reconciliación. Usa el UID anónimo como identidad de participante y documento determinista por actividad. Publica únicamente datos de interacción y agregados permitidos. Implementa las reglas restrictivas y pruébalas con emuladores.
+
+Antes de codificar, identifica las versiones y API vigentes en documentación oficial y fija dependencias compatibles. Usa los emuladores para desarrollo; no crees ni despliegues recursos reales ni habilites facturación sin autorización. Proporciona configuración de ejemplo sin secretos, instrucciones reproducibles, pruebas de reglas, de concurrencia y de flujo completo. Si una capacidad externa no está disponible, realiza lo que sea verificable localmente y documenta el bloqueo; no afirmes que un despliegue o prueba de carga ha pasado sin evidencia.
+
+Entrega: código y configuración; presentación de ejemplo; reglas e índices; pruebas; README de instalación, emuladores y despliegue; decisiones y compromisos; resultados exactos de validación. Explica diferencias respecto al paquete y los pasos manuales pendientes. Mantén el producto usable en español, móvil y accesible.

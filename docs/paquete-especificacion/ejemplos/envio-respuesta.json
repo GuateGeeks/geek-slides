@@ -1,0 +1,6 @@
+{
+  "sessionId": "sesion-demo",
+  "expectedActivityId": "activity-02",
+  "requestId": "ejemplo-operacion-001",
+  "value": {"optionIds": ["a"]}
+}
