@@ -66,6 +66,17 @@ describe("máquina de estados de sesión", () => {
     expect(orderSlides([...slides].reverse()).map((s) => s.id)).toEqual(orderSlides(slides).map((s) => s.id));
   });
 
+  test("setLiveResults: encender conserva results; apagar con resultados visibles los recalcula", () => {
+    const s2 = ok(applyCommand(ok(start), slides, { command: "navigate", targetSlideId: "slide-02" }, t));
+    const pub = ok(applyCommand(s2, slides, { command: "publishResults" }, t));
+    const on = applyCommand(pub, slides, { command: "setLiveResults", enabled: true }, t);
+    expect(on).toMatchObject({ ok: true, recomputeResults: false });
+    const off = applyCommand({ ...pub, liveResults: true }, slides, { command: "setLiveResults", enabled: false }, t);
+    expect(off).toMatchObject({ ok: true, recomputeResults: true });
+    const hiddenOff = applyCommand({ ...s2, liveResults: true }, slides, { command: "setLiveResults", enabled: false }, t);
+    expect(hiddenOff).toMatchObject({ ok: true, recomputeResults: false });
+  });
+
   test("isActivityOpen respeta el límite de tiempo", () => {
     const s2 = ok(applyCommand(ok(start), slides, { command: "navigate", targetSlideId: "slide-02" }, t));
     const mcTimed = { ...mc, timeLimitSeconds: 10 } as Interaction;

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router";
-import { aggregate, neighborSlideId, type Slide } from "@geek-slides/shared";
+import { aggregate, neighborSlideId, type PublicState, type Slide } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { QrCode } from "../../components/QrCode";
@@ -18,7 +18,7 @@ type Params = Record<string, unknown>;
 
 export function ControlPage() {
   const { sessionId = "" } = useParams();
-  const { state, error, retry } = usePublicState(sessionId);
+  const { state, error, retry, apply } = usePublicState(sessionId);
   const { session, error: sessionError, retry: retrySession } = useSessionDoc(sessionId);
   const { version, error: versionError, retry: retryVersion } = useVersion(session?.presentationId, session?.versionId);
   const { responses, error: responsesError, retry: retryResponses } = useResponses(sessionId, state?.activityId ?? null);
@@ -26,12 +26,25 @@ export function ControlPage() {
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
+  // Un aviso de fallo deja de tener sentido cuando el estado avanza (otra pestaña, snapshot o respuesta del servidor).
+  const revision = state?.revision;
+  useEffect(() => {
+    setFailure(null);
+  }, [revision]);
+
   async function run(command: string, params: Params = {}) {
     if (pending || !state) return;
     setPending(true);
     setFailure(null);
     try {
-      await callFunction("controlSession", { sessionId, expectedRevision: state.revision, command, ...params });
+      const res = await callFunction<object, { revision: number; publicState: PublicState }>("controlSession", {
+        sessionId,
+        expectedRevision: state.revision,
+        command,
+        ...params,
+      });
+      // La respuesta puede llegar antes que el snapshot de Firestore: se aplica ya para no reutilizar una revisión vieja.
+      if (res?.publicState) apply(res.publicState);
     } catch (err) {
       setFailure((err instanceof AppError ? err : new AppError("UNAVAILABLE")).message);
     } finally {
@@ -150,7 +163,10 @@ export function ControlPage() {
         )}
       </div>
       <aside className="grid content-start gap-4">
-        {session && (
+        {status === "ended" ? (
+          <p className="text-xl font-bold">Sesión finalizada</p>
+        ) : (
+          session && (
           <div className="grid justify-items-start gap-3">
             <h2 className="font-bold">Código de la sesión</h2>
             <p className="font-mono text-5xl font-bold tracking-widest" aria-label="Código de la sesión">
@@ -158,6 +174,7 @@ export function ControlPage() {
             </p>
             <QrCode value={joinUrl(session.joinCode)} label={`Código QR para unirse: ${joinUrl(session.joinCode)}`} />
           </div>
+          )
         )}
         <p>Conectados (aprox.): {connected}</p>
         <p>{responsesError ? "Respuestas: no disponible" : `Respuestas: ${responses.length}`}</p>

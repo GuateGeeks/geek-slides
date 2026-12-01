@@ -58,3 +58,16 @@ test("los mensajes de error están en español (campo ausente, tipo incorrecto, 
     expect(r.issues.join("\n")).not.toMatch(/expected|invalid|required|unrecognized|must|received|number|string|object/i);
   }
 });
+
+test("rechaza una escala con más de 100 pasos y acepta exactamente 100", () => {
+  const p = structuredClone(demo) as any;
+  const scale = p.slides.find((s: any) => s.interaction?.type === "scale").interaction;
+  scale.config.min = 0;
+  scale.config.max = 10_000_000;
+  scale.config.step = 1;
+  const r = parsePresentation(p);
+  expect(r.ok).toBe(false);
+  if (!r.ok) expect(r.issues.join("\n")).toContain("como máximo 100 pasos");
+  scale.config.max = 100;
+  expect(parsePresentation(p).ok).toBe(true);
+});

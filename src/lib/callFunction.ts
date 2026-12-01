@@ -1,5 +1,6 @@
 import { ERROR_CODES, type ErrorCode } from "@geek-slides/shared";
 import { AppError } from "./errors";
+import { newRequestId } from "./requestId";
 
 type CallFn = (name: string, payload: unknown) => Promise<{ data: unknown }>;
 
@@ -25,6 +26,8 @@ function isRetryable(err: unknown): boolean {
   if (err instanceof AppError) return false;
   const code = (err as { code?: unknown } | null)?.code;
   if (typeof code !== "string") return true; // error de red sin código
+  // Una conexión caída llega como functions/internal (status 0) sin details.code.
+  if (code === "functions/internal") return true;
   return RETRYABLE.has(code);
 }
 
@@ -39,7 +42,7 @@ function toAppError(err: unknown): AppError {
 export async function callFunction<TIn extends object, TOut>(name: string, data: TIn, opts: CallOptions = {}): Promise<TOut> {
   const call = opts.call ?? defaultCall;
   const retries = opts.retries ?? 2;
-  const requestId = opts.requestId ?? crypto.randomUUID().replace(/-/g, "");
+  const requestId = opts.requestId ?? newRequestId();
   const payload = { ...data, requestId };
   for (let attempt = 0; ; attempt++) {
     try {

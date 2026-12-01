@@ -95,7 +95,7 @@ describe("controlSession", () => {
     expect((await publicDoc(sessionId))!.results).toEqual(r.publicState.results);
   });
 
-  it("cerrar con resultados visibles recalcula; sin recálculo se conservan los previos", async () => {
+  it("cerrar con resultados visibles recalcula; encender en vivo conserva y apagarlo recalcula", async () => {
     const { sessionId, ctl } = await setup();
     await ctl({ command: "start" }, 0);
     await ctl({ command: "navigate", targetSlideId: "slide-02" }, 1);
@@ -105,9 +105,15 @@ describe("controlSession", () => {
     const closed = await ctl({ command: "closeActivity" }, 3);
     expect(closed.publicState.results).toEqual({ type: "multiple-choice", respondents: 2, counts: { a: 1, b: 1, c: 0 } });
     await db.doc(`sessions/${sessionId}/responses/activity-02__bob`).delete();
-    const kept = await ctl({ command: "setLiveResults", enabled: false }, 4);
-    expect(kept.publicState.results).toMatchObject({ respondents: 2 });
-    const refreshed = await ctl({ command: "refreshResults" }, 5);
+    const liveOn = await ctl({ command: "setLiveResults", enabled: true }, 4);
+    expect(liveOn.publicState.results).toMatchObject({ respondents: 2 });
+    await db.doc(`sessions/${sessionId}/responses/activity-02__bob`).set({
+      activityId: "activity-02", uid: "bob", value: { optionIds: ["b"] }, requestId: rid(), createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
+    });
+    const liveOff = await ctl({ command: "setLiveResults", enabled: false }, 5);
+    expect(liveOff.publicState.results).toEqual({ type: "multiple-choice", respondents: 2, counts: { a: 1, b: 1, c: 0 } });
+    await db.doc(`sessions/${sessionId}/responses/activity-02__bob`).delete();
+    const refreshed = await ctl({ command: "refreshResults" }, 6);
     expect(refreshed.publicState.results).toEqual({ type: "multiple-choice", respondents: 1, counts: { a: 1, b: 0, c: 0 } });
   });
 
@@ -139,6 +145,16 @@ describe("controlSession", () => {
     expect((await db.doc(`sessions/${sessionId}`).get()).get("status")).toBe("ended");
     expect((await db.doc(`joinCodes/${hashJoinCode(joinCode)}`).get()).exists).toBe(false);
     await expect(ctl({ command: "start" }, 3)).rejects.toMatchObject({ code: "SESSION_ENDED" });
+  });
+
+  it("end no borra un joinCode que apunta a otra sesión", async () => {
+    const { sessionId, joinCode, ctl } = await setup();
+    await ctl({ command: "start" }, 0);
+    const ref = db.doc(`joinCodes/${hashJoinCode(joinCode)}`);
+    await ref.update({ sessionId: "otra-sesion" });
+    await ctl({ command: "end" }, 1);
+    expect((await db.doc(`sessions/${sessionId}`).get()).get("status")).toBe("ended");
+    expect((await ref.get()).get("sessionId")).toBe("otra-sesion");
   });
 
   it("el esquema separa metadatos y comando, y rechaza campos extra", () => {

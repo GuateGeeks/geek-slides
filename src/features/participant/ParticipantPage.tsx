@@ -8,6 +8,7 @@ import { AppError } from "../../lib/errors";
 import { getInteractionUi } from "../../interactions/registry";
 import { useAuthUser } from "../auth/useAuthUser";
 import { usePublicState, type Connection } from "../sessions/usePublicState";
+import { newRequestId } from "../../lib/requestId";
 import { startPresence } from "./presence";
 import { useOwnResponse } from "./useOwnResponse";
 
@@ -68,7 +69,7 @@ function StateView({ state, sessionId, connection, answered }: { state: PublicSt
     setFailure(null);
     try {
       const key = JSON.stringify(value);
-      if (attemptRef.current?.key !== key) attemptRef.current = { key, requestId: crypto.randomUUID().replace(/-/g, "") };
+      if (attemptRef.current?.key !== key) attemptRef.current = { key, requestId: newRequestId() };
       await callFunction(
         "submitResponse",
         { sessionId, expectedActivityId: state.activityId, value },

@@ -18,7 +18,7 @@ export function ProjectorPage() {
   const { session, error: sessionError, retry: retrySession } = useSessionDoc(sessionId);
   const { version, error: versionError, retry: retryVersion } = useVersion(session?.presentationId, session?.versionId);
   const live = !!state && state.resultsVisible && state.liveResults;
-  const { responses, error: responsesError, retry: retryResponses } = useResponses(sessionId, live ? (state?.activityId ?? null) : null);
+  const { responses, loaded, error: responsesError, retry: retryResponses } = useResponses(sessionId, live ? (state?.activityId ?? null) : null);
 
   const failures: { error: AppError; retry: () => void }[] = [];
   for (const [e, r] of [[error, retry], [sessionError, retrySession], [versionError, retryVersion], [responsesError, retryResponses]] as const) {
@@ -46,9 +46,10 @@ export function ProjectorPage() {
 
   let results: ActivityResults | null = null;
   if (state.resultsVisible && state.activity) {
-    results = live ? (interaction ? aggregate(interaction, responses) : null) : state.results;
+    // En vivo, hasta que llegue el primer snapshot de respuestas se muestra la instantánea publicada (evita parpadear «Sin respuestas todavía»).
+    results = live ? (loaded ? (interaction ? aggregate(interaction, responses) : null) : state.results) : state.results;
   }
-  const showJoin = state.activityPhase === "open" && !!session;
+  const showJoin = (state.activityPhase === "open" || state.status === "lobby") && !!session;
   const url = session ? joinUrl(session.joinCode) : "";
 
   return (

@@ -66,7 +66,9 @@ const scaleConfigSchema = z
       ctx.addIssue({ code: "custom", path: ["step"], message: "step debe ser mayor que 0" });
     } else if (c.min < c.max) {
       const steps = (c.max - c.min) / c.step;
-      if (Math.abs(steps - Math.round(steps)) > 1e-9) {
+      if (steps > 100) {
+        ctx.addIssue({ code: "custom", path: ["step"], message: "la escala admite como máximo 100 pasos entre min y max" });
+      } else if (Math.abs(steps - Math.round(steps)) > 1e-9) {
         ctx.addIssue({ code: "custom", path: ["step"], message: "step debe dividir exactamente el rango (max − min)" });
       }
     }

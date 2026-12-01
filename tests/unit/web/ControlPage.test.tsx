@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import type { PublicState, Slide } from "@geek-slides/shared";
@@ -22,7 +23,16 @@ let sessionHook: { session: unknown; error: AppError | null; retry: () => void }
 let versionHook: { version: unknown; error: AppError | null; retry: () => void };
 let responsesError: AppError | null = null;
 let hookValue: { state: PublicState | null; connection: "connecting" | "live" | "offline"; error: unknown; retry: () => void };
-vi.mock("../../../src/features/sessions/usePublicState", () => ({ usePublicState: () => hookValue }));
+// Estado local como el hook real: apply solo avanza con revisión mayor; pushSnapshot simula un snapshot de Firestore.
+let pushSnapshot: (s: PublicState) => void = () => undefined;
+vi.mock("../../../src/features/sessions/usePublicState", () => ({
+  usePublicState: () => {
+    const [state, setState] = useState<PublicState | null>(hookValue.state);
+    const advance = (next: PublicState) => setState((prev) => (prev === null || next.revision > prev.revision ? next : prev));
+    pushSnapshot = advance;
+    return { ...hookValue, state, apply: advance };
+  },
+}));
 vi.mock("../../../src/features/sessions/useSessionDoc", () => ({
   useSessionDoc: () => sessionHook,
 }));
@@ -145,6 +155,45 @@ describe("ControlPage", () => {
     await waitFor(() => expect((screen.getByRole("button", { name: "Finalizar" }) as HTMLButtonElement).disabled).toBe(true));
     for (const el of commandButtons()) expect((el as HTMLButtonElement).disabled).toBe(true);
     expect(callFunction).toHaveBeenCalledTimes(1);
+  });
+
+  it("tras un comando, el siguiente usa la revisión y el slide devueltos aunque no haya llegado el snapshot", async () => {
+    callFunction.mockResolvedValueOnce({
+      revision: 5,
+      publicState: { ...base, revision: 5, currentSlideId: "s2", horizontalIndex: 1 },
+    });
+    const u = setup();
+    await u.click(screen.getByRole("button", { name: "Siguiente" }));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Siguiente" }) as HTMLButtonElement).disabled).toBe(false));
+    await u.click(screen.getByRole("button", { name: "Siguiente" }));
+    expect(callFunction).toHaveBeenNthCalledWith(1, "controlSession", expect.objectContaining({ expectedRevision: 4, targetSlideId: "s2" }));
+    expect(callFunction).toHaveBeenNthCalledWith(2, "controlSession", expect.objectContaining({ expectedRevision: 5, targetSlideId: "s3" }));
+  });
+
+  it("un snapshot más viejo no revierte lo aplicado desde la respuesta", async () => {
+    callFunction.mockResolvedValueOnce({ revision: 5, publicState: { ...base, revision: 5, currentSlideId: "s2" } });
+    const u = setup();
+    await u.click(screen.getByRole("button", { name: "Siguiente" }));
+    await screen.findByText("Cierre");
+    act(() => pushSnapshot({ ...base, revision: 4 }));
+    expect(screen.getByText("Cierre")).toBeTruthy();
+  });
+
+  it("el aviso de fallo desaparece cuando cambia la revisión", async () => {
+    rejectWith = new AppError("REVISION_CONFLICT", { currentRevision: 6 });
+    const u = setup();
+    await u.click(screen.getByRole("button", { name: "Siguiente" }));
+    await screen.findByRole("alert");
+    act(() => pushSnapshot({ ...base, revision: 6 }));
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+  });
+
+  it("sesión finalizada: sin código ni QR", () => {
+    show({ status: "ended" });
+    setup();
+    expect(screen.getByText("Sesión finalizada")).toBeTruthy();
+    expect(screen.queryByText("ABC234")).toBeNull();
+    expect(screen.queryByAltText(/Código QR/)).toBeNull();
   });
 
   it("REVISION_CONFLICT avisa y rehabilita los botones", async () => {

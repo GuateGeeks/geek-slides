@@ -97,25 +97,30 @@ test("flujo completo: importar, sesión, unirse, responder, resultados y finaliz
   await expect(panel.getByText("Trabajo", { exact: true }).locator("..").getByText(/1 · 50 %/)).toBeVisible();
   await expect(presenter.getByText("Respuestas: 2")).toBeVisible();
 
-  // Se apaga el interruptor: carol responde y el proyector no cambia
+  // Se apaga el interruptor: el servidor congela los conteos ACTUALES (alice y bob) en la instantánea
   // Casilla controlada: cambia tras la respuesta del servidor, por eso click + expect (no uncheck()).
   await presenter.getByLabel("Resultados en vivo en el proyector").click();
   await expect(presenter.getByLabel("Resultados en vivo en el proyector")).not.toBeChecked();
+  const row = (label: string) => panel.getByText(label, { exact: true }).locator("..");
+  await expect(row("Educación").getByText(/1 · 50 %/)).toBeVisible();
+  await expect(row("Trabajo").getByText(/1 · 50 %/)).toBeVisible();
+  await expect(row("Creatividad").getByText(/0 · 0 %/)).toBeVisible();
+
+  // Carol responde y el proyector ya no cambia
   await carol.getByLabel("Creatividad").check();
   await carol.getByRole("button", { name: "Enviar" }).click();
   await expect(carol.getByText("Respuesta recibida")).toBeVisible();
   await expect(presenter.getByText("Respuestas: 3")).toBeVisible();
   await projector.waitForTimeout(1500);
-  // Con el interruptor apagado el proyector vuelve a la instantánea publicada (solo alice) y no incorpora a bob ni a carol.
-  const row = (label: string) => panel.getByText(label, { exact: true }).locator("..");
-  await expect(row("Educación").getByText(/1 · 100 %/)).toBeVisible();
-  await expect(row("Trabajo").getByText(/0 · 0 %/)).toBeVisible();
+  await expect(row("Educación").getByText(/1 · 50 %/)).toBeVisible();
+  await expect(row("Trabajo").getByText(/1 · 50 %/)).toBeVisible();
   await expect(row("Creatividad").getByText(/0 · 0 %/)).toBeVisible();
 
   // Actualizar resultados
   await presenter.getByRole("button", { name: "Actualizar resultados" }).click();
   await expect(row("Creatividad").getByText(/1 · 33 %/)).toBeVisible();
   await expect(row("Educación").getByText(/1 · 33 %/)).toBeVisible();
+  await expect(row("Trabajo").getByText(/1 · 33 %/)).toBeVisible();
 
   // Cerrar actividad
   await presenter.getByRole("button", { name: "Cerrar actividad" }).click();

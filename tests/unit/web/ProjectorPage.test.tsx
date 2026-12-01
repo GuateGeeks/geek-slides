@@ -19,7 +19,8 @@ let hookValue: { state: PublicState | null; connection: string; error: unknown; 
 let sessionHook: { session: unknown; error: unknown; retry: () => void };
 let versionHook: { version: unknown; error: unknown; retry: () => void };
 let responses: unknown[] = [];
-const useResponses = vi.fn((_sid: string, _aid: string | null) => ({ responses, error: null, retry: () => undefined }));
+let loaded = true;
+const useResponses = vi.fn((_sid: string, _aid: string | null) => ({ responses, loaded, error: null, retry: () => undefined }));
 vi.mock("../../../src/features/sessions/usePublicState", () => ({ usePublicState: () => hookValue }));
 vi.mock("../../../src/features/sessions/useSessionDoc", () => ({ useSessionDoc: () => sessionHook }));
 vi.mock("../../../src/features/sessions/useVersion", () => ({ useVersion: () => versionHook }));
@@ -66,6 +67,7 @@ const renderPage = () =>
 
 beforeEach(() => {
   responses = [];
+  loaded = true;
   useResponses.mockClear();
   sessionHook = { session: { joinCode: "ABC123", presentationId: "p", versionId: "v" }, error: null, retry: () => undefined };
   versionHook = { version: { title: "Demo", slides }, error: null, retry: () => undefined };
@@ -100,6 +102,19 @@ describe("ProjectorPage", () => {
     expect(useResponses).toHaveBeenCalledWith("S1", "a1");
     expect(screen.getByText("2 · 100 %")).toBeTruthy();
     expect(screen.queryByText("5 · 100 %")).toBeNull();
+  });
+  it("en vivo, hasta el primer snapshot se muestra state.results (sin parpadeo a 'sin respuestas')", () => {
+    loaded = false;
+    show({ resultsVisible: true, liveResults: true, results: published as never });
+    renderPage();
+    expect(screen.getByText("5 · 100 %")).toBeTruthy();
+    expect(screen.queryByText(/Sin respuestas todavía/)).toBeNull();
+  });
+  it("en lobby muestra instrucción y QR", () => {
+    show({ status: "lobby", currentSlideId: null, activityId: null, activityPhase: "none", activity: null });
+    renderPage();
+    expect(screen.getByText(`Entra en ${joinUrl("ABC123")} con el código ABC123`)).toBeTruthy();
+    expect(screen.getByAltText(/Código QR/)).toBeTruthy();
   });
   it("sin resultsVisible no hay barras", () => {
     show({ resultsVisible: false, results: published as never });

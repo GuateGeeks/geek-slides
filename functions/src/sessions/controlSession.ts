@@ -54,6 +54,9 @@ export async function handleControlSession(ctx: CallContext, data: ControlSessio
     const session = await readSession(tx, sessionId);
     if (session.data.hostId !== ctx.uid) fail("FORBIDDEN", "No tienes acceso a esta sesión.");
     const publicSnap = await tx.get(publicRef);
+    // Al finalizar, el código se libera solo si aún apunta a esta sesión (las lecturas van antes de las escrituras).
+    const joinCodeRef = cmd.command === "end" ? db.collection("joinCodes").doc(session.data.joinCodeHash as string) : null;
+    const joinCodeSnap = joinCodeRef ? await tx.get(joinCodeRef) : null;
 
     if (session.state.revision !== expectedRevision) {
       fail("REVISION_CONFLICT", "El estado cambió. Actualiza el panel.", { currentRevision: session.state.revision });
@@ -82,9 +85,7 @@ export async function handleControlSession(ctx: CallContext, data: ControlSessio
 
     tx.update(session.ref, { ...sessionDocFromState(next), updatedAt: now });
     tx.set(publicRef, publicState);
-    if (cmd.command === "end") {
-      tx.delete(db.collection("joinCodes").doc(session.data.joinCodeHash as string));
-    }
+    if (joinCodeRef && joinCodeSnap?.get("sessionId") === sessionId) tx.delete(joinCodeRef);
     tx.set(receiptRef, { op: "controlSession", result, createdAt: now });
     return result;
   });

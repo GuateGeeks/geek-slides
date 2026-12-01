@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import type { PublicState } from "@geek-slides/shared";
 import { db } from "../../lib/firebase";
@@ -16,6 +16,8 @@ export function usePublicState(sessionId: string): {
   connection: Connection;
   error: AppError | null;
   retry: () => void;
+  /** Aplica un estado conocido (p. ej. la respuesta de controlSession); solo avanza si su revisión es mayor. */
+  apply: (next: PublicState) => void;
 } {
   const [attempt, setAttempt] = useState(0);
   const [value, setValue] = useState<{ state: PublicState | null; connection: Connection; error: AppError | null }>({
@@ -42,5 +44,8 @@ export function usePublicState(sessionId: string): {
       },
     );
   }, [sessionId, attempt]);
-  return { ...value, retry: () => setAttempt((n) => n + 1) };
+  const apply = useCallback((next: PublicState) => {
+    setValue((prev) => ({ ...prev, state: reducePublicState(prev.state, next) }));
+  }, []);
+  return { ...value, retry: () => setAttempt((n) => n + 1), apply };
 }

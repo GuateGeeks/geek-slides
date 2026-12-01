@@ -26,6 +26,28 @@ describe("callFunction", () => {
     await expect(callFunction("f", {}, { call, requestId: "abcdefgh12" })).resolves.toEqual({ requestId: "abcdefgh12" });
   });
 
+  it("functions/internal sin details.code (conexión caída) se reintenta con el mismo requestId", async () => {
+    const ids: unknown[] = [];
+    const call = async (_n: string, p: any) => {
+      ids.push(p.requestId);
+      if (ids.length < 2) throw Object.assign(new Error("internal"), { code: "functions/internal" });
+      return { data: { ok: 1 } };
+    };
+    await expect(callFunction("f", {}, { call })).resolves.toEqual({ ok: 1 });
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
+  });
+
+  it("functions/internal con details.code no se reintenta", async () => {
+    let n = 0;
+    const call = async () => {
+      n++;
+      throw Object.assign(new Error("x"), { code: "functions/internal", details: { code: "INVALID_ARGUMENT" } });
+    };
+    await expect(callFunction("f", {}, { call })).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+    expect(n).toBe(1);
+  });
+
   it("agota los reintentos y devuelve UNAVAILABLE", async () => {
     let n = 0;
     const call = async () => {

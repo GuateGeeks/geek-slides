@@ -90,7 +90,8 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
       if (!state.resultsVisible) return invalid("Los resultados no están publicados");
       return next({}, true);
     case "setLiveResults":
-      return next({ liveResults: cmd.enabled }, false);
+      // Al apagar en vivo con resultados visibles se recalcula la instantánea: así el proyector y los móviles congelan los conteos actuales.
+      return next({ liveResults: cmd.enabled }, state.resultsVisible && !cmd.enabled);
     case "end":
       return next({ status: "ended", phase: state.activityId ? "closed" : "none" }, state.resultsVisible);
   }
