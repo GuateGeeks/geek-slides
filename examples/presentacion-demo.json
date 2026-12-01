@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "presentationId": "demo-ia",
+  "versionId": "v1",
+  "title": "IA en la educación",
+  "slides": [
+    {
+      "id": "slide-01",
+      "h": 0,
+      "v": 0,
+      "title": "Bienvenida",
+      "content": {
+        "type": "markdown",
+        "body": "# IA en la educación\nBienvenidos a Geek Slides."
+      },
+      "interaction": null
+    },
+    {
+      "id": "slide-02",
+      "h": 1,
+      "v": 0,
+      "title": "Impacto",
+      "content": {
+        "type": "markdown",
+        "body": "# ¿Dónde tendrá mayor impacto la IA?"
+      },
+      "interaction": {
+        "id": "activity-02",
+        "type": "multiple-choice",
+        "prompt": "Selecciona una respuesta",
+        "config": {
+          "options": [
+            {
+              "id": "a",
+              "label": "Educación"
+            },
+            {
+              "id": "b",
+              "label": "Trabajo"
+            },
+            {
+              "id": "c",
+              "label": "Creatividad"
+            }
+          ],
+          "multiple": false,
+          "minSelections": 1,
+          "maxSelections": 1
+        },
+        "resultMode": "bar-chart",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": false,
+        "timeLimitSeconds": null
+      },
+      "notes": "Pausa para comentar resultados"
+    },
+    {
+      "id": "slide-03",
+      "h": 2,
+      "v": 0,
+      "title": "Tu idea",
+      "content": {
+        "type": "markdown",
+        "body": "# Comparte una idea"
+      },
+      "interaction": {
+        "id": "activity-03",
+        "type": "free-text",
+        "prompt": "¿Cómo usarías la IA para aprender?",
+        "config": {
+          "maxLength": 500
+        },
+        "resultMode": "moderated-list",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      }
+    },
+    {
+      "id": "slide-04",
+      "h": 3,
+      "v": 0,
+      "title": "Confianza",
+      "content": {
+        "type": "markdown",
+        "body": "# Nivel de confianza"
+      },
+      "interaction": {
+        "id": "activity-04",
+        "type": "scale",
+        "prompt": "¿Qué tanta confianza tienes?",
+        "config": {
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "minLabel": "Poca",
+          "maxLabel": "Mucha"
+        },
+        "resultMode": "distribution",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      }
+    }
+  ],
+  "settings": {
+    "liveResults": true
+  }
+}

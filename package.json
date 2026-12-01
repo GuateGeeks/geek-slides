@@ -1,0 +1,53 @@
+{
+  "name": "geek-slides",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "functions"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p functions/tsconfig.json",
+    "build": "npm run typecheck && vite build",
+    "build:functions": "npm run build -w functions",
+    "emulators": "npm run build:functions && firebase emulators:start --project demo-geek-slides",
+    "test:unit": "vitest run --config vitest.config.ts",
+    "test:emu": "firebase emulators:exec --project demo-geek-slides --only auth,firestore,database,storage \"vitest run --config vitest.emulator.config.ts\"",
+    "test:e2e": "npm run build:functions && firebase emulators:exec --project demo-geek-slides --only auth,firestore,database,functions \"playwright test\""
+  },
+  "dependencies": {
+    "dompurify": "^3.5.0",
+    "firebase": "^13.4.0",
+    "marked": "^18.4.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3",
+    "reveal.js": "^6.0.2"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "^1.65.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
+    "@types/node": "^22.20.7",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "esbuild": "^0.28.2",
+    "firebase-tools": "^15.37.0",
+    "jsdom": "^31.0.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
