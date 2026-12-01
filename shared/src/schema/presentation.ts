@@ -1,0 +1,207 @@
+import { z } from "zod";
+import { idSchema } from "../ids";
+import type { Interaction } from "../interactions/types";
+
+export type { Interaction };
+
+export const MAX_PRESENTATION_BYTES = 1_000_000;
+
+const trimmedText = (min: number, max: number) =>
+  z.string().min(min, `debe tener al menos ${min} carácter(es)`).max(max, `no puede superar ${max} caracteres`);
+
+const multipleChoiceConfigSchema = z
+  .strictObject({
+    options: z
+      .array(z.strictObject({ id: idSchema, label: trimmedText(1, 200) }))
+      .min(2, "se requieren al menos 2 opciones")
+      .max(20, "se permiten como máximo 20 opciones"),
+    multiple: z.boolean(),
+    minSelections: z.number().int(),
+    maxSelections: z.number().int(),
+  })
+  .superRefine((c, ctx) => {
+    const seen = new Set<string>();
+    c.options.forEach((o, i) => {
+      if (seen.has(o.id)) {
+        ctx.addIssue({ code: "custom", path: ["options", i, "id"], message: `opción duplicada "${o.id}"` });
+      }
+      seen.add(o.id);
+    });
+    if (c.minSelections < 1) {
+      ctx.addIssue({ code: "custom", path: ["minSelections"], message: "minSelections debe ser al menos 1" });
+    }
+    if (c.maxSelections < c.minSelections) {
+      ctx.addIssue({ code: "custom", path: ["maxSelections"], message: "maxSelections no puede ser menor que minSelections" });
+    }
+    if (c.maxSelections > c.options.length) {
+      ctx.addIssue({ code: "custom", path: ["maxSelections"], message: "maxSelections no puede superar el número de opciones" });
+    }
+    if (!c.multiple && c.maxSelections !== 1) {
+      ctx.addIssue({ code: "custom", path: ["maxSelections"], message: "maxSelections debe ser 1 cuando multiple es false" });
+    }
+  });
+
+const freeTextConfigSchema = z.strictObject({
+  maxLength: z
+    .number()
+    .int("maxLength debe ser entero")
+    .min(1, "maxLength debe ser al menos 1")
+    .max(2000, "maxLength no puede superar 2000"),
+});
+
+const scaleConfigSchema = z
+  .strictObject({
+    min: z.number(),
+    max: z.number(),
+    step: z.number(),
+    minLabel: trimmedText(0, 50),
+    maxLabel: trimmedText(0, 50),
+  })
+  .superRefine((c, ctx) => {
+    if (!(c.min < c.max)) {
+      ctx.addIssue({ code: "custom", path: ["max"], message: "max debe ser mayor que min" });
+    }
+    if (!(c.step > 0)) {
+      ctx.addIssue({ code: "custom", path: ["step"], message: "step debe ser mayor que 0" });
+    } else if (c.min < c.max) {
+      const steps = (c.max - c.min) / c.step;
+      if (Math.abs(steps - Math.round(steps)) > 1e-9) {
+        ctx.addIssue({ code: "custom", path: ["step"], message: "step debe dividir exactamente el rango (max − min)" });
+      }
+    }
+  });
+
+const revealPolicy = z.literal("presenter-controlled", { error: 'revealPolicy debe ser "presenter-controlled"' });
+const timeLimit = z
+  .number()
+  .int()
+  .min(5, "timeLimitSeconds debe ser null o un entero entre 5 y 3600")
+  .max(3600, "timeLimitSeconds debe ser null o un entero entre 5 y 3600")
+  .nullable();
+
+const base = {
+  id: idSchema,
+  prompt: trimmedText(1, 500),
+  revealPolicy,
+  allowUpdate: z.boolean(),
+  timeLimitSeconds: timeLimit,
+};
+const mode = <T extends string>(m: T) =>
+  z.literal(m, { error: `resultMode incompatible con el tipo de actividad (se esperaba "${m}")` });
+
+export const interactionSchema = z.discriminatedUnion(
+  "type",
+  [
+    z.strictObject({ ...base, type: z.literal("multiple-choice"), config: multipleChoiceConfigSchema, resultMode: mode("bar-chart") }),
+    z.strictObject({ ...base, type: z.literal("free-text"), config: freeTextConfigSchema, resultMode: mode("moderated-list") }),
+    z.strictObject({ ...base, type: z.literal("scale"), config: scaleConfigSchema, resultMode: mode("distribution") }),
+  ],
+  { error: "tipo de actividad desconocido" },
+);
+
+const slideSchema = z.strictObject({
+  id: idSchema,
+  h: z.number().int().min(0),
+  v: z.number().int().min(0),
+  title: trimmedText(1, 200),
+  content: z.strictObject({ type: z.literal("markdown"), body: z.string().max(20_000, "no puede superar 20000 caracteres") }),
+  notes: z.string().max(10_000, "no puede superar 10000 caracteres").optional(),
+  interaction: interactionSchema.nullable(),
+});
+
+export type Slide = {
+  id: string;
+  h: number;
+  v: number;
+  title: string;
+  content: { type: "markdown"; body: string };
+  notes?: string;
+  interaction: Interaction | null;
+};
+
+export type PresentationFile = {
+  schemaVersion: 1;
+  presentationId: string;
+  versionId: string;
+  title: string;
+  settings?: { liveResults?: boolean };
+  slides: Slide[];
+};
+
+const presentationSchema = z
+  .strictObject({
+    schemaVersion: z.literal(1, { error: "schemaVersion incompatible: se esperaba 1" }),
+    presentationId: idSchema,
+    versionId: idSchema,
+    title: trimmedText(1, 200),
+    settings: z.strictObject({ liveResults: z.boolean().optional() }).optional(),
+    slides: z.array(slideSchema).min(1, "se requiere al menos 1 slide").max(200, "se permiten como máximo 200 slides"),
+  })
+  .superRefine((p, ctx) => {
+    const slideIds = new Set<string>();
+    const activityIds = new Set<string>();
+    const positions = new Set<string>();
+    p.slides.forEach((s, i) => {
+      if (slideIds.has(s.id)) {
+        ctx.addIssue({ code: "custom", path: ["slides", i, "id"], message: `ID de slide duplicado "${s.id}"` });
+      }
+      slideIds.add(s.id);
+      const pos = `${s.h},${s.v}`;
+      if (positions.has(pos)) {
+        ctx.addIssue({ code: "custom", path: ["slides", i], message: `posición repetida (h=${s.h}, v=${s.v})` });
+      }
+      positions.add(pos);
+      if (s.interaction) {
+        if (activityIds.has(s.interaction.id)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["slides", i, "interaction", "id"],
+            message: `ID de actividad duplicado "${s.interaction.id}"`,
+          });
+        }
+        activityIds.add(s.interaction.id);
+      }
+    });
+    // Contigüidad: h cubre 0..H-1 y, para cada h, v cubre 0..V-1.
+    const columns = new Map<number, Set<number>>();
+    for (const s of p.slides) {
+      if (!columns.has(s.h)) columns.set(s.h, new Set());
+      columns.get(s.h)!.add(s.v);
+    }
+    const hs = [...columns.keys()];
+    const hOk = hs.every((h) => h < columns.size);
+    const vOk = [...columns.values()].every((vs) => [...vs].every((v) => v < vs.size));
+    if (!hOk || !vOk) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["slides"],
+        message: "las posiciones deben ser contiguas: h cubre 0..H-1 y, para cada h, v cubre 0..V-1",
+      });
+    }
+  });
+
+export type ParseResult<T> = { ok: true; value: T } | { ok: false; issues: string[] };
+
+function formatPath(path: PropertyKey[]): string {
+  let out = "";
+  for (const seg of path) {
+    out += typeof seg === "number" ? `[${seg}]` : out ? `.${String(seg)}` : String(seg);
+  }
+  return out || "(raíz)";
+}
+
+export function parsePresentation(input: unknown): ParseResult<PresentationFile> {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    return { ok: false, issues: ["(raíz): la presentación debe ser un objeto JSON"] };
+  }
+  try {
+    if (new TextEncoder().encode(JSON.stringify(input)).length > MAX_PRESENTATION_BYTES) {
+      return { ok: false, issues: [`(raíz): la presentación supera ${MAX_PRESENTATION_BYTES} bytes`] };
+    }
+  } catch {
+    return { ok: false, issues: ["(raíz): la presentación no es JSON serializable"] };
+  }
+  const r = presentationSchema.safeParse(input);
+  if (r.success) return { ok: true, value: r.data as PresentationFile };
+  return { ok: false, issues: r.error.issues.map((i) => `${formatPath(i.path)}: ${i.message}`) };
+}

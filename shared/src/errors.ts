@@ -1,0 +1,16 @@
+export const ERROR_CODES = [
+  "UNAUTHENTICATED",
+  "FORBIDDEN",
+  "INVALID_ARGUMENT",
+  "INVALID_CODE",
+  "SESSION_FULL",
+  "SESSION_ENDED",
+  "REVISION_CONFLICT",
+  "STALE_ACTIVITY",
+  "ACTIVITY_CLOSED",
+  "ALREADY_SUBMITTED",
+  "RATE_LIMITED",
+  "UNAVAILABLE",
+] as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[number];

@@ -1,0 +1,44 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "vitest";
+import { parsePresentation } from "../../../shared/src/index";
+
+const demo = JSON.parse(readFileSync("examples/presentacion-demo.json", "utf8"));
+
+test("acepta la presentación de ejemplo", () => {
+  const r = parsePresentation(demo);
+  expect(r.ok).toBe(true);
+  if (r.ok) expect(r.value.slides).toHaveLength(4);
+});
+
+test.each([
+  ["schemaVersion incompatible", (p: any) => { p.schemaVersion = 2; }, /schemaVersion/],
+  ["ID de slide duplicado", (p: any) => { p.slides[1].id = "slide-01"; }, /slide-01/],
+  ["posición repetida", (p: any) => { p.slides[1].h = 0; }, /posición/],
+  ["posiciones no contiguas", (p: any) => { p.slides[3].h = 7; }, /contigu/],
+  ["ID de actividad duplicado", (p: any) => { p.slides[2].interaction.id = "activity-02"; }, /activity-02/],
+  ["tipo desconocido", (p: any) => { p.slides[1].interaction.type = "drawing"; }, /tipo/],
+  ["resultMode incompatible", (p: any) => { p.slides[1].interaction.resultMode = "distribution"; }, /resultMode/],
+  ["opción duplicada", (p: any) => { p.slides[1].interaction.config.options[1].id = "a"; }, /opción/],
+  ["maxSelections > 1 sin multiple", (p: any) => { p.slides[1].interaction.config.maxSelections = 2; }, /maxSelections/],
+  ["free-text maxLength 0", (p: any) => { p.slides[2].interaction.config.maxLength = 0; }, /maxLength/],
+  ["free-text maxLength 2001", (p: any) => { p.slides[2].interaction.config.maxLength = 2001; }, /maxLength/],
+  ["escala con paso desalineado", (p: any) => { p.slides[3].interaction.config.step = 3; }, /step/],
+  ["revealPolicy distinta", (p: any) => { p.slides[1].interaction.revealPolicy = "auto"; }, /revealPolicy/],
+  ["ID inseguro", (p: any) => { p.slides[0].id = "../x"; }, /id/i],
+])("rechaza %s", (_n, mutate, msg) => {
+  const p = structuredClone(demo);
+  mutate(p);
+  const r = parsePresentation(p);
+  expect(r.ok).toBe(false);
+  if (!r.ok) expect(r.issues.join("\n")).toMatch(msg);
+});
+
+test("rechaza entrada que no es objeto", () => expect(parsePresentation("hola").ok).toBe(false));
+
+test("reporta la ruta de la opción duplicada", () => {
+  const p = structuredClone(demo);
+  p.slides[1].interaction.config.options[1].id = "a";
+  const r = parsePresentation(p);
+  if (!r.ok) expect(r.issues).toContain('slides[1].interaction.config.options[1].id: opción duplicada "a"');
+  else throw new Error("debía fallar");
+});
