@@ -11,6 +11,7 @@ import {
 import { ControlPage } from "../features/presenter/ControlPage";
 import { JoinPage } from "../features/participant/JoinPage";
 import { ParticipantPage } from "../features/participant/ParticipantPage";
+import { ReportsPage } from "../features/reports/ReportsPage";
 import { PresentationsPage } from "../features/presentations/PresentationsPage";
 
 export const routes: RouteObject[] = [
@@ -32,6 +33,7 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import("../features/projector/ProjectorPage")).ProjectorPage }),
           },
           { path: "/control/:sessionId", element: <ControlPage /> },
+          { path: "/reports/:sessionId", element: <ReportsPage /> },
         ],
       },
       { path: "*", element: <NotFoundPage /> },

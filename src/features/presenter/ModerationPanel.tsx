@@ -1,26 +1,12 @@
 import { useRef, useState } from "react";
-import type { Moderation, PublicState, ResponseRecord } from "@geek-slides/shared";
+import type { PublicState, ResponseRecord } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { callFunction } from "../../lib/callFunction";
 import { AppError } from "../../lib/errors";
+import { groupTexts, type TextRecord } from "./textGroups";
 
 type Decision = "approve" | "hide";
-interface TextRecord {
-  id: string;
-  text: string;
-  moderation: Moderation;
-  updatedAtMs: number;
-}
-
-function toTextRecords(records: ResponseRecord[]): TextRecord[] {
-  const out: TextRecord[] = [];
-  for (const r of records) {
-    if (r.moderation && "text" in r.value) out.push({ id: r.id, text: r.value.text, moderation: r.moderation, updatedAtMs: r.updatedAtMs });
-  }
-  return out.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
-}
-
 /** Moderación de texto libre: las decisiones se aplican en el servidor y la lista se actualiza con el snapshot en vivo. */
 export function ModerationPanel({
   sessionId,
@@ -52,10 +38,7 @@ export function ModerationPanel({
     }
   }
 
-  const items = toTextRecords(records);
-  const pending = items.filter((i) => i.moderation === "pending");
-  const approved = items.filter((i) => i.moderation === "approved");
-  const hidden = items.filter((i) => i.moderation === "hidden");
+  const { pending, approved, hidden } = groupTexts(records);
 
   const list = (rows: TextRecord[], actions: { label: string; decision: Decision }[]) => (
     <ul className="grid gap-2">

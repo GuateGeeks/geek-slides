@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { aggregate, neighborSlideId, type PublicState, type Slide } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -16,6 +16,9 @@ import { usePresenceCount } from "./usePresenceCount";
 import { useResponses } from "./useResponses";
 
 type Params = Record<string, unknown>;
+
+const LINK_CLASS =
+  "inline-flex min-h-11 items-center rounded-lg border border-slate-400 bg-white px-4 py-2 font-semibold hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-400";
 
 export function ControlPage() {
   const { sessionId = "" } = useParams();
@@ -166,11 +169,16 @@ export function ControlPage() {
               >
                 Finalizar
               </Button>
+              {status === "ended" && (
+                <Link to={`/reports/${sessionId}`} className={LINK_CLASS}>
+                  Ver reporte
+                </Link>
+              )}
               <a
                 href={`/present/${sessionId}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-11 items-center rounded-lg border border-slate-400 bg-white px-4 py-2 font-semibold hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-400"
+                className={LINK_CLASS}
               >
                 Abrir proyector
               </a>

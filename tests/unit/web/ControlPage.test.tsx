@@ -196,6 +196,16 @@ describe("ControlPage", () => {
     expect(screen.queryByAltText(/Código QR/)).toBeNull();
   });
 
+  it("«Ver reporte» solo aparece con la sesión finalizada", () => {
+    show({ status: "live" });
+    const { unmount } = render(<MemoryRouter><ControlPage /></MemoryRouter>);
+    expect(screen.queryByRole("link", { name: "Ver reporte" })).toBeNull();
+    unmount();
+    show({ status: "ended" });
+    setup();
+    expect(screen.getByRole("link", { name: "Ver reporte" }).getAttribute("href")).toMatch(/^\/reports\//);
+  });
+
   it("REVISION_CONFLICT avisa y rehabilita los botones", async () => {
     rejectWith = new AppError("REVISION_CONFLICT", { currentRevision: 6 });
     const u = setup();

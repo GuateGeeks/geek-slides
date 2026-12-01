@@ -1,0 +1,144 @@
+import { useId, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { aggregate, orderSlides, type Interaction } from "@geek-slides/shared";
+import { Button } from "../../components/Button";
+import { ErrorBanner } from "../../components/ErrorBanner";
+import { callFunction } from "../../lib/callFunction";
+import { AppError } from "../../lib/errors";
+import { getInteractionUi } from "../../interactions/registry";
+import { groupTexts, type TextRecord } from "../presenter/textGroups";
+import { useSessionDoc } from "../sessions/useSessionDoc";
+import { useVersion } from "../sessions/useVersion";
+import { downloadText } from "./download";
+import { useAllResponses, type ReportRecord } from "./useAllResponses";
+
+const TYPE_LABEL: Record<Interaction["type"], string> = {
+  "multiple-choice": "Opción múltiple",
+  "free-text": "Texto libre",
+  scale: "Escala",
+};
+const STATUS_LABEL = { lobby: "En espera", live: "En vivo", ended: "Finalizada" } as const;
+
+type Format = "csv" | "json";
+
+export function ReportsPage() {
+  const { sessionId = "" } = useParams();
+  const navigate = useNavigate();
+  const { session, error: sessionError, retry: retrySession } = useSessionDoc(sessionId);
+  const { version, error: versionError, retry: retryVersion } = useVersion(session?.presentationId, session?.versionId);
+  const { records, error: responsesError, retry: retryResponses } = useAllResponses(sessionId);
+  const [downloading, setDownloading] = useState<Format | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const ended = session?.status === "ended";
+  const activities = orderSlides(version?.slides ?? []).flatMap((s) => (s.interaction ? [s.interaction] : []));
+
+  async function download(format: Format) {
+    if (downloading) return;
+    setDownloading(format);
+    setFailure(null);
+    try {
+      const res = await callFunction<object, { filename: string; contentType: string; content: string }>("exportSession", { sessionId, format });
+      downloadText(res.filename, res.contentType, res.content);
+    } catch (err) {
+      setFailure((err instanceof AppError ? err : new AppError("UNAVAILABLE")).message);
+    } finally {
+      setDownloading(null);
+    }
+  }
+
+  async function remove() {
+    if (deleting || !ended) return;
+    if (!window.confirm("¿Borrar la sesión? Se eliminarán sus respuestas y no se puede deshacer.")) return;
+    setDeleting(true);
+    setFailure(null);
+    try {
+      await callFunction<object, { deleted: true }>("deleteSession", { sessionId });
+      navigate("/presentations");
+    } catch (err) {
+      setFailure((err instanceof AppError ? err : new AppError("UNAVAILABLE")).message);
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <section className="grid gap-6" aria-label="Reporte de la sesión">
+      <div className="grid gap-1">
+        <h1 className="text-2xl font-bold">{version?.title ? `Reporte: ${version.title}` : "Reporte"}</h1>
+        {session && <p>Estado: {STATUS_LABEL[session.status]}</p>}
+      </div>
+      <LoadError error={sessionError} message="No pudimos cargar la sesión." onRetry={retrySession} />
+      <LoadError error={versionError} message="No pudimos cargar la presentación." onRetry={retryVersion} />
+      <LoadError error={responsesError} message="No pudimos cargar las respuestas." onRetry={retryResponses} />
+      <ErrorBanner message={failure} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="secondary" disabled={downloading !== null} onClick={() => void download("csv")}>
+          Descargar CSV
+        </Button>
+        <Button variant="secondary" disabled={downloading !== null} onClick={() => void download("json")}>
+          Descargar JSON
+        </Button>
+        <Button variant="secondary" disabled={!ended || deleting} onClick={() => void remove()}>
+          Borrar sesión
+        </Button>
+        {session && !ended && <p>Finaliza la sesión para poder borrarla</p>}
+      </div>
+      {activities.map((interaction) => (
+        <ActivityReport key={interaction.id} interaction={interaction} records={records.filter((r) => r.activityId === interaction.id)} />
+      ))}
+    </section>
+  );
+}
+
+function ActivityReport({ interaction, records }: { interaction: Interaction; records: ReportRecord[] }) {
+  const Results = getInteractionUi(interaction.type)?.Results;
+  const n = records.length;
+  return (
+    <article className="grid gap-3 rounded-lg border border-slate-300 bg-white p-4" aria-label={interaction.prompt}>
+      <h2 className="text-xl font-bold">{interaction.prompt}</h2>
+      <p className="text-sm font-semibold text-slate-600">
+        {TYPE_LABEL[interaction.type]} · {n} {n === 1 ? "respuesta" : "respuestas"}
+      </p>
+      {interaction.type === "free-text" ? (
+        <TextGroups records={records} />
+      ) : (
+        Results && <Results results={aggregate(interaction, records)} activity={interaction} />
+      )}
+    </article>
+  );
+}
+
+function TextGroups({ records }: { records: ReportRecord[] }) {
+  const uid = useId();
+  const { pending, approved, hidden } = groupTexts(records);
+  const group = (id: string, title: string, rows: TextRecord[]) => (
+    <section aria-labelledby={id} className="grid gap-2">
+      <h3 id={id} className="font-bold">{`${title} (${rows.length})`}</h3>
+      <ul className="grid gap-2">
+        {rows.map((r) => (
+          <li key={r.id} className="rounded-lg border border-slate-300 p-3">
+            <p className="whitespace-pre-wrap break-words">{r.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  return (
+    <div className="grid gap-4">
+      {group(`${uid}-pending`, "Pendientes", pending)}
+      {group(`${uid}-approved`, "Aprobados", approved)}
+      {group(`${uid}-hidden`, "Ocultos", hidden)}
+    </div>
+  );
+}
+
+function LoadError({ error, message, onRetry }: { error: AppError | null; message: string; onRetry: () => void }) {
+  if (!error) return null;
+  return (
+    <>
+      <ErrorBanner message={message} />
+      <Button onClick={onRetry}>Reintentar</Button>
+    </>
+  );
+}
