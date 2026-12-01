@@ -6,6 +6,8 @@ import { scaleValues } from "./values";
 
 const fmt = (n: number) => n.toLocaleString("es");
 const MAX_BUTTONS = 11;
+const SLIDER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"]);
+const toValue = (el: HTMLInputElement) => Number(Number(el.value).toFixed(10));
 
 export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) {
   const config = activity.config as ScaleConfig;
@@ -34,11 +36,18 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
             max={config.max}
             step={config.step}
             value={value ?? config.min}
-            onChange={(e) => setValue(Number(Number(e.target.value).toFixed(10)))}
+            aria-valuetext={value === null ? "Sin elegir" : `Valor: ${fmt(value)}`}
+            aria-describedby={`${labelId}-min ${labelId}-max`}
+            onChange={(e) => setValue(toValue(e.currentTarget))}
+            // Elegir el mínimo sin moverlo no dispara change: una interacción en el sitio también cuenta.
+            onPointerUp={(e) => setValue((cur) => cur ?? toValue(e.currentTarget))}
+            onKeyUp={(e) => {
+              if (SLIDER_KEYS.has(e.key)) setValue((cur) => cur ?? toValue(e.currentTarget));
+            }}
           />
           <p className="flex justify-between text-sm text-slate-700">
-            <span>{config.minLabel}</span>
-            <span>{config.maxLabel}</span>
+            <span id={`${labelId}-min`}>{config.minLabel}</span>
+            <span id={`${labelId}-max`}>{config.maxLabel}</span>
           </p>
           <p className="text-lg font-semibold">{value === null ? "Elige un valor" : `Valor: ${fmt(value)}`}</p>
         </div>

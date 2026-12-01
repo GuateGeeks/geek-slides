@@ -55,6 +55,31 @@ describe("scale MobileInput", () => {
     fireEvent.click(send);
     expect(onSubmit).toHaveBeenCalledWith({ value: 35 });
   });
+  it("deslizador: tocar el pulgar en el mínimo sin change habilita y envía min", () => {
+    const onSubmit = vi.fn();
+    render(<MobileInput activity={activity(0, 100, 5)} disabled={false} onSubmit={onSubmit} />);
+    const range = screen.getByLabelText("¿Qué tal?");
+    const send = screen.getByRole("button", { name: "Enviar" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    fireEvent.pointerUp(range);
+    expect(send.disabled).toBe(false);
+    fireEvent.click(send);
+    expect(onSubmit).toHaveBeenCalledWith({ value: 0 });
+  });
+  it("deslizador: teclado en el mínimo (Home) también cuenta", () => {
+    render(<MobileInput activity={activity(0, 100, 5)} disabled={false} onSubmit={vi.fn()} />);
+    fireEvent.keyUp(screen.getByLabelText("¿Qué tal?"), { key: "Home" });
+    expect((screen.getByRole("button", { name: "Enviar" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+  it("deslizador: aria-valuetext y aria-describedby con las etiquetas de extremos", () => {
+    render(<MobileInput activity={activity(0, 100, 5)} disabled={false} onSubmit={vi.fn()} />);
+    const range = screen.getByLabelText("¿Qué tal?");
+    expect(range.getAttribute("aria-valuetext")).toBe("Sin elegir");
+    const ids = (range.getAttribute("aria-describedby") ?? "").split(" ");
+    expect(ids.map((id) => document.getElementById(id)?.textContent)).toEqual(["Poco", "Mucho"]);
+    fireEvent.change(range, { target: { value: "35" } });
+    expect(range.getAttribute("aria-valuetext")).toBe("Valor: 35");
+  });
   it("12 valores ya es deslizador y 11 son botones", () => {
     render(<MobileInput activity={activity(0, 10, 1)} disabled={false} onSubmit={vi.fn()} />);
     expect(screen.getAllByRole("radio")).toHaveLength(11);
