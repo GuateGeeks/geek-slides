@@ -72,5 +72,5 @@ describe("aggregate", () => {
 test("toPublicActivity", () => {
   expect(Object.keys(toPublicActivity(mc)).sort()).toEqual(
     ["allowUpdate", "config", "id", "prompt", "resultMode", "revealPolicy", "timeLimitSeconds", "type"]);
-  expect(SUPPORTED_RESPONSE_TYPES).toEqual(["multiple-choice"]);
+  expect(SUPPORTED_RESPONSE_TYPES).toEqual(["multiple-choice", "free-text", "scale"]);
 });

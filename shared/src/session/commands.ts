@@ -16,6 +16,7 @@ export const commandSchema = z.discriminatedUnion("command", [
   z.strictObject({ command: z.literal("hideResults") }),
   z.strictObject({ command: z.literal("refreshResults") }),
   z.strictObject({ command: z.literal("setLiveResults"), enabled: z.boolean() }),
+  z.strictObject({ command: z.literal("setAutoApprove"), enabled: z.boolean() }),
   z.strictObject({ command: z.literal("end") }),
 ]);
 
@@ -53,7 +54,7 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
     recomputeResults,
   });
 
-  if (state.status === "lobby" && cmd.command !== "start" && cmd.command !== "setLiveResults" && cmd.command !== "end") {
+  if (state.status === "lobby" && cmd.command !== "start" && cmd.command !== "setLiveResults" && cmd.command !== "setAutoApprove" && cmd.command !== "end") {
     return invalid("La sesión no ha iniciado");
   }
 
@@ -92,6 +93,8 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
     case "setLiveResults":
       // Al apagar en vivo con resultados visibles se recalcula la instantánea: así el proyector y los móviles congelan los conteos actuales.
       return next({ liveResults: cmd.enabled }, state.resultsVisible && !cmd.enabled);
+    case "setAutoApprove":
+      return next({ autoApproveText: cmd.enabled }, false);
     case "end":
       return next({ status: "ended", phase: state.activityId ? "closed" : "none" }, state.resultsVisible);
   }

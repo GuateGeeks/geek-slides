@@ -14,7 +14,7 @@ const registry: Record<Interaction["type"], AnyModule> = {
 };
 
 /** Tipos que aceptan envíos en esta entrega. */
-export const SUPPORTED_RESPONSE_TYPES = ["multiple-choice"] as const;
+export const SUPPORTED_RESPONSE_TYPES = ["multiple-choice", "free-text", "scale"] as const;
 
 const UNKNOWN = "tipo de actividad desconocido";
 

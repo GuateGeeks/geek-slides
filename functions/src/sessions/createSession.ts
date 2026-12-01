@@ -57,7 +57,7 @@ export async function handleCreateSession(
     if (!joinCode || !codeRef) fail("UNAVAILABLE", "No se pudo reservar un código. Inténtalo de nuevo.");
 
     const sessionRef = db.collection("sessions").doc();
-    const state = initialSessionState(version.get("settings")?.liveResults === true);
+    const state = initialSessionState(version.get("settings")?.liveResults === true, version.get("settings")?.autoApproveText === true);
     const slides = version.get("slides") as Slide[];
     const createdAt = Timestamp.fromMillis(now);
     const expiresAt = Timestamp.fromMillis(now + JOIN_CODE_TTL_MS);

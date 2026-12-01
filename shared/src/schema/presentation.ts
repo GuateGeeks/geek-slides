@@ -66,7 +66,7 @@ const scaleConfigSchema = z
       ctx.addIssue({ code: "custom", path: ["step"], message: "step debe ser mayor que 0" });
     } else if (c.min < c.max) {
       const steps = (c.max - c.min) / c.step;
-      if (steps > 100) {
+      if (steps > 100 + 1e-9) {
         ctx.addIssue({ code: "custom", path: ["step"], message: "la escala admite como máximo 100 pasos entre min y max" });
       } else if (Math.abs(steps - Math.round(steps)) > 1e-9) {
         ctx.addIssue({ code: "custom", path: ["step"], message: "step debe dividir exactamente el rango (max − min)" });
@@ -127,7 +127,7 @@ export type PresentationFile = {
   presentationId: string;
   versionId: string;
   title: string;
-  settings?: { liveResults?: boolean };
+  settings?: { liveResults?: boolean; autoApproveText?: boolean };
   slides: Slide[];
 };
 
@@ -137,7 +137,7 @@ const presentationSchema = z
     presentationId: idSchema,
     versionId: idSchema,
     title: trimmedText(1, 200),
-    settings: z.strictObject({ liveResults: z.boolean().optional() }).optional(),
+    settings: z.strictObject({ liveResults: z.boolean().optional(), autoApproveText: z.boolean().optional() }).optional(),
     slides: z.array(slideSchema).min(1, "se requiere al menos 1 slide").max(200, "se permiten como máximo 200 slides"),
   })
   .superRefine((p, ctx) => {

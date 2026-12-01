@@ -24,7 +24,7 @@ function ok(r: CommandResult) {
 }
 
 describe("máquina de estados de sesión", () => {
-  const s0 = initialSessionState(false);
+  const s0 = initialSessionState(false, false);
   const start = applyCommand(s0, slides, { command: "start" }, t);
 
   test("inicio, navegación y reapertura", () => {
@@ -64,6 +64,18 @@ describe("máquina de estados de sesión", () => {
     expect(neighborSlideId(slides, "slide-02", "next")).toBe("slide-03");
     expect(neighborSlideId(slides, "slide-01", "prev")).toBeNull();
     expect(orderSlides([...slides].reverse()).map((s) => s.id)).toEqual(orderSlides(slides).map((s) => s.id));
+  });
+
+  test("initialSessionState y setAutoApprove", () => {
+    expect(initialSessionState(false, true).autoApproveText).toBe(true);
+    expect(initialSessionState(false, false).autoApproveText).toBe(false);
+    const r = applyCommand(initialSessionState(false, false), slides, { command: "setAutoApprove", enabled: true }, t);
+    expect(r).toMatchObject({ ok: true, recomputeResults: false, state: { autoApproveText: true, revision: 1 } });
+    const live = ok(applyCommand(ok(start), slides, { command: "setAutoApprove", enabled: true }, t));
+    expect(live).toMatchObject({ autoApproveText: true, revision: 2 });
+    const ended = ok(applyCommand(ok(start), slides, { command: "end" }, t));
+    expect(applyCommand(ended, slides, { command: "setAutoApprove", enabled: true }, t)).toMatchObject({ ok: false, code: "SESSION_ENDED" });
+    expect(commandSchema.safeParse({ command: "setAutoApprove", enabled: "yes" }).success).toBe(false);
   });
 
   test("setLiveResults: encender conserva results; apagar con resultados visibles los recalcula", () => {

@@ -117,6 +117,18 @@ describe("controlSession", () => {
     expect(refreshed.publicState.results).toEqual({ type: "multiple-choice", respondents: 1, counts: { a: 1, b: 0, c: 0 } });
   });
 
+  it("setAutoApprove cambia autoApproveText en el documento e incrementa revision", async () => {
+    const { sessionId, ctl } = await setup();
+    expect((await db.doc(`sessions/${sessionId}`).get()).data()!.autoApproveText).toBe(false);
+    const lobby = await ctl({ command: "setAutoApprove", enabled: true }, 0);
+    expect(lobby.revision).toBe(1);
+    expect((await db.doc(`sessions/${sessionId}`).get()).data()).toMatchObject({ autoApproveText: true, revision: 1 });
+    await ctl({ command: "start" }, 1);
+    const off = await ctl({ command: "setAutoApprove", enabled: false }, 2);
+    expect(off.revision).toBe(3);
+    expect((await db.doc(`sessions/${sessionId}`).get()).data()).toMatchObject({ autoApproveText: false, revision: 3 });
+  });
+
   it("ocultar resultados deja results en null", async () => {
     const { sessionId, ctl } = await setup();
     await ctl({ command: "start" }, 0);

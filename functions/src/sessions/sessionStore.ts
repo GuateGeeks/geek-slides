@@ -28,6 +28,7 @@ export function sessionStateFromDoc(data: FirebaseFirestore.DocumentData): Sessi
     revision: data.revision,
     resultsVisible: data.resultsVisible,
     liveResults: data.liveResults,
+    autoApproveText: data.autoApproveText ?? false,
   };
 }
 

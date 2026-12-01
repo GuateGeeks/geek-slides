@@ -10,6 +10,16 @@ test("acepta la presentación de ejemplo", () => {
   if (r.ok) expect(r.value.slides).toHaveLength(4);
 });
 
+test("acepta settings.autoApproveText", () => {
+  expect(parsePresentation({ ...demo, settings: { autoApproveText: true } }).ok).toBe(true);
+});
+
+test("escala de 100 pasos exactos con coma flotante", () => {
+  const p = structuredClone(demo);
+  p.slides[3].interaction.config = { min: 0, max: 230, step: 2.3, minLabel: "a", maxLabel: "b" };
+  expect(parsePresentation(p).ok).toBe(true);
+});
+
 test.each([
   ["schemaVersion incompatible", (p: any) => { p.schemaVersion = 2; }, /schemaVersion/],
   ["ID de slide duplicado", (p: any) => { p.slides[1].id = "slide-01"; }, /slide-01/],

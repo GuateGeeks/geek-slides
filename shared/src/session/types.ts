@@ -13,9 +13,10 @@ export interface SessionState {
   revision: number;
   resultsVisible: boolean;
   liveResults: boolean;
+  autoApproveText: boolean;
 }
 
-export function initialSessionState(liveResults: boolean): SessionState {
+export function initialSessionState(liveResults: boolean, autoApproveText: boolean): SessionState {
   return {
     status: "lobby",
     currentSlideId: null,
@@ -28,5 +29,6 @@ export function initialSessionState(liveResults: boolean): SessionState {
     revision: 0,
     resultsVisible: false,
     liveResults,
+    autoApproveText,
   };
 }

@@ -3,7 +3,8 @@ import { db, rtdb, Timestamp } from "../../functions/src/lib/admin";
 import { hashJoinCode } from "../../functions/src/lib/codes";
 import { handleCreateSession } from "../../functions/src/sessions/createSession";
 import { handleJoinSession } from "../../functions/src/sessions/joinSession";
-import { anon, clearEmulators, host, importDemo, rid } from "./helpers";
+import { handleImportPresentation } from "../../functions/src/presentations/importPresentation";
+import { anon, clearEmulators, host, importDemo, loadDemo, rid } from "./helpers";
 
 beforeEach(clearEmulators);
 
@@ -24,6 +25,21 @@ describe("createSession", () => {
       .rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(handleCreateSession(host, { requestId: rid(), presentationId, versionId: "nope" }))
       .rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+  });
+
+  it("autoApproveText viene de settings de la presentación; sin settings es false", async () => {
+    const file = loadDemo();
+    file.presentationId = "demo-auto";
+    file.settings = { ...file.settings, autoApproveText: true };
+    const imp = await handleImportPresentation(host, { requestId: rid(), presentation: file });
+    const on = await handleCreateSession(host, { requestId: rid(), presentationId: imp.presentationId, versionId: imp.versionId });
+    expect((await db.doc(`sessions/${on.sessionId}`).get()).data()).toMatchObject({ autoApproveText: true });
+    const file2 = loadDemo();
+    file2.presentationId = "demo-noauto";
+    delete file2.settings;
+    const imp2 = await handleImportPresentation(host, { requestId: rid(), presentation: file2 });
+    const off = await handleCreateSession(host, { requestId: rid(), presentationId: imp2.presentationId, versionId: imp2.versionId });
+    expect((await db.doc(`sessions/${off.sessionId}`).get()).data()).toMatchObject({ autoApproveText: false });
   });
 
   it("mismo requestId devuelve la misma sesión y rehace hostId", async () => {

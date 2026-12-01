@@ -70,14 +70,19 @@ describe("submitResponse", () => {
     await expect(send("alice", { optionIds: ["a"] }, { requestId: req })).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
   });
 
-  it("rechaza stale, no miembro, valor inválido y tipo no soportado", async () => {
+  it("rechaza stale, no miembro y valor inválido", async () => {
     const { sessionId, send, ctl } = await setup();
     await expect(send("alice", { optionIds: ["a"] }, { expectedActivityId: "activity-04" })).rejects.toMatchObject({ code: "STALE_ACTIVITY" });
     await expect(send("eve", { optionIds: ["a"] })).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(send("alice", { optionIds: ["zz"] })).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
-    await ctl({ command: "navigate", targetSlideId: "slide-03" });
-    await expect(send("alice", { text: "hola" }, { expectedActivityId: "activity-03" })).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
     expect(await responseCount(sessionId)).toBe(0);
+  });
+
+  it("texto libre ya se acepta", async () => {
+    const { sessionId, send, ctl } = await setup();
+    await ctl({ command: "navigate", targetSlideId: "slide-03" });
+    await send("alice", { text: "hola" }, { expectedActivityId: "activity-03" });
+    expect(await responseCount(sessionId)).toBe(1);
   });
 
   it("lobby → ACTIVITY_CLOSED; cerrada → ACTIVITY_CLOSED; finalizada → SESSION_ENDED", async () => {
