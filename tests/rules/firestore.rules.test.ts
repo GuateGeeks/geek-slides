@@ -1,5 +1,6 @@
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import { afterAll, beforeAll, describe, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { readFileSync } from "node:fs";
 import { createEnv } from "./setup";
 
 let env: RulesTestEnvironment;
@@ -12,6 +13,9 @@ beforeAll(async () => {
     await db.doc("presentations/p1").set({ ownerId: "host", title: "P" });
     await db.doc("presentations/p1/versions/v1").set({ title: "V", slides: [{ id: "s", notes: "secreto" }] });
     await db.doc("sessions/s1").set({ hostId: "host", presentationId: "p1", joinCode: "ABC234" });
+    await db.doc("sessions/s2").set({ hostId: "host", presentationId: "p1", joinCode: "DEF234", createdAt: new Date("2026-01-02T00:00:00Z") });
+    await db.doc("sessions/s3").set({ hostId: "host", presentationId: "p1", joinCode: "GHJ234", createdAt: new Date("2026-01-03T00:00:00Z") });
+    await db.doc("sessions/s4").set({ hostId: "other-host", presentationId: "p9", joinCode: "KLM234", createdAt: new Date("2026-01-04T00:00:00Z") });
     await db.doc("sessions/s1/public/state").set({ status: "live" });
     await db.doc("sessions/s1/members/alice").set({ alias: "A", role: "participant" });
     await db.doc("sessions/s1/responses/activity-02__alice").set({ activityId: "activity-02", uid: "alice", value: "a" });
@@ -41,6 +45,17 @@ describe("dueño", () => {
   test("lista sus presentaciones por ownerId", async () => {
     await assertSucceeds(host().collection("presentations").where("ownerId", "==", "host").get());
   });
+  test("lista sus sesiones por hostId ordenadas por createdAt desc", async () => {
+    const snap = await assertSucceeds(
+      host().collection("sessions").where("hostId", "==", "host").orderBy("createdAt", "desc").get(),
+    );
+    expect(snap.docs.map((d) => d.id)).toEqual(["s3", "s2"]);
+  });
+  test("no lista sesiones ajenas", async () => {
+    await assertFails(
+      host().collection("sessions").where("hostId", "==", "other-host").orderBy("createdAt", "desc").get(),
+    );
+  });
   test("no lista presentaciones ajenas", async () => {
     await assertFails(host().collection("presentations").where("ownerId", "==", "other").get());
   });
@@ -52,6 +67,11 @@ describe("autenticado que no es dueño", () => {
     await assertFails(other().doc("presentations/p1").get());
     await assertFails(other().doc("sessions/s1").get());
     await assertFails(other().doc("presentations/p1/versions/v1").get());
+  });
+  test("no lista las sesiones de otro dueño", async () => {
+    await assertFails(
+      other().collection("sessions").where("hostId", "==", "host").orderBy("createdAt", "desc").get(),
+    );
   });
 });
 
@@ -65,6 +85,8 @@ describe("miembro alice", () => {
   });
   test("lecturas denegadas", async () => {
     await assertFails(alice().doc("sessions/s1").get());
+    await assertFails(alice().collection("sessions").where("hostId", "==", "host").orderBy("createdAt", "desc").get());
+    await assertFails(alice().collection("sessions").get());
     await assertFails(alice().doc("presentations/p1/versions/v1").get());
     await assertFails(alice().doc("sessions/s1/members/bob").get());
     await assertFails(alice().doc("sessions/s1/responses/activity-02__bob").get());
@@ -95,4 +117,18 @@ describe("escrituras de cliente", () => {
       await assertFails(db.doc("receipts/x").set({ ok: true }));
     });
   }
+});
+
+describe("índices", () => {
+  test("sessions (hostId ASC, createdAt DESC) está declarado", () => {
+    const cfg = JSON.parse(readFileSync("firestore.indexes.json", "utf8"));
+    expect(cfg.indexes).toContainEqual({
+      collectionGroup: "sessions",
+      queryScope: "COLLECTION",
+      fields: [
+        { fieldPath: "hostId", order: "ASCENDING" },
+        { fieldPath: "createdAt", order: "DESCENDING" },
+      ],
+    });
+  });
 });

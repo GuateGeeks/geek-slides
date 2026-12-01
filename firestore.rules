@@ -30,7 +30,8 @@ service cloud.firestore {
     }
 
     match /sessions/{sid} {
-      allow read: if isHost(sid);
+      allow get: if isHost(sid);
+      allow list: if isSignedIn() && resource.data.hostId == request.auth.uid;
       allow write: if false;
 
       match /public/{docId} {
