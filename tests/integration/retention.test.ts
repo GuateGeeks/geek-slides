@@ -1,0 +1,105 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { Timestamp, db, rtdb } from "../../functions/src/lib/admin";
+import { handleControlSession } from "../../functions/src/sessions/controlSession";
+import { handleDeleteSession } from "../../functions/src/retention/deleteSession";
+import { deleteSessionData, RETENTION_MS } from "../../functions/src/retention/deleteSessionData";
+import { runRetentionCleanup } from "../../functions/src/retention/retentionCleanup";
+import { globalReceiptRef } from "../../functions/src/lib/receipts";
+import { JOIN_FAILURE_WINDOW_MS } from "../../functions/src/sessions/sessionStore";
+import { anon, clearEmulators, host, rid, startedSession } from "./helpers";
+
+beforeEach(clearEmulators);
+
+const DAY = 24 * 3600_000;
+
+async function endedSession() {
+  const s = await startedSession();
+  const sid = s.sessionId;
+  const now = Timestamp.now();
+  await db.doc(`sessions/${sid}/responses/activity-01__alice`).set({ uid: "alice", value: {}, createdAt: now, updatedAt: now });
+  await db.doc(`sessions/${sid}/receipts/x__y`).set({ op: "submitResponse", createdAt: now });
+  await rtdb.ref(`liveSessions/${sid}/presence/alice`).set(true);
+  const doc = (await db.doc(`sessions/${sid}`).get()).data()!;
+  await handleControlSession(host, { requestId: rid(), sessionId: sid, expectedRevision: doc.revision, command: "end" } as never);
+  return { ...s, hash: doc.joinCodeHash as string };
+}
+
+describe("deleteSession", () => {
+  it("borra todo, es idempotente por requestId y deleteSessionData se puede repetir", async () => {
+    const { sessionId, hash } = await endedSession();
+    await db.doc(`joinCodes/${hash}`).set({ sessionId, expiresAt: Timestamp.now() });
+    const requestId = rid();
+    const r = await handleDeleteSession(host, { requestId, sessionId });
+    expect(r.deleted).toBe(true);
+    expect(r.counts.sessionDocs).toBeGreaterThan(3);
+    expect(r.counts.joinCode).toBe(true);
+    expect(r.counts.rtdb).toBe(true);
+    expect((await db.doc(`sessions/${sessionId}`).get()).exists).toBe(false);
+    for (const c of ["members", "responses", "receipts", "public"]) {
+      expect((await db.collection(`sessions/${sessionId}/${c}`).get()).empty).toBe(true);
+    }
+    expect((await rtdb.ref(`liveSessions/${sessionId}`).get()).val()).toBeNull();
+    expect((await db.doc(`joinCodes/${hash}`).get()).exists).toBe(false);
+
+    expect(await handleDeleteSession(host, { requestId, sessionId })).toEqual(r);
+    const again = await deleteSessionData(sessionId);
+    expect(again).toEqual({ sessionDocs: 0, rtdb: false, joinCode: false });
+  });
+
+  it("rechaza sesión en vivo, participante y sesión inexistente", async () => {
+    const { sessionId } = await startedSession();
+    await expect(handleDeleteSession(host, { requestId: rid(), sessionId })).rejects.toMatchObject({
+      code: "INVALID_ARGUMENT",
+      message: "Finaliza la sesión antes de borrarla.",
+    });
+    await expect(handleDeleteSession(anon("alice"), { requestId: rid(), sessionId })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(handleDeleteSession(host, { requestId: rid(), sessionId: "nope" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("rechaza requestId usado en otra operación", async () => {
+    const { sessionId } = await endedSession();
+    const requestId = rid();
+    await globalReceiptRef("host", requestId).set({ op: "importPresentation", result: {}, createdAt: Timestamp.now() });
+    await expect(handleDeleteSession(host, { requestId, sessionId })).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+  });
+
+  it("no borra un joinCode que apunta a otra sesión", async () => {
+    const { sessionId, hash } = await endedSession();
+    await db.doc(`joinCodes/${hash}`).set({ sessionId: "otra", expiresAt: Timestamp.now() });
+    const r = await handleDeleteSession(host, { requestId: rid(), sessionId });
+    expect(r.counts.joinCode).toBe(false);
+    expect((await db.doc(`joinCodes/${hash}`).get()).exists).toBe(true);
+  });
+});
+
+describe("runRetentionCleanup", () => {
+  it("borra lo vencido y conserva lo reciente", async () => {
+    const nowMs = Date.now();
+    const old = await endedSession();
+    const fresh = await endedSession();
+    await db.doc(`sessions/${old.sessionId}`).update({ updatedAt: Timestamp.fromMillis(nowMs - 31 * DAY) });
+    await db.doc(`sessions/${fresh.sessionId}`).update({ updatedAt: Timestamp.fromMillis(nowMs - 29 * DAY) });
+    await db.doc("receipts/a__old").set({ op: "x", result: {}, createdAt: Timestamp.fromMillis(nowMs - RETENTION_MS - 1000) });
+    await db.doc("receipts/a__new").set({ op: "x", result: {}, createdAt: Timestamp.fromMillis(nowMs - DAY) });
+    await db.doc("rateLimits/u1").set({ failures: 3, windowStartMs: nowMs - JOIN_FAILURE_WINDOW_MS - 1 });
+    await db.doc("rateLimits/u2").set({ failures: 3, windowStartMs: nowMs - 1000 });
+
+    const r = await runRetentionCleanup(nowMs);
+    expect(r).toEqual({ sessions: 1, receipts: 1, rateLimits: 1 });
+    expect((await db.doc(`sessions/${old.sessionId}`).get()).exists).toBe(false);
+    expect((await rtdb.ref(`liveSessions/${old.sessionId}`).get()).val()).toBeNull();
+    expect((await db.doc(`sessions/${fresh.sessionId}`).get()).exists).toBe(true);
+    expect((await db.doc("receipts/a__old").get()).exists).toBe(false);
+    expect((await db.doc("receipts/a__new").get()).exists).toBe(true);
+    expect((await db.doc("rateLimits/u1").get()).exists).toBe(false);
+    expect((await db.doc("rateLimits/u2").get()).exists).toBe(true);
+  });
+
+  it("procesa más de un lote de 50", async () => {
+    const nowMs = Date.now();
+    for (let i = 0; i < 120; i++) {
+      await db.doc(`receipts/b__${i}`).set({ op: "x", result: {}, createdAt: Timestamp.fromMillis(nowMs - 40 * DAY) });
+    }
+    expect((await runRetentionCleanup(nowMs)).receipts).toBe(120);
+  });
+});
