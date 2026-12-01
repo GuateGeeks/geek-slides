@@ -29,3 +29,23 @@ export type Interaction =
   | (InteractionBase & { type: "multiple-choice"; config: MultipleChoiceConfig; resultMode: "bar-chart" })
   | (InteractionBase & { type: "free-text"; config: FreeTextConfig; resultMode: "moderated-list" })
   | (InteractionBase & { type: "scale"; config: ScaleConfig; resultMode: "distribution" });
+
+export type ResponseValue = { optionIds: string[] } | { text: string } | { value: number };
+
+export type ActivityResults =
+  | { type: "multiple-choice"; respondents: number; counts: Record<string, number> }
+  | { type: "free-text"; respondents: number }
+  | { type: "scale"; respondents: number; distribution: Record<string, number>; mean: number | null };
+
+export type PublicActivity = Pick<
+  Interaction,
+  "id" | "type" | "prompt" | "config" | "resultMode" | "revealPolicy" | "allowUpdate" | "timeLimitSeconds"
+>;
+
+export type ValidationResult<T> = { ok: true; value: T } | { ok: false; issues: string[] };
+
+export interface InteractionModule<C, R extends ResponseValue, A extends ActivityResults> {
+  type: Interaction["type"];
+  validateResponse(config: C, value: unknown): ValidationResult<R>;
+  aggregate(config: C, values: R[]): A;
+}

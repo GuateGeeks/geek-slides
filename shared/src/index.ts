@@ -1,7 +1,22 @@
 export const SHARED_READY = true;
 export { ERROR_CODES, type ErrorCode } from "./errors";
 export { idSchema, requestIdSchema } from "./ids";
-export type { MultipleChoiceConfig, FreeTextConfig, ScaleConfig, Interaction } from "./interactions/types";
+export type {
+  MultipleChoiceConfig,
+  FreeTextConfig,
+  ScaleConfig,
+  Interaction,
+  ResponseValue,
+  ActivityResults,
+  PublicActivity,
+} from "./interactions/types";
+export {
+  validateResponse,
+  sameResponse,
+  aggregate,
+  toPublicActivity,
+  SUPPORTED_RESPONSE_TYPES,
+} from "./interactions/registry";
 export {
   interactionSchema,
   parsePresentation,

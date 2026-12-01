@@ -1,0 +1,57 @@
+import type { ParseResult } from "../schema/presentation";
+import { freeText } from "./free-text";
+import { multipleChoice } from "./multiple-choice";
+import { scale } from "./scale";
+import type { ActivityResults, Interaction, InteractionModule, PublicActivity, ResponseValue } from "./types";
+
+// Módulos con tipos concretos; el registro los trata de forma uniforme.
+type AnyModule = InteractionModule<any, any, ActivityResults>;
+
+const registry: Record<Interaction["type"], AnyModule> = {
+  "multiple-choice": multipleChoice,
+  "free-text": freeText,
+  scale,
+};
+
+/** Tipos que aceptan envíos en esta entrega. */
+export const SUPPORTED_RESPONSE_TYPES = ["multiple-choice"] as const;
+
+const UNKNOWN = "tipo de actividad desconocido";
+
+function moduleFor(interaction: Interaction): AnyModule | undefined {
+  return Object.hasOwn(registry, interaction.type) ? registry[interaction.type] : undefined;
+}
+
+export function validateResponse(interaction: Interaction, value: unknown): ParseResult<ResponseValue> {
+  const m = moduleFor(interaction);
+  if (!m) return { ok: false, issues: [UNKNOWN] };
+  return m.validateResponse(interaction.config, value);
+}
+
+export function aggregate(interaction: Interaction, values: ResponseValue[]): ActivityResults {
+  const m = moduleFor(interaction);
+  if (!m) throw new Error(UNKNOWN);
+  return m.aggregate(interaction.config, values);
+}
+
+export function sameResponse(a: ResponseValue, b: ResponseValue): boolean {
+  if ("optionIds" in a && "optionIds" in b) {
+    return a.optionIds.length === b.optionIds.length && a.optionIds.every((id, i) => id === b.optionIds[i]);
+  }
+  if ("text" in a && "text" in b) return a.text === b.text;
+  if ("value" in a && "value" in b) return a.value === b.value;
+  return false;
+}
+
+export function toPublicActivity(i: Interaction): PublicActivity {
+  return {
+    id: i.id,
+    type: i.type,
+    prompt: i.prompt,
+    config: i.config,
+    resultMode: i.resultMode,
+    revealPolicy: i.revealPolicy,
+    allowUpdate: i.allowUpdate,
+    timeLimitSeconds: i.timeLimitSeconds,
+  } as PublicActivity;
+}
