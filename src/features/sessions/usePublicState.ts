@@ -45,7 +45,13 @@ export function usePublicState(sessionId: string): {
       },
       (err) => {
         const forbidden = (err as { code?: string }).code === "permission-denied";
-        setValue((prev) => ({ ...prev, connection: "offline", error: new AppError(forbidden ? "FORBIDDEN" : "UNAVAILABLE") }));
+        // Las reglas dependen del documento de sesión/miembro: si ya habíamos leído el estado y ahora se deniega,
+        // lo que cambió fue que la sesión se borró (un acceso ajeno nunca llega a leer un estado).
+        setValue((prev) => ({
+          ...prev,
+          connection: "offline",
+          error: new AppError(forbidden ? (prev.state ? "SESSION_ENDED" : "FORBIDDEN") : "UNAVAILABLE"),
+        }));
       },
     );
   }, [sessionId, attempt]);

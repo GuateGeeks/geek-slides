@@ -99,6 +99,13 @@ describe("usePublicState", () => {
     expect(result.current.error?.code).toBe("FORBIDDEN");
   });
 
+  it("permission-denied después de haber leído el estado significa que la sesión se borró (SESSION_ENDED)", () => {
+    const { result } = renderHook(() => usePublicState("S1"));
+    act(() => listeners[0]!.next(snap(s(1))));
+    act(() => listeners[0]!.fail({ code: "permission-denied" }));
+    expect(result.current.error?.code).toBe("SESSION_ENDED");
+  });
+
   it("otro error es terminal: expone UNAVAILABLE y retry vuelve a suscribirse", () => {
     const { result } = renderHook(() => usePublicState("S1"));
     act(() => listeners[0]!.fail({ code: "unavailable" }));

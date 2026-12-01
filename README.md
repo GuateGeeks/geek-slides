@@ -1,8 +1,10 @@
-# Geek Slides — Entrega 1
+# Geek Slides — Entregas 1 y 2
 
 Presentaciones interactivas: el presentador importa un JSON, abre una sesión con código y QR, los participantes se unen desde el móvil, el panel navega, el proyector (Reveal.js) lo sigue, y las actividades de opción múltiple muestran resultados publicados o en vivo. Todo corre contra la **Firebase Emulator Suite** (proyecto `demo-geek-slides`); no se usa ningún recurso real.
 
-Documentos: diseño aprobado en `docs/superpowers/specs/2026-11-30-geek-slides-entrega-1-design.md`, plan en `docs/superpowers/plans/`.
+La Entrega 2 añade texto libre moderado, escala, reportes con exportación CSV/JSON, la lista «Mis sesiones» y retención de 30 días con borrado manual y programado.
+
+Documentos: diseños aprobados en `docs/superpowers/specs/2026-11-30-geek-slides-entrega-1-design.md` y `...-entrega-2-design.md`, planes en `docs/superpowers/plans/`.
 
 ## Requisitos
 
@@ -54,6 +56,42 @@ npm run dev      # http://localhost:5173 (escucha en 0.0.0.0)
 7. Los participantes responden. El panel muestra «Respuestas: N» y «Conectados (aprox.): N».
 8. «Publicar resultados» muestra las barras en el proyector. El demo trae `settings.liveResults: true`, así que las barras se actualizan solas; al apagar «Resultados en vivo en el proyector» el servidor congela en ese momento los conteos actuales (también para los móviles); desde ahí solo cambian con «Actualizar resultados».
 9. «Cerrar actividad» (móviles: «La actividad se cerró») y «Finalizar» (pide confirmación; móviles: «La sesión terminó. ¡Gracias por participar!», proyector: «Gracias»).
+
+## Entrega 2
+
+### Moderación de texto libre
+
+- Cada texto tiene un estado `pending`, `approved` o `hidden`. Por defecto (modo con aprobación) un texto nuevo entra como **pendiente** y no se muestra en el proyector ni en los teléfonos hasta que el presentador lo apruebe.
+- El interruptor del panel «Aprobar textos automáticamente» (inicial desde `settings.autoApproveText` del JSON, apagado por defecto) hace que los textos **nuevos** entren aprobados. Encenderlo **no** aprueba los pendientes existentes.
+- En el panel: «Pendientes (N)» y «Aprobados (N)» con botones «Aprobar»/«Ocultar», y «Ocultos (N)» (plegado) con «Aprobar». No hay vuelta a pendiente.
+- **Un texto oculto sigue oculto aunque su autor lo edite** (con `allowUpdate`), para que nadie evada una ocultación editando un carácter; el presentador puede aprobarlo de nuevo. Si el autor edita un texto pendiente o aprobado, el nuevo texto toma el estado del modo vigente en ese momento.
+- Resultados públicos: solo aprobados, el más reciente primero, máximo 30, con `id` opaco (no revela el UID) y nunca alias. Todo texto se renderiza como texto plano (nunca HTML). Moderar es posible mientras la sesión exista, incluso finalizada.
+
+### Escala
+
+En el teléfono, hasta 11 valores se muestran como botones; con más, un deslizador con el valor visible. Resultados (panel, proyector, teléfonos): barra por valor y «N respuestas · media X». Soporta pasos decimales y rangos negativos; el tope de 100 pasos tolera coma flotante.
+
+### Reportes y exportación
+
+- `/reports/:sessionId` (solo el dueño): título, estado, fechas, y por actividad las respuestas (barras o, en texto libre, todos los textos agrupados por estado; sin alias en pantalla). Botones «Descargar CSV», «Descargar JSON» y «Borrar sesión». Se llega desde «Mis sesiones» (enlaces «Panel»/«Reporte» en `/presentations`) o con «Ver reporte» en el panel de una sesión finalizada.
+- **CSV:** UTF-8 con BOM, RFC 4180, separador coma, columnas `actividad_id,pregunta,tipo,participante,alias,valor,moderacion,creado,actualizado`; fechas ISO 8601 UTC; opciones múltiples unidas con ` | `; `moderacion` solo en texto libre. Participantes como `Participante N` por orden de admisión (nunca el UID).
+- **Escape de fórmulas:** las celdas que empiezan por `=`, `+`, `-`, `@`, tabulador o retorno de carro se prefijan con `'`. **Excepción:** una celda que es un número simple (p. ej. `-1` o `2.5`) no se prefija, porque un número no puede ser fórmula y así las escalas negativas se exportan como números.
+- **JSON:** `{session, presentation, activities: [{id, prompt, type, config, results, responses: [...]}]}`.
+
+### Retención y borrado
+
+- **Regla:** se borra toda sesión cuyo `updatedAt` tenga más de 30 días (finalizar y moderar lo actualizan; los envíos de asistentes no). Para sesiones finalizadas equivale a «30 días después de finalizar». También se borran recibos globales con más de 30 días y `rateLimits` vencidos.
+- **Borrado manual:** «Borrar sesión» en `/reports`, solo con la sesión finalizada y con confirmación (`window.confirm`); borra miembros, respuestas, estado público, código de unión y la presencia en RTDB. Los dispositivos abiertos muestran «La sesión ya no existe».
+- **Tarea programada `retentionCleanup`:** diaria a las 03:00 `America/Guatemala` (`onSchedule`). **No corre en los emuladores** (nunca se desplegó). Su rutina `runRetentionCleanup(nowMs)` (`functions/src/retention/retentionCleanup.ts`) se prueba directamente contra emuladores en `tests/integration/retention.test.ts`, invocándola con un `nowMs` simulado 30+ días después de crear los datos.
+- **Aviso en `/join`:** «Guardamos tu alias opcional y tus respuestas hasta 30 días después de la sesión.»
+
+### Diferencias respecto a la especificación (diseño §13)
+
+1. La retención se cuenta desde la última actividad de la sesión (`updatedAt`), que para sesiones finalizadas es el final.
+2. La moderación es posterior en modo automático (el modo por defecto modera antes de proyectar; el automático es opción explícita).
+3. La tarea programada no se ejecuta en emuladores; se prueba su rutina.
+
+Decisiones adicionales: moderar con la misma decisión no actualiza `updatedAt`; un teléfono, panel o proyector abierto cuando se borra la sesión recibe `permission-denied` (las reglas dependen del documento borrado) y, si ya había leído el estado, lo interpreta como «La sesión ya no existe».
 
 ## Scripts
 
@@ -135,14 +173,14 @@ Decisiones adicionales y limitaciones conocidas:
 
 ## Resultados de validación
 
-Fecha: 2026-11-30 (WSL2, Node 22.23.4, Playwright 1.65.1, Chromium 159). Salida real, resumida:
+Fecha: 2026-11-30 (WSL2, Node 22.23.4, Playwright 1.65.1, Chromium). Salida real, resumida (Entrega 2):
 
 | Comando | Resultado |
 |---|---|
 | `npm run typecheck` | sin errores (código de salida 0) |
-| `npm run test:unit` | Test Files 20 passed (20); Tests 130 passed (130) |
-| `npm run test:emu` | Test Files 7 passed (7); Tests 56 passed (56) |
-| `npm run test:e2e` | `✓ [chromium] › tests/e2e/flujo.spec.ts › flujo completo… (23.4s)`; 1 passed |
-| `npm run build` | typecheck OK y `✓ built in 595ms`; avisos: chunk > 500 kB (`index-*.js` 1,158.50 kB, gzip 353.13 kB) y dos `INEFFECTIVE_DYNAMIC_IMPORT` en `src/lib/callFunction.ts` |
+| `npm run test:unit` | Test Files 29 passed (29); Tests 208 passed (208) |
+| `npm run test:emu` | Test Files 10 passed (10); Tests 89 passed (89) |
+| `METADATA_SERVER_DETECTION=none npm run test:e2e` | `✓ entrega2.spec.ts › entrega 2: moderación, escala, reporte CSV y borrado (24.6s)` y `✓ flujo.spec.ts › flujo completo… (10.0s)`; 2 passed (36.4s) |
+| `npm run build` | typecheck OK y `✓ built in 656ms`; avisos: chunk > 500 kB (`index-*.js` 1,174.92 kB, gzip 356.59 kB) y dos `INEFFECTIVE_DYNAMIC_IMPORT` en `src/lib/callFunction.ts` |
 
-Notas: `test:e2e` usó `METADATA_SERVER_DETECTION=none`. La primera ejecución e2e falló porque Playwright 1.65 necesitaba `chromium-1255` (no estaba en caché) y se instaló con `npx playwright install chromium`.
+Notas: `test:e2e` usó `METADATA_SERVER_DETECTION=none`. El e2e de la Entrega 2 destapó dos fallos reales corregidos con pruebas unitarias: `useResponses` devolvía por un render las respuestas de la actividad anterior (la agregación de escala fallaba con `toFixed` sobre `undefined` al pasar de texto libre a escala) y `usePublicState` interpretaba la denegación de reglas tras borrar la sesión como `FORBIDDEN` (el teléfono redirigía a `/join` en vez de mostrar «La sesión ya no existe»).

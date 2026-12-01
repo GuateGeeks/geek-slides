@@ -10,13 +10,17 @@ export function useResponses(
   activityId: string | null,
 ): { records: ResponseRecord[]; error: AppError | null; loaded: boolean; retry: () => void } {
   const [attempt, setAttempt] = useState(0);
-  const [value, setValue] = useState<{ records: ResponseRecord[]; error: AppError | null; loaded: boolean }>({ records: [], error: null, loaded: false });
+  const [value, setValue] = useState<{ records: ResponseRecord[]; error: AppError | null; loaded: boolean; key: string | null }>({ records: [], error: null, loaded: false, key: null });
+  // Los datos se asocian a su actividad: en el render que cambia de actividad aún no se ha limpiado el estado
+  // y las respuestas de la anterior no deben agregarse con la configuración de la nueva.
+  const key = activityId ? `${sessionId}/${activityId}` : null;
   useEffect(() => {
-    setValue({ records: [], error: null, loaded: false });
+    setValue({ records: [], error: null, loaded: false, key });
     if (!activityId) return;
     return onSnapshot(
       query(collection(db, "sessions", sessionId, "responses"), where("activityId", "==", activityId)),
       (snap) => setValue({
+          key,
           records: snap.docs.map((d) => {
             const data = d.data();
             return {
@@ -31,11 +35,14 @@ export function useResponses(
         }),
       (err) =>
         setValue({
+          key,
           records: [],
           loaded: false,
           error: new AppError((err as { code?: string }).code === "permission-denied" ? "FORBIDDEN" : "UNAVAILABLE"),
         }),
     );
   }, [sessionId, activityId, attempt]);
-  return { ...value, retry: () => setAttempt((n) => n + 1) };
+  if (value.key !== key) return { records: [], error: null, loaded: false, retry: () => setAttempt((n) => n + 1) };
+  const { records, error, loaded } = value;
+  return { records, error, loaded, retry: () => setAttempt((n) => n + 1) };
 }
