@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { PresentationFile } from "@geek-slides/shared";
 import type { CallContext } from "../../functions/src/lib/callable";
 import { rtdb } from "../../functions/src/lib/admin";
+import { handleImportPresentation } from "../../functions/src/presentations/importPresentation";
 
 export const host: CallContext = { uid: "host", isAnonymous: false };
 
@@ -25,4 +26,8 @@ export async function clearEmulators(): Promise<void> {
   );
   if (!res.ok) throw new Error(`No se pudo limpiar Firestore: ${res.status}`);
   await rtdb.ref("/").remove();
+}
+
+export async function importDemo(ctx: CallContext): Promise<{ presentationId: string; versionId: string }> {
+  return handleImportPresentation(ctx, { requestId: rid(), presentation: loadDemo() });
 }
