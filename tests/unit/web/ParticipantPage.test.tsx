@@ -14,10 +14,12 @@ vi.mock("../../../src/lib/callFunction", () => ({
   },
 }));
 
-let hookValue: { state: PublicState | null; connection: "connecting" | "live" | "offline"; error: unknown } = {
+const retry = vi.fn();
+let hookValue: { state: PublicState | null; connection: "connecting" | "live" | "offline"; error: unknown; retry: () => void } = {
   state: null,
   connection: "live",
   error: null,
+  retry,
 };
 vi.mock("../../../src/features/sessions/usePublicState", () => ({ usePublicState: () => hookValue }));
 let own: unknown = null;
@@ -84,7 +86,7 @@ function setup() {
   return { u: userEvent.setup(), view };
 }
 const show = (state: PublicState | null, connection: "connecting" | "live" | "offline" = "live") => {
-  hookValue = { state, connection, error: null };
+  hookValue = { state, connection, error: null, retry };
 };
 
 describe("ParticipantPage", () => {
@@ -132,7 +134,7 @@ describe("ParticipantPage", () => {
   });
 
   it("FORBIDDEN redirige a /join", () => {
-    hookValue = { state: null, connection: "offline", error: new AppError("FORBIDDEN") };
+    hookValue = { state: null, connection: "offline", error: new AppError("FORBIDDEN"), retry };
     setup();
     expect(screen.getByText("Pantalla unirse")).toBeTruthy();
   });
@@ -152,7 +154,7 @@ describe("ParticipantPage", () => {
       sessionId: "S1",
       expectedActivityId: "a1",
       value: { optionIds: ["o2"] },
-    });
+    }, { requestId: expect.stringMatching(/^[A-Za-z0-9_-]{8,64}$/) });
     expect(send.disabled).toBe(true);
     expect(screen.queryByText("Respuesta recibida")).toBeNull();
     resolve({ activityId: "a1" });
@@ -212,5 +214,40 @@ describe("ParticipantPage", () => {
       </MemoryRouter>,
     );
     await waitFor(() => expect((screen.getByRole("radio", { name: "Azul" }) as HTMLInputElement).checked).toBe(false));
+  });
+
+  it("tras un fallo, reintentar el mismo valor reutiliza requestId; otro valor genera uno nuevo", async () => {
+    show(open());
+    callFunction.mockReset();
+    callFunction.mockRejectedValueOnce(new AppError("UNAVAILABLE")).mockRejectedValueOnce(new AppError("UNAVAILABLE"));
+    const { u } = setup();
+    await u.click(screen.getByRole("radio", { name: "Rojo" }));
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    await screen.findByText(messageFor("UNAVAILABLE"));
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(callFunction).toHaveBeenCalledTimes(2));
+    await u.click(screen.getByRole("radio", { name: "Azul" }));
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(callFunction).toHaveBeenCalledTimes(3));
+    const ids = callFunction.mock.calls.map((c) => (c[2] as { requestId: string }).requestId);
+    expect(ids[0]).toBe(ids[1]);
+    expect(ids[2]).not.toBe(ids[0]);
+  });
+
+  it("ALREADY_SUBMITTED no muestra Respuesta recibida", async () => {
+    show(open());
+    rejectWith = new AppError("ALREADY_SUBMITTED");
+    const { u } = setup();
+    await u.click(screen.getByRole("radio", { name: "Rojo" }));
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(await screen.findByText(messageFor("ALREADY_SUBMITTED"))).toBeTruthy();
+    expect(screen.queryByText("Respuesta recibida")).toBeNull();
+  });
+
+  it("error del listener: banner y Reintentar", async () => {
+    hookValue = { state: null, connection: "offline", error: new AppError("UNAVAILABLE"), retry };
+    const { u } = setup();
+    await u.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(retry).toHaveBeenCalled();
   });
 });

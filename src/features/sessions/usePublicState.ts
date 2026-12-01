@@ -11,14 +11,20 @@ export function reducePublicState(prev: PublicState | null, next: PublicState): 
   return prev === null || next.revision > prev.revision ? next : prev;
 }
 
-export function usePublicState(sessionId: string): { state: PublicState | null; connection: Connection; error: AppError | null } {
+export function usePublicState(sessionId: string): {
+  state: PublicState | null;
+  connection: Connection;
+  error: AppError | null;
+  retry: () => void;
+} {
+  const [attempt, setAttempt] = useState(0);
   const [value, setValue] = useState<{ state: PublicState | null; connection: Connection; error: AppError | null }>({
     state: null,
     connection: "connecting",
     error: null,
   });
   useEffect(() => {
-    setValue({ state: null, connection: "connecting", error: null });
+    setValue((prev) => ({ state: prev.state, connection: "connecting", error: null }));
     return onSnapshot(
       doc(db, "sessions", sessionId, "public", "state"),
       { includeMetadataChanges: true },
@@ -35,6 +41,6 @@ export function usePublicState(sessionId: string): { state: PublicState | null; 
         setValue((prev) => ({ ...prev, connection: "offline", error: new AppError(forbidden ? "FORBIDDEN" : "UNAVAILABLE") }));
       },
     );
-  }, [sessionId]);
-  return value;
+  }, [sessionId, attempt]);
+  return { ...value, retry: () => setAttempt((n) => n + 1) };
 }

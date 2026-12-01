@@ -84,4 +84,14 @@ describe("usePublicState", () => {
     act(() => listeners[0]!.fail({ code: "permission-denied" }));
     expect(result.current.error?.code).toBe("FORBIDDEN");
   });
+
+  it("otro error es terminal: expone UNAVAILABLE y retry vuelve a suscribirse", () => {
+    const { result } = renderHook(() => usePublicState("S1"));
+    act(() => listeners[0]!.fail({ code: "unavailable" }));
+    expect(result.current.error?.code).toBe("UNAVAILABLE");
+    act(() => result.current.retry());
+    expect(listeners).toHaveLength(2);
+    expect(listeners[0]!.unsub).toHaveBeenCalled();
+    expect(result.current.error).toBeNull();
+  });
 });

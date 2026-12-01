@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router";
 import type { PublicState, ResponseValue } from "@geek-slides/shared";
+import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { callFunction } from "../../lib/callFunction";
 import { AppError } from "../../lib/errors";
@@ -14,7 +15,7 @@ export function ParticipantPage() {
   const { sessionId = "" } = useParams();
   const { user } = useAuthUser();
   const uid = user?.uid ?? null;
-  const { state, connection, error } = usePublicState(sessionId);
+  const { state, connection, error, retry } = usePublicState(sessionId);
   const activityId = state?.activityId ?? null;
   const own = useOwnResponse(sessionId, activityId, uid);
 
@@ -29,7 +30,12 @@ export function ParticipantPage() {
           <span aria-hidden="true">⟳ </span>Reconectando…
         </p>
       )}
-      {error && <ErrorBanner message={error.message} />}
+      {error && (
+        <>
+          <ErrorBanner message={error.message} />
+          <Button onClick={retry}>Reintentar</Button>
+        </>
+      )}
       {!state ? (
         connection !== "offline" && <p role="status">Conectando…</p>
       ) : (
@@ -43,6 +49,8 @@ function StateView({ state, sessionId, connection, answered }: { state: PublicSt
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  // Mismo requestId al reintentar el mismo valor tras un fallo; uno nuevo si el valor cambia.
+  const attemptRef = useRef<{ key: string; requestId: string } | null>(null);
 
   if (state.status === "ended") return <p className="text-xl font-bold">La sesión terminó. ¡Gracias por participar!</p>;
   if (state.status === "lobby") return <p className="text-xl font-bold">Esperando a que empiece la presentación</p>;
@@ -59,12 +67,18 @@ function StateView({ state, sessionId, connection, answered }: { state: PublicSt
     setPending(true);
     setFailure(null);
     try {
-      await callFunction("submitResponse", { sessionId, expectedActivityId: state.activityId, value });
+      const key = JSON.stringify(value);
+      if (attemptRef.current?.key !== key) attemptRef.current = { key, requestId: crypto.randomUUID().replace(/-/g, "") };
+      await callFunction(
+        "submitResponse",
+        { sessionId, expectedActivityId: state.activityId, value },
+        { requestId: attemptRef.current.requestId },
+      );
+      attemptRef.current = null;
       setSent(true);
     } catch (err) {
       const e = err instanceof AppError ? err : new AppError("UNAVAILABLE");
       setFailure(e.message);
-      if (e.code === "ALREADY_SUBMITTED") setSent(true);
     } finally {
       setPending(false);
     }
