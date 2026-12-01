@@ -2,11 +2,17 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import {
   aggregate,
+  nextModeration,
+  publicTextId,
   sameResponse,
   SUPPORTED_RESPONSE_TYPES,
   toPublicActivity,
   validateResponse,
+  type ActivityResults,
   type Interaction,
+  type Moderation,
+  type ResponseRecord,
+  type ResponseValue,
 } from "../../../shared/src/index";
 
 const demo = JSON.parse(readFileSync("examples/presentacion-demo.json", "utf8"));
@@ -47,26 +53,70 @@ test("sameResponse", () => {
   expect(sameResponse({ value: 1 }, { value: 2 })).toBe(false);
 });
 
+const rec = (id: string, value: ResponseValue, moderation: Moderation | null, t: number): ResponseRecord => ({
+  id, value, moderation, updatedAtMs: t,
+});
+const mcRecs = (...vs: { optionIds: string[] }[]) => vs.map((v, i) => rec(`a__${i}`, v, null, i));
+const scRecs = (...vs: number[]) => vs.map((value, i) => rec(`s__${i}`, { value }, null, i));
+
 describe("aggregate", () => {
   test("opción múltiple", () => {
-    expect(aggregate(mc, [{ optionIds: ["a"] }, { optionIds: ["a"] }, { optionIds: ["c"] }])).toEqual({
+    expect(aggregate(mc, mcRecs({ optionIds: ["a"] }, { optionIds: ["a"] }, { optionIds: ["c"] }))).toEqual({
       type: "multiple-choice", respondents: 3, counts: { a: 2, b: 0, c: 1 },
     });
-    const r = aggregate(mcMulti, [{ optionIds: ["a", "b"] }, { optionIds: ["a"] }]);
+    const r = aggregate(mcMulti, mcRecs({ optionIds: ["a", "b"] }, { optionIds: ["a"] }));
     expect(r.type === "multiple-choice" && r.counts).toEqual({ a: 2, b: 1, c: 0 });
+    expect(aggregate(mc, [rec("a__1", { optionIds: ["a"] }, null, 1)])).toMatchObject({ counts: { a: 1, b: 0, c: 0 } });
   });
   test("escala", () => {
-    expect(aggregate(sc, [{ value: 1 }, { value: 5 }, { value: 3 }])).toEqual({
+    expect(aggregate(sc, scRecs(1, 5, 3))).toEqual({
       type: "scale", respondents: 3, distribution: { "1": 1, "2": 0, "3": 1, "4": 0, "5": 1 }, mean: 3,
     });
     const empty = aggregate(sc, []);
     expect(empty.type === "scale" && empty.mean).toBeNull();
-    const r = aggregate(sc, [{ value: 1 }, { value: 1 }, { value: 2 }]);
+    const r = aggregate(sc, scRecs(1, 1, 2));
     expect(r.type === "scale" && r.mean).toBe(1.33);
   });
-  test("texto libre nunca expone textos", () => {
-    expect(aggregate(ft, [{ text: "a" }, { text: "b" }])).toEqual({ type: "free-text", respondents: 2 });
+  test("texto libre: solo aprobados, recientes primero, sin UID ni alias", () => {
+    const out = aggregate(ft, [
+      rec("activity-03__u1", { text: "a" }, "approved", 10),
+      rec("activity-03__u2", { text: "b" }, "pending", 30),
+      rec("activity-03__u3", { text: "c" }, "hidden", 40),
+      rec("activity-03__u4", { text: "d" }, "approved", 20),
+    ]);
+    expect(out).toEqual({
+      type: "free-text", respondents: 4, approvedCount: 2,
+      items: [{ id: publicTextId("activity-03__u4"), text: "d" }, { id: publicTextId("activity-03__u1"), text: "a" }],
+    });
+    expect(JSON.stringify(out)).not.toMatch(/u1|u4|"b"|"c"/);
   });
+  test("texto libre: tope de 30 y empate por id ascendente", () => {
+    const many = Array.from({ length: 35 }, (_, i) => rec(`activity-03__u${i}`, { text: `t${i}` }, "approved", i));
+    const big = aggregate(ft, many) as Extract<ActivityResults, { type: "free-text" }>;
+    expect(big.items).toHaveLength(30);
+    expect(big.items[0]?.text).toBe("t34");
+    expect(big.approvedCount).toBe(35);
+    const tie = aggregate(ft, [
+      rec("x__b", { text: "B" }, "approved", 5),
+      rec("x__a", { text: "A" }, "approved", 5),
+    ]) as Extract<ActivityResults, { type: "free-text" }>;
+    expect(tie.items.map((i) => i.text)).toEqual(["A", "B"]);
+  });
+});
+
+test("publicTextId", () => {
+  expect(publicTextId("x__abc")).toMatch(/^[0-9a-f]{16}$/);
+  expect(publicTextId("x__abc")).toBe(publicTextId("x__abc"));
+  expect(publicTextId("x__abc")).not.toBe(publicTextId("x__abd"));
+});
+
+test("nextModeration", () => {
+  expect(nextModeration(null, false, true)).toBe("pending");
+  expect(nextModeration(null, true, true)).toBe("approved");
+  expect(nextModeration("approved", false, true)).toBe("pending");
+  expect(nextModeration("approved", false, false)).toBe("approved");
+  expect(nextModeration("hidden", true, true)).toBe("hidden");
+  expect(nextModeration("pending", true, false)).toBe("pending");
 });
 
 test("toPublicActivity", () => {

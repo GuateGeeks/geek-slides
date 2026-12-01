@@ -19,7 +19,8 @@ export const scale: InteractionModule<ScaleConfig, R, A> = {
     if (Math.abs(steps - Math.round(steps)) > 1e-9) return { ok: false, issues: [`value: debe ser múltiplo de ${config.step} desde ${config.min}`] };
     return { ok: true, value: { value: v } };
   },
-  aggregate(config, values) {
+  aggregate(config, records) {
+    const values = records.map((r) => r.value);
     const distribution: Record<string, number> = {};
     const n = Math.round((config.max - config.min) / config.step);
     for (let i = 0; i <= n; i++) distribution[key(config.min + i * config.step)] = 0;

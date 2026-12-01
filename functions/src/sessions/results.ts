@@ -1,4 +1,4 @@
-import { aggregate, type ActivityResults, type Interaction, type ResponseValue } from "@geek-slides/shared";
+import { aggregate, type ActivityResults, type Interaction, type ResponseRecord, type ResponseValue } from "@geek-slides/shared";
 import type { Transaction } from "firebase-admin/firestore";
 import { db } from "../lib/admin";
 
@@ -13,6 +13,13 @@ export async function computeResults(
   );
   return aggregate(
     interaction,
-    snap.docs.map((d) => d.get("value") as ResponseValue),
+    snap.docs.map(
+      (d): ResponseRecord => ({
+        id: d.id,
+        value: d.get("value") as ResponseValue,
+        moderation: (d.get("moderation") as ResponseRecord["moderation"] | undefined) ?? null,
+        updatedAtMs: d.get("updatedAt")?.toMillis() ?? 0,
+      }),
+    ),
   );
 }

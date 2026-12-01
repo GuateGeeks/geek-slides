@@ -13,6 +13,7 @@ import { useSessionDoc } from "../sessions/useSessionDoc";
 import { useVersion } from "../sessions/useVersion";
 import { usePresenceCount } from "./usePresenceCount";
 import { useResponses } from "./useResponses";
+import { toRecords } from "./toRecords";
 
 type Params = Record<string, unknown>;
 
@@ -59,7 +60,7 @@ export function ControlPage() {
   const next = nextId ? slides.find((s) => s.id === nextId) ?? null : null;
   const interaction = current?.interaction ?? null;
   const privateResults =
-    interaction?.type === "multiple-choice" && state?.activity ? aggregate(interaction, responses) : null;
+    interaction?.type === "multiple-choice" && state?.activity ? aggregate(interaction, toRecords(responses)) : null;
 
   const status = state?.status;
   const live = status === "live";

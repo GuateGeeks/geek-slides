@@ -7,9 +7,12 @@ export type {
   ScaleConfig,
   Interaction,
   ResponseValue,
+  ResponseRecord,
+  Moderation,
   ActivityResults,
   PublicActivity,
 } from "./interactions/types";
+export { publicTextId, nextModeration, FREE_TEXT_PUBLIC_LIMIT } from "./interactions/moderation";
 export {
   validateResponse,
   sameResponse,

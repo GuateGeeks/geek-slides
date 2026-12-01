@@ -7,6 +7,7 @@ import { ResultsBars } from "../../interactions/multiple-choice/ResultsBars";
 import { AppError } from "../../lib/errors";
 import { joinUrl } from "../../lib/publicUrl";
 import { useResponses } from "../presenter/useResponses";
+import { toRecords } from "../presenter/toRecords";
 import { usePublicState } from "../sessions/usePublicState";
 import { useSessionDoc } from "../sessions/useSessionDoc";
 import { useVersion } from "../sessions/useVersion";
@@ -47,7 +48,7 @@ export function ProjectorPage() {
   let results: ActivityResults | null = null;
   if (state.resultsVisible && state.activity) {
     // En vivo, hasta que llegue el primer snapshot de respuestas se muestra la instantánea publicada (evita parpadear «Sin respuestas todavía»).
-    results = live ? (loaded ? (interaction ? aggregate(interaction, responses) : null) : state.results) : state.results;
+    results = live ? (loaded ? (interaction ? aggregate(interaction, toRecords(responses)) : null) : state.results) : state.results;
   }
   const showJoin = (state.activityPhase === "open" || state.status === "lobby") && !!session;
   const url = session ? joinUrl(session.joinCode) : "";

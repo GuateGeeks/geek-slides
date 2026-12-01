@@ -1,5 +1,6 @@
 import { z } from "zod";
 import "../locale";
+import { FREE_TEXT_PUBLIC_LIMIT, publicTextId } from "./moderation";
 import type { ActivityResults, FreeTextConfig, InteractionModule } from "./types";
 
 type R = { text: string };
@@ -17,8 +18,16 @@ export const freeText: InteractionModule<FreeTextConfig, R, A> = {
     if (text.length > config.maxLength) return { ok: false, issues: [`text: no puede superar ${config.maxLength} caracteres`] };
     return { ok: true, value: { text } };
   },
-  // Nunca expone los textos: solo el número de participantes.
-  aggregate(_config, values) {
-    return { type: "free-text", respondents: values.length };
+  // Solo expone textos aprobados (más recientes primero, con tope) con un id opaco; nunca alias ni UID.
+  aggregate(_config, records) {
+    const approved = records
+      .filter((r) => r.moderation === "approved")
+      .sort((a, b) => b.updatedAtMs - a.updatedAtMs || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return {
+      type: "free-text",
+      respondents: records.length,
+      approvedCount: approved.length,
+      items: approved.slice(0, FREE_TEXT_PUBLIC_LIMIT).map((r) => ({ id: publicTextId(r.id), text: r.value.text })),
+    };
   },
 };

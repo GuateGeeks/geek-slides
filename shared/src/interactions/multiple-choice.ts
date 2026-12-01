@@ -22,7 +22,8 @@ export const multipleChoice: InteractionModule<MultipleChoiceConfig, R, A> = {
     if (issues.length) return { ok: false, issues };
     return { ok: true, value: { optionIds: [...ids].sort() } };
   },
-  aggregate(config, values) {
+  aggregate(config, records) {
+    const values = records.map((r) => r.value);
     const counts: Record<string, number> = Object.fromEntries(config.options.map((o) => [o.id, 0]));
     for (const v of values) for (const id of v.optionIds) if (id in counts) counts[id] = (counts[id] ?? 0) + 1;
     return { type: "multiple-choice", respondents: values.length, counts };

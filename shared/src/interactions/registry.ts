@@ -2,7 +2,7 @@ import type { ParseResult } from "../schema/presentation";
 import { freeText } from "./free-text";
 import { multipleChoice } from "./multiple-choice";
 import { scale } from "./scale";
-import type { ActivityResults, Interaction, InteractionModule, PublicActivity, ResponseValue } from "./types";
+import type { ActivityResults, Interaction, InteractionModule, PublicActivity, ResponseRecord, ResponseValue } from "./types";
 
 // Módulos con tipos concretos; el registro los trata de forma uniforme.
 type AnyModule = InteractionModule<any, any, ActivityResults>;
@@ -28,10 +28,10 @@ export function validateResponse(interaction: Interaction, value: unknown): Pars
   return m.validateResponse(interaction.config, value);
 }
 
-export function aggregate(interaction: Interaction, values: ResponseValue[]): ActivityResults {
+export function aggregate(interaction: Interaction, records: ResponseRecord[]): ActivityResults {
   const m = moduleFor(interaction);
   if (!m) throw new Error(UNKNOWN);
-  return m.aggregate(interaction.config, values);
+  return m.aggregate(interaction.config, records);
 }
 
 export function sameResponse(a: ResponseValue, b: ResponseValue): boolean {
