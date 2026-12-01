@@ -1,6 +1,35 @@
 {
   "rules": {
     ".read": false,
-    ".write": false
+    ".write": false,
+    "liveSessions": {
+      "$sid": {
+        "hostId": {
+          ".read": false,
+          ".write": false
+        },
+        "members": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": false
+          }
+        },
+        "presence": {
+          ".read": "auth != null && root.child('liveSessions').child($sid).child('hostId').val() === auth.uid",
+          "$uid": {
+            "$connId": {
+              ".write": "auth != null && auth.uid === $uid && root.child('liveSessions').child($sid).child('members').child($uid).val() === true",
+              ".validate": "newData.hasChildren(['connectedAt'])",
+              "connectedAt": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      }
+    }
   }
 }

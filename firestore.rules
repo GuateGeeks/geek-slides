@@ -1,8 +1,55 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isHost(sid) {
+      return isSignedIn()
+        && get(/databases/$(database)/documents/sessions/$(sid)).data.hostId == request.auth.uid;
+    }
+    function isMember(sid) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/sessions/$(sid)/members/$(request.auth.uid));
+    }
+
+    // Nadie escribe desde el cliente; todo lo no listado queda denegado.
     match /{document=**} {
       allow read, write: if false;
+    }
+
+    match /presentations/{pid} {
+      allow read: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow write: if false;
+
+      match /versions/{vid} {
+        allow read: if isSignedIn()
+          && get(/databases/$(database)/documents/presentations/$(pid)).data.ownerId == request.auth.uid;
+        allow write: if false;
+      }
+    }
+
+    match /sessions/{sid} {
+      allow read: if isHost(sid);
+      allow write: if false;
+
+      match /public/{docId} {
+        allow read: if isHost(sid) || isMember(sid);
+        allow write: if false;
+      }
+
+      match /members/{uid} {
+        allow read: if isHost(sid)
+          || (isSignedIn() && request.auth.uid == uid && isMember(sid));
+        allow write: if false;
+      }
+
+      match /responses/{rid} {
+        allow list: if isHost(sid);
+        allow get: if isHost(sid)
+          || (isMember(sid) && rid.matches('^[A-Za-z0-9_-]+__' + request.auth.uid + '$'));
+        allow write: if false;
+      }
     }
   }
 }
