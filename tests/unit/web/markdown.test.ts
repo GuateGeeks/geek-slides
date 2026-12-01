@@ -26,4 +26,18 @@ describe("renderMarkdown", () => {
     const out = renderMarkdown('<iframe src="https://x.test"></iframe><div style="x">t</div><form></form>');
     expect(out).not.toMatch(/<iframe|<div|<form|style=/i);
   });
+  it("conserva código y prosa con ángulos", () => {
+    const out = renderMarkdown("Usa `<div>` y `List<String>` y a<b && c>d");
+    expect(out).toContain("&lt;div&gt;");
+    expect(out).toContain("List&lt;String&gt;");
+    expect(out).toContain("c&gt;d");
+    const block = renderMarkdown("```html\n<button>Hola</button><script>x</script>\n```");
+    expect(block).toContain("&lt;button&gt;Hola&lt;/button&gt;");
+    expect(block).not.toContain("<button");
+  });
+  it("rechaza anclas # y img relativas", () => {
+    const out = renderMarkdown("[x](#/3) ![i](/rel.png)");
+    expect(out).not.toContain("href");
+    expect(out).not.toContain("<img");
+  });
 });

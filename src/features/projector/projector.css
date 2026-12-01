@@ -1,0 +1,18 @@
+/* Tema mínimo del proyector (sin fuentes embebidas). */
+.reveal {
+  font-family: system-ui, sans-serif;
+  font-size: 40px;
+  color: #fff;
+}
+.reveal .slides section { text-align: left; }
+.reveal h1, .reveal h2, .reveal h3, .reveal h4 { margin: 0 0 0.5em; line-height: 1.2; text-transform: none; color: #fff; }
+.reveal h1 { font-size: 2.2em; }
+.reveal h2 { font-size: 1.6em; }
+.reveal h3 { font-size: 1.3em; }
+.reveal p, .reveal li, .reveal blockquote { line-height: 1.4; }
+.reveal ul, .reveal ol { margin-left: 1em; display: block; }
+.reveal a { color: #a5b4fc; }
+.reveal pre, .reveal code { font-family: ui-monospace, monospace; }
+.reveal pre { background: #1e293b; padding: 0.5em; width: 100%; }
+.reveal blockquote { border-left: 4px solid #64748b; padding-left: 0.75em; margin: 0; }
+.reveal img { max-width: 100%; max-height: 60vh; }

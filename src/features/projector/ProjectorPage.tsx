@@ -1,5 +1,5 @@
 import { useParams } from "react-router";
-import { aggregate, orderSlides, type ActivityResults } from "@geek-slides/shared";
+import { aggregate, type ActivityResults } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { QrCode } from "../../components/QrCode";

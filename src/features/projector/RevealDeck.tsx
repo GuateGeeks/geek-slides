@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import Reveal from "reveal.js";
 import "reveal.js/reveal.css";
-import "reveal.js/theme/black.css";
+import "./projector.css";
 import { orderSlides, type Slide } from "@geek-slides/shared";
 import { renderMarkdown } from "../../lib/markdown";
 
@@ -24,7 +24,9 @@ export function RevealDeck({ slides, h, v }: Props) {
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    const instance = new Reveal(el, {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const motion = reduce ? "none" : "fade";
+    const locked = {
       keyboard: false,
       controls: false,
       progress: false,
@@ -35,13 +37,20 @@ export function RevealDeck({ slides, h, v }: Props) {
       overview: false,
       help: false,
       slideNumber: false,
-      transition: "fade",
-    });
+      postMessage: false,
+      postMessageEvents: false,
+      respondToHashChanges: false,
+      transition: motion,
+      backgroundTransition: motion,
+    } as const;
+    const instance = new Reveal(el, { ...locked });
     deck.current = instance;
     ready.current = false;
     let alive = true;
     void instance.initialize().then(() => {
       if (!alive) return;
+      // La query de la URL puede mezclarse en la config: se reaplica el bloqueo.
+      instance.configure({ ...locked });
       ready.current = true;
       instance.slide(pos.current.h, pos.current.v);
     });
