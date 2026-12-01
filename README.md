@@ -1,6 +1,6 @@
 # Geek Slides — Entregas 1 y 2
 
-Presentaciones interactivas: el presentador importa un JSON, abre una sesión con código y QR, los participantes se unen desde el móvil, el panel navega, el proyector (Reveal.js) lo sigue, y las actividades de opción múltiple muestran resultados publicados o en vivo. Todo corre contra la **Firebase Emulator Suite** (proyecto `demo-geek-slides`); no se usa ningún recurso real.
+Presentaciones interactivas: el presentador importa un JSON, abre una sesión con código y QR, los participantes se unen desde el móvil, el panel navega, el proyector (Reveal.js) lo sigue, y las actividades (opción múltiple, texto libre moderado y escala) muestran resultados publicados o en vivo. Todo corre contra la **Firebase Emulator Suite** (proyecto `demo-geek-slides`); no se usa ningún recurso real.
 
 La Entrega 2 añade texto libre moderado, escala, reportes con exportación CSV/JSON, la lista «Mis sesiones» y retención de 30 días con borrado manual y programado.
 
@@ -55,7 +55,12 @@ npm run dev      # http://localhost:5173 (escucha en 0.0.0.0)
 6. Panel: «Iniciar» (móviles: «Mira la pantalla principal») → «Siguiente» (la pregunta aparece en móviles y el proyector muestra «Entra en <url> con el código XXXXXX»).
 7. Los participantes responden. El panel muestra «Respuestas: N» y «Conectados (aprox.): N».
 8. «Publicar resultados» muestra las barras en el proyector. El demo trae `settings.liveResults: true`, así que las barras se actualizan solas; al apagar «Resultados en vivo en el proyector» el servidor congela en ese momento los conteos actuales (también para los móviles); desde ahí solo cambian con «Actualizar resultados».
-9. «Cerrar actividad» (móviles: «La actividad se cerró») y «Finalizar» (pide confirmación; móviles: «La sesión terminó. ¡Gracias por participar!», proyector: «Gracias»).
+9. Texto libre (con aprobación): navega a la actividad de texto, los participantes envían textos; llegan **pendientes** al panel y no aparecen en proyector ni móviles hasta pulsar «Aprobar». Con «Publicar resultados» solo se muestran los aprobados.
+10. «Aprobar textos automáticamente»: enciéndelo y los textos **nuevos** entran aprobados (los pendientes existentes siguen pendientes).
+11. Escala: en la actividad de escala los participantes eligen un valor (botones o deslizador); el panel y el proyector muestran barras y «N respuestas · media X».
+12. «Cerrar actividad» (móviles: «La actividad se cerró») y «Finalizar» (pide confirmación; móviles: «La sesión terminó. ¡Gracias por participar!», proyector: «Gracias»).
+13. Con la sesión finalizada, «Ver reporte» (o «Reporte» en `/presentations`) abre `/reports/<id>`: revisa las respuestas por actividad.
+14. «Descargar CSV» (y JSON) guarda el archivo; «Borrar sesión» (con confirmación) elimina todos los datos y los dispositivos abiertos muestran «La sesión ya no existe».
 
 ## Entrega 2
 
@@ -66,6 +71,9 @@ npm run dev      # http://localhost:5173 (escucha en 0.0.0.0)
 - En el panel: «Pendientes (N)» y «Aprobados (N)» con botones «Aprobar»/«Ocultar», y «Ocultos (N)» (plegado) con «Aprobar». No hay vuelta a pendiente.
 - **Un texto oculto sigue oculto aunque su autor lo edite** (con `allowUpdate`), para que nadie evada una ocultación editando un carácter; el presentador puede aprobarlo de nuevo. Si el autor edita un texto pendiente o aprobado, el nuevo texto toma el estado del modo vigente en ese momento.
 - Resultados públicos: solo aprobados, el más reciente primero, máximo 30, con `id` opaco (no revela el UID) y nunca alias. Todo texto se renderiza como texto plano (nunca HTML). Moderar es posible mientras la sesión exista, incluso finalizada.
+- **`updatedAt`:** cada comando del presentador (`controlSession`) y cada moderación que cambia un estado actualiza `updatedAt` de la sesión (reinicia el plazo de retención).
+- **En la interfaz se modera la actividad actual:** para moderar una anterior, navega de vuelta a su slide.
+- **Moderar con resultados visibles sube la revisión** del estado público; si a la vez se pulsa «Siguiente» desde otra pestaña o muy seguido, puede aparecer el aviso de «otra pestaña» y hay que pulsar «Siguiente» una segunda vez.
 
 ### Escala
 
@@ -91,7 +99,7 @@ En el teléfono, hasta 11 valores se muestran como botones; con más, un desliza
 2. La moderación es posterior en modo automático (el modo por defecto modera antes de proyectar; el automático es opción explícita).
 3. La tarea programada no se ejecuta en emuladores; se prueba su rutina.
 
-Decisiones adicionales: moderar con la misma decisión no actualiza `updatedAt`; un teléfono, panel o proyector abierto cuando se borra la sesión recibe `permission-denied` (las reglas dependen del documento borrado) y, si ya había leído el estado, lo interpreta como «La sesión ya no existe».
+Decisiones adicionales: moderar con la misma decisión no actualiza `updatedAt`; un teléfono abierto cuando se borra la sesión recibe `permission-denied` en el estado público (las reglas dependen del documento borrado) y, si ya había leído el estado, lo interpreta como «La sesión ya no existe». Para el panel, el proyector y `/reports`, la regla de lectura de `sessions/{sid}` permite `get` a cualquier usuario autenticado cuando el documento no existe (los ids son aleatorios y no se revela nada), así que muestran «La sesión ya no existe». La tarea de retención registra (solo id y código) y omite las sesiones cuyo borrado falla, sin abortar la corrida. «Mis sesiones» muestra las 50 más recientes.
 
 ## Scripts
 
@@ -178,9 +186,9 @@ Fecha: 2026-11-30 (WSL2, Node 22.23.4, Playwright 1.65.1, Chromium). Salida real
 | Comando | Resultado |
 |---|---|
 | `npm run typecheck` | sin errores (código de salida 0) |
-| `npm run test:unit` | Test Files 29 passed (29); Tests 208 passed (208) |
-| `npm run test:emu` | Test Files 10 passed (10); Tests 89 passed (89) |
-| `METADATA_SERVER_DETECTION=none npm run test:e2e` | `✓ entrega2.spec.ts › entrega 2: moderación, escala, reporte CSV y borrado (24.6s)` y `✓ flujo.spec.ts › flujo completo… (10.0s)`; 2 passed (36.4s) |
-| `npm run build` | typecheck OK y `✓ built in 656ms`; avisos: chunk > 500 kB (`index-*.js` 1,174.92 kB, gzip 356.59 kB) y dos `INEFFECTIVE_DYNAMIC_IMPORT` en `src/lib/callFunction.ts` |
+| `npm run test:unit` | Test Files 30 passed (30); Tests 212 passed (212) |
+| `npm run test:emu` | Test Files 10 passed (10); Tests 96 passed (96) |
+| `METADATA_SERVER_DETECTION=none npm run test:e2e` | `✓ entrega2.spec.ts › entrega 2: moderación, escala, reporte CSV y borrado (25.9s)` y `✓ flujo.spec.ts › flujo completo… (9.8s)`; 2 passed (2.9m, incluye compilar Functions y arrancar emuladores) |
+| `npm run build` | typecheck OK y `✓ built in 1.06s`; avisos: chunk > 500 kB (`index-*.js` 1,175.40 kB, gzip 356.76 kB) y dos `INEFFECTIVE_DYNAMIC_IMPORT` en `src/lib/callFunction.ts` |
 
 Notas: `test:e2e` usó `METADATA_SERVER_DETECTION=none`. El e2e de la Entrega 2 destapó dos fallos reales corregidos con pruebas unitarias: `useResponses` devolvía por un render las respuestas de la actividad anterior (la agregación de escala fallaba con `toFixed` sobre `undefined` al pasar de texto libre a escala) y `usePublicState` interpretaba la denegación de reglas tras borrar la sesión como `FORBIDDEN` (el teléfono redirigía a `/join` en vez de mostrar «La sesión ya no existe»).
