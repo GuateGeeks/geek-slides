@@ -61,6 +61,16 @@ describe("dueño", () => {
   });
 });
 
+describe("sesión inexistente", () => {
+  test("cualquier autenticado puede hacer get (para distinguir «ya no existe»); sin sesión no", async () => {
+    await assertSucceeds(env.authenticatedContext("host").firestore().doc("sessions/borrada").get());
+    await assertSucceeds(env.authenticatedContext("other-host").firestore().doc("sessions/borrada").get());
+    await assertFails(env.unauthenticatedContext().firestore().doc("sessions/borrada").get());
+    await assertFails(env.authenticatedContext("other-host").firestore().doc("sessions/s1").get());
+    await assertFails(env.authenticatedContext("other-host").firestore().doc("sessions/borrada/public/state").get());
+  });
+});
+
 describe("autenticado que no es dueño", () => {
   const other = () => env.authenticatedContext("other-host").firestore();
   test("lecturas denegadas", async () => {

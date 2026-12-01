@@ -16,7 +16,7 @@ vi.mock("../../../src/features/projector/RevealDeck", () => ({
 }));
 
 let hookValue: { state: PublicState | null; connection: string; error: unknown; retry: () => void };
-let sessionHook: { session: unknown; error: unknown; retry: () => void };
+let sessionHook: { session: unknown; loaded?: boolean; error: unknown; retry: () => void };
 let versionHook: { version: unknown; error: unknown; retry: () => void };
 let records: unknown[] = [];
 let loaded = true;
@@ -144,6 +144,11 @@ describe("ProjectorPage", () => {
     show({ status: "ended" });
     renderPage();
     expect(screen.getByText("Gracias")).toBeTruthy();
+  });
+  it("sesión cargada pero inexistente muestra «La sesión ya no existe»", () => {
+    sessionHook = { session: null, loaded: true, error: null, retry: () => undefined };
+    renderPage();
+    expect(screen.getByText("La sesión ya no existe")).toBeTruthy();
   });
   it("FORBIDDEN muestra aviso de cuenta", () => {
     sessionHook = { session: null, error: new AppError("FORBIDDEN"), retry: () => undefined };

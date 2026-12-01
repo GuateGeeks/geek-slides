@@ -19,7 +19,7 @@ vi.mock("qrcode", () => ({ default: { toDataURL: async () => "data:image/png;bas
 const retrySession = vi.fn();
 const retryVersion = vi.fn();
 const retryResponses = vi.fn();
-let sessionHook: { session: unknown; error: AppError | null; retry: () => void };
+let sessionHook: { session: unknown; loaded?: boolean; error: AppError | null; retry: () => void };
 let versionHook: { version: unknown; error: AppError | null; retry: () => void };
 let responsesError: AppError | null = null;
 let hookValue: { state: PublicState | null; connection: "connecting" | "live" | "offline"; error: unknown; retry: () => void };
@@ -322,6 +322,13 @@ describe("ControlPage", () => {
 
   it("SESSION_ENDED muestra «La sesión ya no existe»", () => {
     hookValue = { state: null, connection: "live", error: new AppError("SESSION_ENDED"), retry: vi.fn() };
+    setup();
+    expect(screen.getByText("La sesión ya no existe")).toBeTruthy();
+    expect(screen.queryByText("Conectando…")).toBeNull();
+  });
+
+  it("sesión cargada pero inexistente muestra «La sesión ya no existe»", () => {
+    sessionHook = { session: null, loaded: true, error: null, retry: vi.fn() };
     setup();
     expect(screen.getByText("La sesión ya no existe")).toBeTruthy();
     expect(screen.queryByText("Conectando…")).toBeNull();

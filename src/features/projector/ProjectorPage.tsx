@@ -15,7 +15,7 @@ import { RevealDeck } from "./RevealDeck";
 export function ProjectorPage() {
   const { sessionId = "" } = useParams();
   const { state, error, retry } = usePublicState(sessionId);
-  const { session, error: sessionError, retry: retrySession } = useSessionDoc(sessionId);
+  const { session, loaded: sessionLoaded, error: sessionError, retry: retrySession } = useSessionDoc(sessionId);
   const { version, error: versionError, retry: retryVersion } = useVersion(session?.presentationId, session?.versionId);
   const live = !!state && state.resultsVisible && state.liveResults;
   const { records, loaded, error: responsesError, retry: retryResponses } = useResponses(sessionId, live ? (state?.activityId ?? null) : null);
@@ -24,7 +24,7 @@ export function ProjectorPage() {
   for (const [e, r] of [[error, retry], [sessionError, retrySession], [versionError, retryVersion], [responsesError, retryResponses]] as const) {
     if (e) failures.push({ error: e as AppError, retry: r });
   }
-  if (error?.code === "SESSION_ENDED") {
+  if (error?.code === "SESSION_ENDED" || (sessionLoaded && !session && !sessionError)) {
     return <Screen><p role="status" className="text-3xl font-bold">La sesión ya no existe</p></Screen>;
   }
   if (failures.some((f) => f.error.code === "FORBIDDEN")) {

@@ -23,7 +23,7 @@ const LINK_CLASS =
 export function ControlPage() {
   const { sessionId = "" } = useParams();
   const { state, error, retry, apply } = usePublicState(sessionId);
-  const { session, error: sessionError, retry: retrySession } = useSessionDoc(sessionId);
+  const { session, loaded: sessionLoaded, error: sessionError, retry: retrySession } = useSessionDoc(sessionId);
   const { version, error: versionError, retry: retryVersion } = useVersion(session?.presentationId, session?.versionId);
   const { records, error: responsesError, retry: retryResponses } = useResponses(sessionId, state?.activityId ?? null);
   const connected = usePresenceCount(sessionId);
@@ -66,7 +66,7 @@ export function ControlPage() {
   const isFreeText = interaction?.type === "free-text";
   const Results = interaction ? getInteractionUi(interaction.type)?.Results : undefined;
 
-  if (error?.code === "SESSION_ENDED") return <p role="status" className="text-xl font-bold">La sesión ya no existe</p>;
+  if (error?.code === "SESSION_ENDED" || (sessionLoaded && !session && !sessionError)) return <p role="status" className="text-xl font-bold">La sesión ya no existe</p>;
 
   const status = state?.status;
   const live = status === "live";

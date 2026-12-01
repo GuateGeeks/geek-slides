@@ -30,7 +30,8 @@ service cloud.firestore {
     }
 
     match /sessions/{sid} {
-      allow get: if isHost(sid);
+      // Un id inexistente se puede consultar (ids aleatorios: no revela nada) para mostrar «La sesión ya no existe».
+      allow get: if isSignedIn() && (resource == null || isHost(sid));
       allow list: if isSignedIn() && resource.data.hostId == request.auth.uid;
       allow write: if false;
 
