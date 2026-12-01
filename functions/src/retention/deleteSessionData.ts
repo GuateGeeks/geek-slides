@@ -14,6 +14,12 @@ export async function deleteSessionData(sessionId: string): Promise<DeleteCounts
   const snap = await ref.get();
   const hash = snap.get("joinCodeHash") as string | undefined;
 
+  // Orden: RTDB, código y, al final, el documento de sesión (recursiveDelete lo borra el último):
+  // mientras exista, sirve de marca para reintentar tras un fallo parcial.
+  const live = rtdb.ref(`liveSessions/${sessionId}`);
+  const hadLive = (await live.get()).exists();
+  await live.remove();
+
   let joinCode = false;
   if (hash) {
     const codeRef = db.collection("joinCodes").doc(hash);
@@ -31,10 +37,6 @@ export async function deleteSessionData(sessionId: string): Promise<DeleteCounts
     if (snap.exists || written.path !== ref.path) sessionDocs += 1;
   });
   await db.recursiveDelete(ref, writer);
-
-  const live = rtdb.ref(`liveSessions/${sessionId}`);
-  const hadLive = (await live.get()).exists();
-  await live.remove();
 
   return { sessionDocs, rtdb: hadLive, joinCode };
 }

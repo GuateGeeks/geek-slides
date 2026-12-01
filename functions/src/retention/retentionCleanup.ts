@@ -31,22 +31,22 @@ export async function runRetentionCleanup(
 ): Promise<{ sessions: number; receipts: number; rateLimits: number }> {
   const cutoff = Timestamp.fromMillis(nowMs - RETENTION_MS);
 
+  const receipts = await drain(() => db.collection("receipts").where("createdAt", "<", cutoff), deleteDocs);
+  const rateLimits = await drain(
+    () => db.collection("rateLimits").where("windowStartMs", "<", nowMs - JOIN_FAILURE_WINDOW_MS),
+    deleteDocs,
+  );
   const sessions = await drain(
     () => db.collection("sessions").where("updatedAt", "<", cutoff),
     async (docs) => {
       for (const d of docs) await deleteSessionData(d.id);
     },
   );
-  const receipts = await drain(() => db.collection("receipts").where("createdAt", "<", cutoff), deleteDocs);
-  const rateLimits = await drain(
-    () => db.collection("rateLimits").where("windowStartMs", "<", nowMs - JOIN_FAILURE_WINDOW_MS),
-    deleteDocs,
-  );
   return { sessions, receipts, rateLimits };
 }
 
 export const retentionCleanup = onSchedule(
-  { schedule: "0 3 * * *", timeZone: "America/Guatemala" },
+  { schedule: "0 3 * * *", timeZone: "America/Guatemala", timeoutSeconds: 540 },
   async () => {
     await runRetentionCleanup(Date.now());
   },

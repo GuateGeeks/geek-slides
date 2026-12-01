@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Timestamp, db, rtdb } from "../../functions/src/lib/admin";
 import { handleControlSession } from "../../functions/src/sessions/controlSession";
 import { handleDeleteSession } from "../../functions/src/retention/deleteSession";
@@ -10,6 +10,8 @@ import { anon, clearEmulators, host, rid, startedSession } from "./helpers";
 
 beforeEach(clearEmulators);
 
+// sesión + 2 miembros + 1 respuesta + 2 recibos (x__y y el de «end») + public/state
+const SESSION_DOCS = 7;
 const DAY = 24 * 3600_000;
 
 async function endedSession() {
@@ -31,7 +33,7 @@ describe("deleteSession", () => {
     const requestId = rid();
     const r = await handleDeleteSession(host, { requestId, sessionId });
     expect(r.deleted).toBe(true);
-    expect(r.counts.sessionDocs).toBeGreaterThan(3);
+    expect(r.counts.sessionDocs).toBe(SESSION_DOCS);
     expect(r.counts.joinCode).toBe(true);
     expect(r.counts.rtdb).toBe(true);
     expect((await db.doc(`sessions/${sessionId}`).get()).exists).toBe(false);
@@ -61,6 +63,28 @@ describe("deleteSession", () => {
     const requestId = rid();
     await globalReceiptRef("host", requestId).set({ op: "importPresentation", result: {}, createdAt: Timestamp.now() });
     await expect(handleDeleteSession(host, { requestId, sessionId })).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+  });
+
+  it("rechaza reutilizar un requestId con otra sesión", async () => {
+    const a = await endedSession();
+    const b = await endedSession();
+    const requestId = rid();
+    await handleDeleteSession(host, { requestId, sessionId: a.sessionId });
+    await expect(handleDeleteSession(host, { requestId, sessionId: b.sessionId })).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+    expect((await db.doc(`sessions/${b.sessionId}`).get()).exists).toBe(true);
+  });
+
+  it("tras un fallo parcial, el reintento completa el borrado", async () => {
+    const { sessionId, hash } = await endedSession();
+    await db.doc(`joinCodes/${hash}`).set({ sessionId, expiresAt: Timestamp.now() });
+    const spy = vi.spyOn(db, "recursiveDelete").mockRejectedValueOnce(new Error("boom"));
+    await expect(deleteSessionData(sessionId)).rejects.toThrow("boom");
+    spy.mockRestore();
+    expect((await db.doc(`sessions/${sessionId}`).get()).exists).toBe(true);
+    expect((await rtdb.ref(`liveSessions/${sessionId}`).get()).val()).toBeNull();
+    const r = await handleDeleteSession(host, { requestId: rid(), sessionId });
+    expect(r.deleted).toBe(true);
+    expect((await db.doc(`sessions/${sessionId}`).get()).exists).toBe(false);
   });
 
   it("no borra un joinCode que apunta a otra sesión", async () => {

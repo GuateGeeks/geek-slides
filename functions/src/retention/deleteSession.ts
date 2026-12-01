@@ -16,6 +16,7 @@ export async function handleDeleteSession(
   const receipt = await receiptRef.get();
   if (receipt.exists) {
     if (receipt.get("op") !== "deleteSession") fail("INVALID_ARGUMENT", "requestId ya usado en otra operación.");
+    if (receipt.get("sessionId") !== data.sessionId) fail("INVALID_ARGUMENT", "requestId ya usado con otra sesión.");
     return receipt.get("result") as DeleteSessionResult;
   }
 
@@ -25,7 +26,7 @@ export async function handleDeleteSession(
 
   const counts = await deleteSessionData(data.sessionId);
   const result: DeleteSessionResult = { deleted: true, counts };
-  await receiptRef.set({ op: "deleteSession", result, createdAt: Timestamp.now() });
+  await receiptRef.set({ op: "deleteSession", sessionId: data.sessionId, result, createdAt: Timestamp.now() });
   return result;
 }
 
