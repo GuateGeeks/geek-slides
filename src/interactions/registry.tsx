@@ -1,0 +1,23 @@
+import type { ComponentType } from "react";
+import type { ActivityResults, PublicActivity, ResponseValue } from "@geek-slides/shared";
+import { MobileInput as MultipleChoiceInput } from "./multiple-choice/MobileInput";
+import { ResultsBars } from "./multiple-choice/ResultsBars";
+
+export interface MobileInputProps {
+  activity: PublicActivity;
+  disabled: boolean;
+  onSubmit(value: ResponseValue): void;
+}
+
+export interface InteractionUi {
+  MobileInput?: ComponentType<MobileInputProps>;
+  Results?: ComponentType<{ results: ActivityResults; activity: PublicActivity }>;
+}
+
+const UI: Record<string, InteractionUi> = {
+  "multiple-choice": { MobileInput: MultipleChoiceInput, Results: ResultsBars },
+};
+
+export function getInteractionUi(type: string): InteractionUi | undefined {
+  return UI[type];
+}

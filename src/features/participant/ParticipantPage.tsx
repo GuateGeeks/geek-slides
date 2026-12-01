@@ -1,0 +1,94 @@
+import { useEffect, useState } from "react";
+import { Navigate, useParams } from "react-router";
+import type { PublicState, ResponseValue } from "@geek-slides/shared";
+import { ErrorBanner } from "../../components/ErrorBanner";
+import { callFunction } from "../../lib/callFunction";
+import { AppError } from "../../lib/errors";
+import { getInteractionUi } from "../../interactions/registry";
+import { useAuthUser } from "../auth/useAuthUser";
+import { usePublicState, type Connection } from "../sessions/usePublicState";
+import { startPresence } from "./presence";
+import { useOwnResponse } from "./useOwnResponse";
+
+export function ParticipantPage() {
+  const { sessionId = "" } = useParams();
+  const { user } = useAuthUser();
+  const uid = user?.uid ?? null;
+  const { state, connection, error } = usePublicState(sessionId);
+  const activityId = state?.activityId ?? null;
+  const own = useOwnResponse(sessionId, activityId, uid);
+
+  useEffect(() => (uid ? startPresence(sessionId, uid) : undefined), [sessionId, uid]);
+
+  if (error?.code === "FORBIDDEN") return <Navigate to="/join" replace />;
+
+  return (
+    <section className="grid gap-4" aria-live="polite">
+      {connection === "offline" && (
+        <p role="status" className="rounded-lg border border-amber-700 bg-amber-50 p-3 text-amber-900">
+          <span aria-hidden="true">⟳ </span>Reconectando…
+        </p>
+      )}
+      {error && <ErrorBanner message={error.message} />}
+      {!state ? (
+        connection !== "offline" && <p role="status">Conectando…</p>
+      ) : (
+        <StateView key={state.activityId ?? "none"} state={state} sessionId={sessionId} connection={connection} answered={own !== null} />
+      )}
+    </section>
+  );
+}
+
+function StateView({ state, sessionId, connection, answered }: { state: PublicState; sessionId: string; connection: Connection; answered: boolean }) {
+  const [pending, setPending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  if (state.status === "ended") return <p className="text-xl font-bold">La sesión terminó. ¡Gracias por participar!</p>;
+  if (state.status === "lobby") return <p className="text-xl font-bold">Esperando a que empiece la presentación</p>;
+  const activity = state.activity;
+  if (!activity || !state.activityId) return <p className="text-xl font-bold">Mira la pantalla principal</p>;
+
+  const ui = getInteractionUi(activity.type);
+  if (!ui?.MobileInput) return <p className="text-xl font-bold">Este tipo de actividad estará disponible pronto</p>;
+  const { MobileInput, Results } = ui;
+
+  const done = sent || answered;
+  async function submit(value: ResponseValue) {
+    if (pending) return;
+    setPending(true);
+    setFailure(null);
+    try {
+      await callFunction("submitResponse", { sessionId, expectedActivityId: state.activityId, value });
+      setSent(true);
+    } catch (err) {
+      const e = err instanceof AppError ? err : new AppError("UNAVAILABLE");
+      setFailure(e.message);
+      if (e.code === "ALREADY_SUBMITTED") setSent(true);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="grid gap-4">
+      {state.activityPhase === "open" ? (
+        <>
+          <MobileInput
+            activity={activity}
+            disabled={pending || connection !== "live" || (done && !activity.allowUpdate)}
+            onSubmit={(v) => void submit(v)}
+          />
+          <ErrorBanner message={failure} />
+          {sent ? <p role="status" className="font-semibold">Respuesta recibida</p> : answered && <p role="status" className="font-semibold">Ya respondiste</p>}
+        </>
+      ) : (
+        <>
+          <h1 className="text-xl font-bold">{activity.prompt}</h1>
+          {state.activityPhase === "closed" && <p className="font-semibold">La actividad se cerró</p>}
+        </>
+      )}
+      {state.results && Results && <Results results={state.results} activity={activity} />}
+    </div>
+  );
+}

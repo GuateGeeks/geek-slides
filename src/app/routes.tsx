@@ -4,12 +4,12 @@ import {
   ControlPage,
   EditorPage,
   HomePage,
-  JoinPage,
   NotFoundPage,
-  ParticipantSessionPage,
   PresentPage,
   PresenterGate,
 } from "../pages/pages";
+import { JoinPage } from "../features/participant/JoinPage";
+import { ParticipantPage } from "../features/participant/ParticipantPage";
 import { PresentationsPage } from "../features/presentations/PresentationsPage";
 
 export const routes: RouteObject[] = [
@@ -18,7 +18,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: "/", element: <HomePage /> },
       { path: "/join", element: <JoinPage /> },
-      { path: "/s/:sessionId", element: <ParticipantSessionPage /> },
+      { path: "/s/:sessionId", element: <ParticipantPage /> },
       { path: "/editor/:presentationId", element: <EditorPage /> },
       {
         element: <PresenterGate />,

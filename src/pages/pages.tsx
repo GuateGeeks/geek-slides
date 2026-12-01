@@ -73,8 +73,6 @@ export function PresenterGate({ children }: { children?: ReactNode }) {
 }
 
 // Marcadores de posición: las tareas 12-15 los reemplazan.
-export const JoinPage = () => <Proximamente title="Unirme a una sesión" />;
-export const ParticipantSessionPage = () => <Proximamente title="Sesión" />;
 export const ControlPage = () => <Proximamente title="Panel de control" />;
 export const PresentPage = () => <Proximamente title="Proyector" />;
 export const EditorPage = () => <Proximamente title="Editor" />;

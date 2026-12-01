@@ -1,0 +1,40 @@
+import { useEffect, useState } from "react";
+import { doc, onSnapshot } from "firebase/firestore";
+import type { PublicState } from "@geek-slides/shared";
+import { db } from "../../lib/firebase";
+import { AppError } from "../../lib/errors";
+
+export type Connection = "connecting" | "live" | "offline";
+
+/** Aplica un snapshot solo si es el primero o su revisión es mayor que la última aplicada. */
+export function reducePublicState(prev: PublicState | null, next: PublicState): PublicState {
+  return prev === null || next.revision > prev.revision ? next : prev;
+}
+
+export function usePublicState(sessionId: string): { state: PublicState | null; connection: Connection; error: AppError | null } {
+  const [value, setValue] = useState<{ state: PublicState | null; connection: Connection; error: AppError | null }>({
+    state: null,
+    connection: "connecting",
+    error: null,
+  });
+  useEffect(() => {
+    setValue({ state: null, connection: "connecting", error: null });
+    return onSnapshot(
+      doc(db, "sessions", sessionId, "public", "state"),
+      { includeMetadataChanges: true },
+      (snap) => {
+        const connection: Connection = snap.metadata.fromCache ? "offline" : "live";
+        setValue((prev) => ({
+          state: snap.exists() ? reducePublicState(prev.state, snap.data() as PublicState) : prev.state,
+          connection,
+          error: null,
+        }));
+      },
+      (err) => {
+        const forbidden = (err as { code?: string }).code === "permission-denied";
+        setValue((prev) => ({ ...prev, connection: "offline", error: new AppError(forbidden ? "FORBIDDEN" : "UNAVAILABLE") }));
+      },
+    );
+  }, [sessionId]);
+  return value;
+}
