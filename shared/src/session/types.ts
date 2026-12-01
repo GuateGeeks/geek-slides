@@ -1,0 +1,32 @@
+export type SessionStatus = "lobby" | "live" | "ended";
+export type ActivityPhase = "none" | "open" | "closed";
+
+export interface SessionState {
+  status: SessionStatus;
+  currentSlideId: string | null;
+  h: number;
+  v: number;
+  fragmentIndex: -1;
+  activityId: string | null;
+  phase: ActivityPhase;
+  openedAtMs: number | null;
+  revision: number;
+  resultsVisible: boolean;
+  liveResults: boolean;
+}
+
+export function initialSessionState(liveResults: boolean): SessionState {
+  return {
+    status: "lobby",
+    currentSlideId: null,
+    h: 0,
+    v: 0,
+    fragmentIndex: -1,
+    activityId: null,
+    phase: "none",
+    openedAtMs: null,
+    revision: 0,
+    resultsVisible: false,
+    liveResults,
+  };
+}

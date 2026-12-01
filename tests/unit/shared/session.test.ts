@@ -1,0 +1,96 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, test } from "vitest";
+import {
+  applyCommand,
+  buildPublicState,
+  commandSchema,
+  initialSessionState,
+  isActivityOpen,
+  neighborSlideId,
+  orderSlides,
+  type CommandResult,
+  type Interaction,
+  type Slide,
+} from "../../../shared/src/index";
+
+const demo = JSON.parse(readFileSync("examples/presentacion-demo.json", "utf8"));
+const slides = demo.slides as Slide[];
+const mc = slides[1]!.interaction as Interaction;
+const t = 1_000;
+
+function ok(r: CommandResult) {
+  if (!r.ok) throw new Error(`${r.code}: ${r.message}`);
+  return r.state;
+}
+
+describe("máquina de estados de sesión", () => {
+  const s0 = initialSessionState(false);
+  const start = applyCommand(s0, slides, { command: "start" }, t);
+
+  test("inicio, navegación y reapertura", () => {
+    expect(start).toMatchObject({ ok: true, state: { status: "live", currentSlideId: "slide-01", phase: "none", activityId: null, revision: 1 } });
+    const s2 = ok(applyCommand(ok(start), slides, { command: "navigate", targetSlideId: "slide-02" }, t));
+    expect(s2).toMatchObject({ h: 1, v: 0, activityId: "activity-02", phase: "open", openedAtMs: t, revision: 2, resultsVisible: false });
+    const pub = applyCommand(s2, slides, { command: "publishResults" }, t);
+    expect(pub).toMatchObject({ ok: true, recomputeResults: true, state: { resultsVisible: true } });
+    const s3 = ok(applyCommand(ok(pub), slides, { command: "navigate", targetSlideId: "slide-03" }, t));
+    expect(s3).toMatchObject({ activityId: "activity-03", phase: "open", resultsVisible: false });
+    const back = ok(applyCommand(s3, slides, { command: "navigate", targetSlideId: "slide-02" }, t + 5));
+    expect(back).toMatchObject({ activityId: "activity-02", phase: "open", openedAtMs: t + 5 });
+    const closed = applyCommand(back, slides, { command: "closeActivity" }, t);
+    expect(closed).toMatchObject({ ok: true, recomputeResults: false, state: { phase: "closed", currentSlideId: "slide-02" } });
+  });
+
+  test("rechazos", () => {
+    const live = ok(start);
+    expect(applyCommand(s0, slides, { command: "navigate", targetSlideId: "slide-02" }, t)).toMatchObject({ ok: false, code: "INVALID_ARGUMENT" });
+    expect(applyCommand(live, slides, { command: "openActivity" }, t)).toMatchObject({ ok: false, code: "INVALID_ARGUMENT" });
+    expect(applyCommand(live, slides, { command: "navigate", targetSlideId: "nope" }, t)).toMatchObject({ ok: false, code: "INVALID_ARGUMENT" });
+    expect(applyCommand(live, slides, { command: "navigate", targetSlideId: "slide-01" }, t)).toMatchObject({ ok: false, code: "INVALID_ARGUMENT" });
+    expect(applyCommand(live, slides, { command: "start" }, t)).toMatchObject({ ok: false, code: "INVALID_ARGUMENT" });
+    const s2 = ok(applyCommand(live, slides, { command: "navigate", targetSlideId: "slide-02" }, t));
+    expect(applyCommand(s2, slides, { command: "hideResults" }, t)).toMatchObject({ ok: false, code: "INVALID_ARGUMENT" });
+    expect(applyCommand(s2, slides, { command: "refreshResults" }, t)).toMatchObject({ ok: false, code: "INVALID_ARGUMENT" });
+    expect(applyCommand(s2, slides, { command: "openActivity" }, t)).toMatchObject({ ok: false, code: "INVALID_ARGUMENT" });
+  });
+
+  test("finalizar, liveResults y vecinos", () => {
+    const s2 = ok(applyCommand(ok(start), slides, { command: "navigate", targetSlideId: "slide-02" }, t));
+    const ended = ok(applyCommand(s2, slides, { command: "end" }, t));
+    expect(ended).toMatchObject({ status: "ended", phase: "closed" });
+    expect(applyCommand(ended, slides, { command: "start" }, t)).toMatchObject({ ok: false, code: "SESSION_ENDED" });
+    expect(ok(applyCommand(s0, slides, { command: "setLiveResults", enabled: true }, t)).liveResults).toBe(true);
+    expect(ok(applyCommand(ok(start), slides, { command: "end" }, t)).phase).toBe("none");
+    expect(neighborSlideId(slides, "slide-02", "next")).toBe("slide-03");
+    expect(neighborSlideId(slides, "slide-01", "prev")).toBeNull();
+    expect(orderSlides([...slides].reverse()).map((s) => s.id)).toEqual(orderSlides(slides).map((s) => s.id));
+  });
+
+  test("isActivityOpen respeta el límite de tiempo", () => {
+    const s2 = ok(applyCommand(ok(start), slides, { command: "navigate", targetSlideId: "slide-02" }, t));
+    const mcTimed = { ...mc, timeLimitSeconds: 10 } as Interaction;
+    expect(isActivityOpen({ ...s2, openedAtMs: 0 }, mcTimed, 9_999)).toBe(true);
+    expect(isActivityOpen({ ...s2, openedAtMs: 0 }, mcTimed, 10_000)).toBe(false);
+    expect(isActivityOpen({ ...s2, phase: "closed" }, mc, 0)).toBe(false);
+  });
+
+  test("estado público no filtra notas ni otros slides", () => {
+    const s2 = ok(applyCommand(ok(start), slides, { command: "navigate", targetSlideId: "slide-02" }, t));
+    const res = { type: "multiple-choice", respondents: 1, counts: { a: 1, b: 0, c: 0 } } as const;
+    const ps = buildPublicState("s1", s2, slides, res, "2026-11-30T18:00:00Z");
+    expect(ps.results).toBeNull();
+    expect(ps).toMatchObject({ horizontalIndex: 1, verticalIndex: 0, activityPhase: "open", liveResults: false });
+    expect(JSON.stringify(ps)).not.toContain("notes");
+    expect(JSON.stringify(ps)).not.toContain("Comparte una idea");
+    const shown = buildPublicState("s1", { ...s2, resultsVisible: true }, slides, res, "x");
+    expect(shown.results).toEqual(res);
+  });
+
+  test("commandSchema", () => {
+    expect(commandSchema.safeParse({ command: "navigate", targetSlideId: "slide-02" }).success).toBe(true);
+    expect(commandSchema.safeParse({ command: "navigate", targetSlideId: "../x" }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "start", extra: 1 }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "setLiveResults", enabled: "yes" }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "nope" }).success).toBe(false);
+  });
+});

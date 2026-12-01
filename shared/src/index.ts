@@ -25,3 +25,8 @@ export {
   type PresentationFile,
   type ParseResult,
 } from "./schema/presentation";
+export type { SessionStatus, ActivityPhase, SessionState } from "./session/types";
+export { initialSessionState } from "./session/types";
+export { orderSlides, neighborSlideId } from "./session/slides";
+export { commandSchema, applyCommand, isActivityOpen, type Command, type CommandResult } from "./session/commands";
+export { buildPublicState, type PublicState } from "./session/public-state";

@@ -1,0 +1,105 @@
+import { z } from "zod";
+import "../locale";
+import type { ErrorCode } from "../errors";
+import { idSchema } from "../ids";
+import type { Interaction } from "../interactions/types";
+import type { Slide } from "../schema/presentation";
+import { orderSlides } from "./slides";
+import type { SessionState } from "./types";
+
+export const commandSchema = z.discriminatedUnion("command", [
+  z.strictObject({ command: z.literal("start") }),
+  z.strictObject({ command: z.literal("navigate"), targetSlideId: idSchema }),
+  z.strictObject({ command: z.literal("openActivity") }),
+  z.strictObject({ command: z.literal("closeActivity") }),
+  z.strictObject({ command: z.literal("publishResults") }),
+  z.strictObject({ command: z.literal("hideResults") }),
+  z.strictObject({ command: z.literal("refreshResults") }),
+  z.strictObject({ command: z.literal("setLiveResults"), enabled: z.boolean() }),
+  z.strictObject({ command: z.literal("end") }),
+]);
+
+export type Command = z.infer<typeof commandSchema>;
+
+export type CommandResult =
+  | { ok: true; state: SessionState; recomputeResults: boolean }
+  | { ok: false; code: ErrorCode; message: string };
+
+const fail = (code: ErrorCode, message: string): CommandResult => ({ ok: false, code, message });
+const invalid = (message: string) => fail("INVALID_ARGUMENT", message);
+
+/** Estado resultante de ubicarse en un slide: abre su actividad (si tiene) y oculta resultados si cambia. */
+function enterSlide(state: SessionState, slide: Slide, nowMs: number): SessionState {
+  const activityId = slide.interaction?.id ?? null;
+  return {
+    ...state,
+    currentSlideId: slide.id,
+    h: slide.h,
+    v: slide.v,
+    fragmentIndex: -1,
+    activityId,
+    phase: activityId ? "open" : "none",
+    openedAtMs: activityId ? nowMs : null,
+    resultsVisible: activityId !== null && activityId === state.activityId ? state.resultsVisible : false,
+  };
+}
+
+export function applyCommand(state: SessionState, slides: Slide[], cmd: Command, nowMs: number): CommandResult {
+  if (state.status === "ended") return fail("SESSION_ENDED", "La sesión ya finalizó");
+
+  const next = (patch: Partial<SessionState>, recomputeResults: boolean): CommandResult => ({
+    ok: true,
+    state: { ...state, ...patch, revision: state.revision + 1 },
+    recomputeResults,
+  });
+
+  if (state.status === "lobby" && cmd.command !== "start" && cmd.command !== "setLiveResults" && cmd.command !== "end") {
+    return invalid("La sesión no ha iniciado");
+  }
+
+  switch (cmd.command) {
+    case "start": {
+      if (state.status !== "lobby") return invalid("La sesión ya inició");
+      const first = orderSlides(slides)[0];
+      if (!first) return invalid("La presentación no tiene slides");
+      const entered = enterSlide({ ...state, status: "live", activityId: null, resultsVisible: false }, first, nowMs);
+      return { ok: true, state: { ...entered, revision: state.revision + 1 }, recomputeResults: false };
+    }
+    case "navigate": {
+      const target = slides.find((s) => s.id === cmd.targetSlideId);
+      if (!target) return invalid("El slide de destino no existe");
+      if (target.id === state.currentSlideId) return invalid("Ya estás en ese slide");
+      const entered = enterSlide(state, target, nowMs);
+      return { ok: true, state: { ...entered, revision: state.revision + 1 }, recomputeResults: false };
+    }
+    case "openActivity":
+      if (!state.activityId) return invalid("Este slide no tiene actividad");
+      if (state.phase !== "closed") return invalid("La actividad ya está abierta");
+      return next({ phase: "open", openedAtMs: nowMs }, false);
+    case "closeActivity":
+      if (state.phase !== "open") return invalid("No hay una actividad abierta");
+      return next({ phase: "closed" }, state.resultsVisible);
+    case "publishResults":
+      if (!state.activityId) return invalid("Este slide no tiene actividad");
+      if (state.resultsVisible) return invalid("Los resultados ya están publicados");
+      return next({ resultsVisible: true }, true);
+    case "hideResults":
+      if (!state.resultsVisible) return invalid("Los resultados no están publicados");
+      return next({ resultsVisible: false }, false);
+    case "refreshResults":
+      if (!state.resultsVisible) return invalid("Los resultados no están publicados");
+      return next({}, true);
+    case "setLiveResults":
+      return next({ liveResults: cmd.enabled }, false);
+    case "end":
+      return next({ status: "ended", phase: state.activityId ? "closed" : "none" }, state.resultsVisible);
+  }
+}
+
+/** ¿Acepta respuestas esta actividad ahora mismo? */
+export function isActivityOpen(state: SessionState, interaction: Interaction, nowMs: number): boolean {
+  if (state.status !== "live" || state.phase !== "open" || state.activityId !== interaction.id) return false;
+  if (interaction.timeLimitSeconds === null) return true;
+  if (state.openedAtMs === null) return false;
+  return nowMs < state.openedAtMs + interaction.timeLimitSeconds * 1000;
+}
