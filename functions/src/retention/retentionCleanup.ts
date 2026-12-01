@@ -26,6 +26,30 @@ async function deleteDocs(docs: FirebaseFirestore.QueryDocumentSnapshot[]): Prom
   await batch.commit();
 }
 
+/**
+ * Borra sesiones vencidas. Un fallo por sesión se registra (solo id y código) y se omite; la paginación por
+ * cursor avanza siempre, así que las sesiones que siguen fallando no provocan un bucle.
+ */
+async function cleanSessions(cutoff: FirebaseFirestore.Timestamp): Promise<number> {
+  let deleted = 0;
+  let cursor: FirebaseFirestore.QueryDocumentSnapshot | null = null;
+  for (;;) {
+    let q = db.collection("sessions").where("updatedAt", "<", cutoff).orderBy("updatedAt");
+    if (cursor) q = q.startAfter(cursor);
+    const snap = await q.limit(BATCH).get();
+    for (const d of snap.docs) {
+      try {
+        await deleteSessionData(d.id);
+        deleted += 1;
+      } catch (err) {
+        console.error("retentionCleanup: falló el borrado de una sesión", { sessionId: d.id, code: (err as { code?: unknown }).code ?? "unknown" });
+      }
+    }
+    if (snap.size < BATCH) return deleted;
+    cursor = snap.docs[snap.docs.length - 1]!;
+  }
+}
+
 export async function runRetentionCleanup(
   nowMs: number,
 ): Promise<{ sessions: number; receipts: number; rateLimits: number }> {
@@ -36,12 +60,7 @@ export async function runRetentionCleanup(
     () => db.collection("rateLimits").where("windowStartMs", "<", nowMs - JOIN_FAILURE_WINDOW_MS),
     deleteDocs,
   );
-  const sessions = await drain(
-    () => db.collection("sessions").where("updatedAt", "<", cutoff),
-    async (docs) => {
-      for (const d of docs) await deleteSessionData(d.id);
-    },
-  );
+  const sessions = await cleanSessions(cutoff);
   return { sessions, receipts, rateLimits };
 }
 

@@ -126,4 +126,37 @@ describe("runRetentionCleanup", () => {
     }
     expect((await runRetentionCleanup(nowMs)).receipts).toBe(120);
   });
+
+  it("una sesión que falla no aborta la corrida ni la deja en bucle", async () => {
+    const nowMs = Date.now();
+    const bad = await endedSession();
+    const good = await endedSession();
+    for (const x of [bad, good]) await db.doc(`sessions/${x.sessionId}`).update({ updatedAt: Timestamp.fromMillis(nowMs - 31 * DAY) });
+    const real = db.recursiveDelete.bind(db);
+    const spy = vi.spyOn(db, "recursiveDelete").mockImplementation((ref, writer) => {
+      if ((ref as { id: string }).id === bad.sessionId) return Promise.reject(Object.assign(new Error("boom"), { code: "unavailable" }));
+      return real(ref, writer);
+    });
+    const r = await runRetentionCleanup(nowMs);
+    spy.mockRestore();
+    expect(r.sessions).toBe(1);
+    expect((await db.doc(`sessions/${good.sessionId}`).get()).exists).toBe(false);
+    expect((await db.doc(`sessions/${bad.sessionId}`).get()).exists).toBe(true);
+  });
+
+  it("con más de un lote de sesiones y una fallida, borra el resto", async () => {
+    const nowMs = Date.now();
+    const old = Timestamp.fromMillis(nowMs - 31 * DAY);
+    const ids = Array.from({ length: 52 }, (_, i) => `ret${String(i).padStart(2, "0")}`);
+    for (const id of ids) await db.doc(`sessions/${id}`).set({ hostId: "host", updatedAt: old });
+    const real = db.recursiveDelete.bind(db);
+    const spy = vi.spyOn(db, "recursiveDelete").mockImplementation((ref, writer) =>
+      (ref as { id: string }).id === "ret00" ? Promise.reject(new Error("boom")) : real(ref, writer),
+    );
+    const r = await runRetentionCleanup(nowMs);
+    spy.mockRestore();
+    expect(r.sessions).toBe(51);
+    expect((await db.doc("sessions/ret00").get()).exists).toBe(true);
+    expect((await db.doc("sessions/ret51").get()).exists).toBe(false);
+  });
 });
