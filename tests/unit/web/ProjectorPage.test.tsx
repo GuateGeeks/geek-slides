@@ -122,6 +122,24 @@ describe("ProjectorPage", () => {
     renderPage();
     expect(screen.queryByText(/100 %/)).toBeNull();
   });
+  it("SESSION_ENDED muestra «La sesión ya no existe»", () => {
+    hookValue = { state: null, connection: "live", error: new AppError("SESSION_ENDED"), retry: () => undefined };
+    renderPage();
+    expect(screen.getByText("La sesión ya no existe")).toBeTruthy();
+  });
+  it("elige Results por el tipo de la actividad pública aunque la versión no haya cargado", () => {
+    versionHook = { version: null, error: null, retry: () => undefined };
+    show({ resultsVisible: true, liveResults: false, results: published as never });
+    renderPage();
+    expect(screen.getByText("5 · 100 %")).toBeTruthy();
+  });
+  it("el aside de resultados permite desplazamiento vertical", () => {
+    show({ resultsVisible: true, liveResults: false, results: published as never });
+    renderPage();
+    const cls = screen.getByRole("complementary", { name: "Resultados" }).className;
+    expect(cls).toContain("max-h-[calc(100vh-4rem)]");
+    expect(cls).toContain("overflow-y-auto");
+  });
   it("ended muestra Gracias", () => {
     show({ status: "ended" });
     renderPage();

@@ -2,6 +2,8 @@ import type { ComponentType } from "react";
 import type { ActivityResults, PublicActivity, ResponseValue } from "@geek-slides/shared";
 import { MobileInput as MultipleChoiceInput } from "./multiple-choice/MobileInput";
 import { ResultsBars } from "./multiple-choice/ResultsBars";
+import { MobileInput as FreeTextInput } from "./free-text/MobileInput";
+import { MobileInput as ScaleInput } from "./scale/MobileInput";
 import { TextList } from "./free-text/TextList";
 import { ScaleResults } from "./scale/ScaleResults";
 
@@ -18,8 +20,8 @@ export interface InteractionUi {
 
 const UI: Record<string, InteractionUi> = {
   "multiple-choice": { MobileInput: MultipleChoiceInput, Results: ResultsBars },
-  "free-text": { Results: TextList },
-  scale: { Results: ScaleResults },
+  "free-text": { MobileInput: FreeTextInput, Results: TextList },
+  scale: { MobileInput: ScaleInput, Results: ScaleResults },
 };
 
 export function getInteractionUi(type: string): InteractionUi | undefined {

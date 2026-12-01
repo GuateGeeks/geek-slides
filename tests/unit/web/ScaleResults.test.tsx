@@ -39,6 +39,6 @@ describe("ScaleResults", () => {
   });
   it("media nula con respuestas dice sin respuestas en el pie", () => {
     render(<ScaleResults activity={activity(1, 3, 1)} results={{ type: "scale", respondents: 1, distribution: { "1": 1, "2": 0, "3": 0 }, mean: null }} />);
-    expect(screen.getByText("1 respuestas · media sin respuestas")).toBeTruthy();
+    expect(screen.getByText("1 respuesta · media sin respuestas")).toBeTruthy();
   });
 });

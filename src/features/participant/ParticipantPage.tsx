@@ -24,6 +24,8 @@ export function ParticipantPage() {
 
   if (error?.code === "FORBIDDEN") return <Navigate to="/join" replace />;
 
+  if (error?.code === "SESSION_ENDED") return <p role="status" className="text-xl font-bold">La sesión ya no existe</p>;
+
   return (
     <section className="grid gap-4" aria-live="polite">
       {connection === "offline" && (

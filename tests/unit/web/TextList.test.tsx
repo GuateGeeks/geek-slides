@@ -13,7 +13,11 @@ describe("TextList", () => {
     const { container } = render(<TextList activity={activity} results={res([{ id: "1", text: "<img src=x onerror=alert(1)> 😀" }], 1, 3)} />);
     expect(screen.getByText("<img src=x onerror=alert(1)> 😀")).toBeTruthy();
     expect(container.querySelector("img")).toBeNull();
-    expect(screen.getByText("1 aprobados de 3 respuestas")).toBeTruthy();
+    expect(screen.getByText("1 aprobado de 3 respuestas")).toBeTruthy();
+  });
+  it("singular: 1 aprobado de 1 respuesta", () => {
+    render(<TextList activity={activity} results={res([{ id: "1", text: "hola" }], 1, 1)} />);
+    expect(screen.getByText("1 aprobado de 1 respuesta")).toBeTruthy();
   });
   it("sin textos aprobados", () => {
     render(<TextList activity={activity} results={res([], 0, 2)} />);

@@ -118,10 +118,27 @@ describe("ParticipantPage", () => {
     expect(screen.getByText("La sesión terminó. ¡Gracias por participar!")).toBeTruthy();
   });
 
-  it("tipo no soportado", () => {
-    show(open({ activity: { ...mc(), type: "free-text", config: { maxLength: 100 }, resultMode: "moderated-list" } }));
+  it("texto libre abierto muestra la entrada, no «disponible pronto»", () => {
+    show(open({ activity: { ...mc(), type: "free-text", config: { maxLength: 100 }, resultMode: "moderated-list" } as never }));
     setup();
-    expect(screen.getByText("Este tipo de actividad estará disponible pronto")).toBeTruthy();
+    expect(screen.getByLabelText("¿Cuál prefieres?")).toBeTruthy();
+    expect(screen.queryByText("Este tipo de actividad estará disponible pronto")).toBeNull();
+  });
+
+  it("escala: envía el número exacto", async () => {
+    show(open({ activity: { ...mc(), type: "scale", config: { min: -2, max: 2, step: 0.5, minLabel: "a", maxLabel: "b" }, resultMode: "distribution" } as never }));
+    callFunction.mockResolvedValue({});
+    const { u } = setup();
+    await u.click(screen.getByRole("radio", { name: "-1,5" }));
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(callFunction.mock.calls[0]?.[1]).toMatchObject({ value: { value: -1.5 } });
+  });
+
+  it("SESSION_ENDED muestra «La sesión ya no existe» sin redirigir", () => {
+    hookValue = { state: null, connection: "live", error: new AppError("SESSION_ENDED"), retry };
+    setup();
+    expect(screen.getByText("La sesión ya no existe")).toBeTruthy();
+    expect(screen.queryByText("Pantalla unirse")).toBeNull();
   });
 
   it("presencia: arranca una vez y limpia al desmontar", () => {

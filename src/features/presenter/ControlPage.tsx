@@ -61,6 +61,8 @@ export function ControlPage() {
   const privateResults = interaction && state?.activity ? aggregate(interaction, records) : null;
   const Results = interaction ? getInteractionUi(interaction.type)?.Results : undefined;
 
+  if (error?.code === "SESSION_ENDED") return <p role="status" className="text-xl font-bold">La sesión ya no existe</p>;
+
   const status = state?.status;
   const live = status === "live";
   const canStart = status === "lobby";

@@ -1,4 +1,5 @@
 import type { ActivityResults, PublicActivity, ScaleConfig } from "@geek-slides/shared";
+import { scaleValues } from "./values";
 
 // Mismas claves que `shared/src/interactions/scale.ts`.
 const key = (n: number) => String(Number(n.toFixed(10)));
@@ -7,9 +8,7 @@ const fmt = (n: number) => n.toLocaleString("es");
 export function ScaleResults({ results, activity }: { results: ActivityResults; activity: PublicActivity }) {
   if (results.type !== "scale") return null;
   if (results.respondents === 0) return <p>Sin respuestas todavía</p>;
-  const { min, max, step } = activity.config as ScaleConfig;
-  const n = Math.round((max - min) / step);
-  const values = Array.from({ length: n + 1 }, (_, i) => Number((min + i * step).toFixed(10)));
+  const values = scaleValues(activity.config as ScaleConfig);
   return (
     <div className="grid gap-3">
       <ul className="grid gap-2">
@@ -32,7 +31,7 @@ export function ScaleResults({ results, activity }: { results: ActivityResults; 
         })}
       </ul>
       <p className="font-semibold">
-        {results.respondents} respuestas · media {results.mean === null ? "sin respuestas" : fmt(results.mean)}
+        {results.respondents} {results.respondents === 1 ? "respuesta" : "respuestas"} · media {results.mean === null ? "sin respuestas" : fmt(results.mean)}
       </p>
     </div>
   );

@@ -32,6 +32,11 @@ export function usePublicState(sessionId: string): {
       { includeMetadataChanges: true },
       (snap) => {
         const connection: Connection = snap.metadata.fromCache ? "offline" : "live";
+        if (!snap.exists() && !snap.metadata.fromCache) {
+          // Documento inexistente confirmado por el servidor: la sesión se borró.
+          setValue({ state: null, connection, error: new AppError("SESSION_ENDED") });
+          return;
+        }
         setValue((prev) => ({
           state: snap.exists() ? reducePublicState(prev.state, snap.data() as PublicState) : prev.state,
           connection,

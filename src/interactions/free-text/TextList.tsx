@@ -5,7 +5,8 @@ export function TextList({ results }: { results: ActivityResults; activity: Publ
   return (
     <div className="grid gap-3">
       <p className="text-sm font-semibold text-slate-600">
-        {results.approvedCount} aprobados de {results.respondents} respuestas
+        {results.approvedCount} {results.approvedCount === 1 ? "aprobado" : "aprobados"} de {results.respondents}{" "}
+        {results.respondents === 1 ? "respuesta" : "respuestas"}
       </p>
       {results.items.length === 0 ? (
         <p>Todavía no hay textos aprobados</p>

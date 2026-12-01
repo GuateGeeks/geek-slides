@@ -57,7 +57,7 @@ export function JoinPage() {
         Alias (opcional)
         <input className={inputCls} value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} autoComplete="off" />
       </label>
-      <p className="text-sm text-slate-700">Solo guardamos tu alias opcional y tus respuestas</p>
+      <p className="text-sm text-slate-700">Guardamos tu alias opcional y tus respuestas hasta 30 días después de la sesión.</p>
       <Button type="submit" disabled={pending || code.trim() === ""}>
         Unirme
       </Button>

@@ -255,6 +255,13 @@ describe("ControlPage", () => {
     expect(enabled.sort()).toEqual(["Finalizar", "Iniciar"]);
   });
 
+  it("SESSION_ENDED muestra «La sesión ya no existe»", () => {
+    hookValue = { state: null, connection: "live", error: new AppError("SESSION_ENDED"), retry: vi.fn() };
+    setup();
+    expect(screen.getByText("La sesión ya no existe")).toBeTruthy();
+    expect(screen.queryByText("Conectando…")).toBeNull();
+  });
+
   it.each([
     ["sesión", "No pudimos cargar la sesión.", retrySession, () => (sessionHook = { session: null, error: new AppError("UNAVAILABLE"), retry: retrySession })],
     ["presentación", "No pudimos cargar la presentación.", retryVersion, () => (versionHook = { version: null, error: new AppError("FORBIDDEN"), retry: retryVersion })],

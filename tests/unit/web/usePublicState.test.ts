@@ -79,6 +79,20 @@ describe("usePublicState", () => {
     expect(listeners[0]!.unsub).toHaveBeenCalled();
   });
 
+  it("documento inexistente confirmado por el servidor produce SESSION_ENDED y state null", () => {
+    const { result } = renderHook(() => usePublicState("S1"));
+    act(() => listeners[0]!.next(snap(s(3))));
+    act(() => listeners[0]!.next(snap(null)));
+    expect(result.current.state).toBeNull();
+    expect(result.current.error?.code).toBe("SESSION_ENDED");
+  });
+
+  it("documento inexistente desde caché no es SESSION_ENDED", () => {
+    const { result } = renderHook(() => usePublicState("S1"));
+    act(() => listeners[0]!.next(snap(null, true)));
+    expect(result.current).toMatchObject({ state: null, connection: "offline", error: null });
+  });
+
   it("permission-denied produce FORBIDDEN", () => {
     const { result } = renderHook(() => usePublicState("S1"));
     act(() => listeners[0]!.fail({ code: "permission-denied" }));

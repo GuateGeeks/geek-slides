@@ -24,6 +24,9 @@ export function ProjectorPage() {
   for (const [e, r] of [[error, retry], [sessionError, retrySession], [versionError, retryVersion], [responsesError, retryResponses]] as const) {
     if (e) failures.push({ error: e as AppError, retry: r });
   }
+  if (error?.code === "SESSION_ENDED") {
+    return <Screen><p role="status" className="text-3xl font-bold">La sesión ya no existe</p></Screen>;
+  }
   if (failures.some((f) => f.error.code === "FORBIDDEN")) {
     return <Screen><p className="text-3xl font-bold">Abre el proyector con la cuenta del presentador</p></Screen>;
   }
@@ -49,7 +52,7 @@ export function ProjectorPage() {
     // En vivo, hasta que llegue el primer snapshot de respuestas se muestra la instantánea publicada (evita parpadear «Sin respuestas todavía»).
     results = live ? (loaded ? (interaction ? aggregate(interaction, records) : null) : state.results) : state.results;
   }
-  const Results = interaction ? getInteractionUi(interaction.type)?.Results : undefined;
+  const Results = state.activity ? getInteractionUi(state.activity.type)?.Results : undefined;
   const showJoin = (state.activityPhase === "open" || state.status === "lobby") && !!session;
   const url = session ? joinUrl(session.joinCode) : "";
 
@@ -61,7 +64,7 @@ export function ProjectorPage() {
       )}
       {version && <RevealDeck slides={slides} h={state.horizontalIndex} v={state.verticalIndex} />}
       {results && Results && state.activity && (
-        <aside aria-label="Resultados" className="absolute right-8 top-8 z-10 w-[min(36rem,45vw)] rounded-xl bg-white p-6 text-xl text-slate-900 shadow-xl">
+        <aside aria-label="Resultados" className="absolute right-8 top-8 z-10 max-h-[calc(100vh-4rem)] w-[min(36rem,45vw)] overflow-y-auto rounded-xl bg-white p-6 text-xl text-slate-900 shadow-xl">
           <h2 className="mb-3 text-2xl font-bold">{state.activity.prompt}</h2>
           <Results results={results} activity={state.activity} />
         </aside>
