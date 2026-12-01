@@ -19,10 +19,9 @@ export function publicTextId(responseId: string): string {
   return hex(fnv1a(responseId, 0x811c9dc5)) + hex(fnv1a(responseId, 0x9747b28c));
 }
 
-/** Estado de moderación tras un envío. Oculto sigue oculto; pendiente no se aprueba solo; aprobado vuelve a pendiente si el texto cambió sin modo automático. */
+/** Estado de moderación tras un envío. Oculto es pegajoso; un texto sin cambios conserva su estado (encender el automático no aprueba pendientes); un texto nuevo o editado entra con el estado del modo actual. */
 export function nextModeration(prev: Moderation | null, autoApprove: boolean, textChanged: boolean): Moderation {
   if (prev === "hidden") return "hidden";
-  if (prev === "pending") return "pending";
-  if (prev === "approved") return textChanged && !autoApprove ? "pending" : "approved";
+  if (prev !== null && !textChanged) return prev;
   return autoApprove ? "approved" : "pending";
 }

@@ -117,6 +117,9 @@ test("nextModeration", () => {
   expect(nextModeration("approved", false, false)).toBe("approved");
   expect(nextModeration("hidden", true, true)).toBe("hidden");
   expect(nextModeration("pending", true, false)).toBe("pending");
+  expect(nextModeration("pending", true, true)).toBe("approved");
+  expect(nextModeration("approved", true, true)).toBe("approved");
+  expect(nextModeration("pending", false, true)).toBe("pending");
 });
 
 test("toPublicActivity", () => {
