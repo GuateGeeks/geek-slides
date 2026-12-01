@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import { collection, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import type { SessionStatus } from "@geek-slides/shared";
 import { db } from "../../lib/firebase";
 import { AppError } from "../../lib/errors";
@@ -20,7 +20,7 @@ export function useMySessions(uid: string | null): { sessions: MySession[]; erro
     setValue({ sessions: [], error: null, loaded: false });
     if (!uid) return;
     return onSnapshot(
-      query(collection(db, "sessions"), where("hostId", "==", uid), orderBy("createdAt", "desc")),
+      query(collection(db, "sessions"), where("hostId", "==", uid), orderBy("createdAt", "desc"), limit(50)),
       (snap) =>
         setValue({
           sessions: snap.docs.map((d) => {

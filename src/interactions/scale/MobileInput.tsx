@@ -40,9 +40,14 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
             aria-describedby={`${labelId}-min ${labelId}-max`}
             onChange={(e) => setValue(toValue(e.currentTarget))}
             // Elegir el mínimo sin moverlo no dispara change: una interacción en el sitio también cuenta.
-            onPointerUp={(e) => setValue((cur) => cur ?? toValue(e.currentTarget))}
+            onPointerUp={(e) => {
+              const v = toValue(e.currentTarget);
+              setValue((cur) => cur ?? v);
+            }}
             onKeyUp={(e) => {
-              if (SLIDER_KEYS.has(e.key)) setValue((cur) => cur ?? toValue(e.currentTarget));
+              if (!SLIDER_KEYS.has(e.key)) return;
+              const v = toValue(e.currentTarget);
+              setValue((cur) => cur ?? v);
             }}
           />
           <p className="flex justify-between text-sm text-slate-700">

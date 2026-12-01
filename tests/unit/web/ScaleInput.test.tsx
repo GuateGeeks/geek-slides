@@ -71,6 +71,18 @@ describe("scale MobileInput", () => {
     fireEvent.keyUp(screen.getByLabelText("¿Qué tal?"), { key: "Home" });
     expect((screen.getByRole("button", { name: "Enviar" }) as HTMLButtonElement).disabled).toBe(false);
   });
+  it("deslizador: un valor elegido no se sobrescribe con un pointerUp o Home posterior; Tab no elige", () => {
+    const onSubmit = vi.fn();
+    render(<MobileInput activity={activity(0, 100, 5)} disabled={false} onSubmit={onSubmit} />);
+    const range = screen.getByLabelText("¿Qué tal?") as HTMLInputElement;
+    fireEvent.keyUp(range, { key: "Tab" });
+    expect((screen.getByRole("button", { name: "Enviar" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(range, { target: { value: "35" } });
+    fireEvent.pointerUp(range);
+    fireEvent.keyUp(range, { key: "Home" });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(onSubmit).toHaveBeenCalledWith({ value: 35 });
+  });
   it("deslizador: aria-valuetext y aria-describedby con las etiquetas de extremos", () => {
     render(<MobileInput activity={activity(0, 100, 5)} disabled={false} onSubmit={vi.fn()} />);
     const range = screen.getByLabelText("¿Qué tal?");
