@@ -4,9 +4,9 @@ import {
   EditorPage,
   HomePage,
   NotFoundPage,
-  PresentPage,
   PresenterGate,
 } from "../pages/pages";
+import { ProjectorPage } from "../features/projector/ProjectorPage";
 import { ControlPage } from "../features/presenter/ControlPage";
 import { JoinPage } from "../features/participant/JoinPage";
 import { ParticipantPage } from "../features/participant/ParticipantPage";
@@ -24,7 +24,7 @@ export const routes: RouteObject[] = [
         element: <PresenterGate />,
         children: [
           { path: "/presentations", element: <PresentationsPage /> },
-          { path: "/present/:sessionId", element: <PresentPage /> },
+          { path: "/present/:sessionId", element: <ProjectorPage /> },
           { path: "/control/:sessionId", element: <ControlPage /> },
         ],
       },

@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router";
+import type { PublicState, Slide } from "@geek-slides/shared";
+
+vi.mock("qrcode", () => ({ default: { toDataURL: async () => "data:image/png;base64,AAAA" } }));
+vi.mock("../../../src/features/projector/RevealDeck", () => ({
+  RevealDeck: ({ slides, h, v }: { slides: Slide[]; h: number; v: number }) => (
+    <div data-testid="deck" data-h={h} data-v={v}>
+      {slides.map((s) => (
+        <p key={s.id}>{s.title}</p>
+      ))}
+    </div>
+  ),
+}));
+
+let hookValue: { state: PublicState | null; connection: string; error: unknown; retry: () => void };
+let sessionHook: { session: unknown; error: unknown; retry: () => void };
+let versionHook: { version: unknown; error: unknown; retry: () => void };
+let responses: unknown[] = [];
+const useResponses = vi.fn((_sid: string, _aid: string | null) => ({ responses, error: null, retry: () => undefined }));
+vi.mock("../../../src/features/sessions/usePublicState", () => ({ usePublicState: () => hookValue }));
+vi.mock("../../../src/features/sessions/useSessionDoc", () => ({ useSessionDoc: () => sessionHook }));
+vi.mock("../../../src/features/sessions/useVersion", () => ({ useVersion: () => versionHook }));
+vi.mock("../../../src/features/presenter/useResponses", () => ({
+  useResponses: (sid: string, aid: string | null) => useResponses(sid, aid),
+}));
+
+import { ProjectorPage } from "../../../src/features/projector/ProjectorPage";
+import { AppError } from "../../../src/lib/errors";
+import { joinUrl } from "../../../src/lib/publicUrl";
+
+const mc = {
+  id: "a1",
+  type: "multiple-choice" as const,
+  prompt: "¿Cuál?",
+  config: { options: [{ id: "o1", label: "Rojo" }, { id: "o2", label: "Azul" }], multiple: false, minSelections: 1, maxSelections: 1 },
+  resultMode: "bar-chart" as const,
+  revealPolicy: "presenter-controlled" as const,
+  allowUpdate: false,
+  timeLimitSeconds: null,
+};
+const slides: Slide[] = [
+  { id: "s1", h: 0, v: 0, title: "Intro", content: { type: "markdown", body: "hola" }, notes: "Nota privada", interaction: null },
+  { id: "s2", h: 1, v: 0, title: "Pregunta", content: { type: "markdown", body: "q" }, interaction: mc },
+] as Slide[];
+const activity = { id: "a1", type: "multiple-choice", prompt: "¿Cuál?", config: mc.config, resultMode: "bar-chart" } as unknown as PublicState["activity"];
+const base: PublicState = {
+  sessionId: "S1", status: "live", currentSlideId: "s2", horizontalIndex: 1, verticalIndex: 0, fragmentIndex: -1,
+  activityId: "a1", activityPhase: "open", revision: 3, resultsVisible: false, liveResults: false,
+  activity, results: null, updatedAt: "x",
+} as PublicState;
+const published = { type: "multiple-choice", respondents: 5, counts: { o1: 5, o2: 0 } };
+const show = (over: Partial<PublicState> = {}) => {
+  hookValue = { state: { ...base, ...over }, connection: "live", error: null, retry: () => undefined };
+};
+const renderPage = () =>
+  render(
+    <MemoryRouter initialEntries={["/present/S1"]}>
+      <Routes>
+        <Route path="/present/:sessionId" element={<ProjectorPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  responses = [];
+  useResponses.mockClear();
+  sessionHook = { session: { joinCode: "ABC123", presentationId: "p", versionId: "v" }, error: null, retry: () => undefined };
+  versionHook = { version: { title: "Demo", slides }, error: null, retry: () => undefined };
+  show();
+});
+afterEach(cleanup);
+
+describe("ProjectorPage", () => {
+  it("con actividad abierta muestra instrucción y QR, sin notas", () => {
+    renderPage();
+    expect(screen.getByText(`Entra en ${joinUrl("ABC123")} con el código ABC123`)).toBeTruthy();
+    expect(screen.getByAltText(/Código QR/)).toBeTruthy();
+    expect(screen.queryByText(/Nota privada/)).toBeNull();
+    expect(screen.getByTestId("deck").getAttribute("data-h")).toBe("1");
+  });
+  it("sin instrucción cuando la actividad no está abierta", () => {
+    show({ activityPhase: "closed" });
+    renderPage();
+    expect(screen.queryByText(/Entra en/)).toBeNull();
+  });
+  it("resultsVisible sin en vivo usa state.results y no escucha respuestas", () => {
+    responses = [{ optionIds: ["o2"] }];
+    show({ resultsVisible: true, liveResults: false, results: published as never });
+    renderPage();
+    expect(screen.getByText("5 · 100 %")).toBeTruthy();
+    expect(useResponses).toHaveBeenCalledWith("S1", null);
+  });
+  it("en vivo agrega las respuestas de useResponses", () => {
+    responses = [{ optionIds: ["o2"] }, { optionIds: ["o2"] }];
+    show({ resultsVisible: true, liveResults: true, results: published as never });
+    renderPage();
+    expect(useResponses).toHaveBeenCalledWith("S1", "a1");
+    expect(screen.getByText("2 · 100 %")).toBeTruthy();
+    expect(screen.queryByText("5 · 100 %")).toBeNull();
+  });
+  it("sin resultsVisible no hay barras", () => {
+    show({ resultsVisible: false, results: published as never });
+    renderPage();
+    expect(screen.queryByText(/100 %/)).toBeNull();
+  });
+  it("ended muestra Gracias", () => {
+    show({ status: "ended" });
+    renderPage();
+    expect(screen.getByText("Gracias")).toBeTruthy();
+  });
+  it("FORBIDDEN muestra aviso de cuenta", () => {
+    sessionHook = { session: null, error: new AppError("FORBIDDEN"), retry: () => undefined };
+    renderPage();
+    expect(screen.getByText("Abre el proyector con la cuenta del presentador")).toBeTruthy();
+  });
+  it("otros errores muestran banner y Reintentar", () => {
+    const retry = vi.fn();
+    versionHook = { version: null, error: new AppError("UNAVAILABLE"), retry };
+    renderPage();
+    expect(screen.getByRole("alert")).toBeTruthy();
+    screen.getByRole("button", { name: "Reintentar" }).click();
+    expect(retry).toHaveBeenCalled();
+  });
+});
