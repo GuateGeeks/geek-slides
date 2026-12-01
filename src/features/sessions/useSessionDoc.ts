@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "../../lib/firebase";
+import { AppError } from "../../lib/errors";
 
 export interface SessionDoc {
   hostId: string;
@@ -12,16 +13,21 @@ export interface SessionDoc {
   liveResults: boolean;
 }
 
-/** Documento privado de la sesión (solo lo lee el propietario). */
-export function useSessionDoc(sessionId: string): SessionDoc | null {
-  const [value, setValue] = useState<SessionDoc | null>(null);
+/** Documento privado de la sesión (solo lo lee el propietario). `error` se limpia al reintentar o al recibir datos. */
+export function useSessionDoc(sessionId: string): { session: SessionDoc | null; error: AppError | null; retry: () => void } {
+  const [attempt, setAttempt] = useState(0);
+  const [value, setValue] = useState<{ session: SessionDoc | null; error: AppError | null }>({ session: null, error: null });
   useEffect(() => {
-    setValue(null);
+    setValue({ session: null, error: null });
     return onSnapshot(
       doc(db, "sessions", sessionId),
-      (snap) => setValue(snap.exists() ? (snap.data() as SessionDoc) : null),
-      () => setValue(null),
+      (snap) => setValue({ session: snap.exists() ? (snap.data() as SessionDoc) : null, error: null }),
+      (err) =>
+        setValue({
+          session: null,
+          error: new AppError((err as { code?: string }).code === "permission-denied" ? "FORBIDDEN" : "UNAVAILABLE"),
+        }),
     );
-  }, [sessionId]);
-  return value;
+  }, [sessionId, attempt]);
+  return { ...value, retry: () => setAttempt((n) => n + 1) };
 }

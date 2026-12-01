@@ -15,14 +15,20 @@ vi.mock("../../../src/lib/callFunction", () => ({
 }));
 vi.mock("qrcode", () => ({ default: { toDataURL: async () => "data:image/png;base64,AAAA" } }));
 
+const retrySession = vi.fn();
+const retryVersion = vi.fn();
+const retryResponses = vi.fn();
+let sessionHook: { session: unknown; error: AppError | null; retry: () => void };
+let versionHook: { version: unknown; error: AppError | null; retry: () => void };
+let responsesError: AppError | null = null;
 let hookValue: { state: PublicState | null; connection: "connecting" | "live" | "offline"; error: unknown; retry: () => void };
 vi.mock("../../../src/features/sessions/usePublicState", () => ({ usePublicState: () => hookValue }));
 vi.mock("../../../src/features/sessions/useSessionDoc", () => ({
-  useSessionDoc: () => ({ joinCode: "ABC234", presentationId: "p1", versionId: "v1", hostId: "u1" }),
+  useSessionDoc: () => sessionHook,
 }));
-vi.mock("../../../src/features/sessions/useVersion", () => ({ useVersion: () => ({ title: "Demo", slides }) }));
+vi.mock("../../../src/features/sessions/useVersion", () => ({ useVersion: () => versionHook }));
 let responses: unknown[] = [];
-vi.mock("../../../src/features/presenter/useResponses", () => ({ useResponses: () => responses }));
+vi.mock("../../../src/features/presenter/useResponses", () => ({ useResponses: () => ({ responses, error: responsesError, retry: retryResponses }) }));
 vi.mock("../../../src/features/presenter/usePresenceCount", () => ({ usePresenceCount: () => 2 }));
 
 import { ControlPage } from "../../../src/features/presenter/ControlPage";
@@ -90,6 +96,16 @@ describe("ControlPage", () => {
     callFunction.mockResolvedValue({ revision: 5 });
     rejectWith = null;
     responses = [];
+    responsesError = null;
+    retrySession.mockReset();
+    retryVersion.mockReset();
+    retryResponses.mockReset();
+    sessionHook = {
+      session: { joinCode: "ABC234", presentationId: "p1", versionId: "v1", hostId: "u1" },
+      error: null,
+      retry: retrySession,
+    };
+    versionHook = { version: { title: "Demo", slides }, error: null, retry: retryVersion };
     show();
   });
   afterEach(() => {
@@ -175,5 +191,17 @@ describe("ControlPage", () => {
       .filter((b) => !(b as HTMLButtonElement).disabled)
       .map((b) => b.textContent);
     expect(enabled.sort()).toEqual(["Finalizar", "Iniciar"]);
+  });
+
+  it.each([
+    ["sesión", "No pudimos cargar la sesión.", retrySession, () => (sessionHook = { session: null, error: new AppError("UNAVAILABLE"), retry: retrySession })],
+    ["presentación", "No pudimos cargar la presentación.", retryVersion, () => (versionHook = { version: null, error: new AppError("FORBIDDEN"), retry: retryVersion })],
+    ["respuestas", "No pudimos cargar las respuestas.", retryResponses, () => (responsesError = new AppError("UNAVAILABLE"))],
+  ])("error al cargar %s: aviso y Reintentar", async (_n, text, retryFn, arrange) => {
+    arrange();
+    const u = setup();
+    expect((await screen.findByRole("alert")).textContent).toContain(text);
+    await u.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(retryFn).toHaveBeenCalledTimes(1);
   });
 });

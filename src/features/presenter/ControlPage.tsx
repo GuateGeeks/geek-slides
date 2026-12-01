@@ -19,9 +19,9 @@ type Params = Record<string, unknown>;
 export function ControlPage() {
   const { sessionId = "" } = useParams();
   const { state, error, retry } = usePublicState(sessionId);
-  const session = useSessionDoc(sessionId);
-  const version = useVersion(session?.presentationId, session?.versionId);
-  const responses = useResponses(sessionId, state?.activityId ?? null);
+  const { session, error: sessionError, retry: retrySession } = useSessionDoc(sessionId);
+  const { version, error: versionError, retry: retryVersion } = useVersion(session?.presentationId, session?.versionId);
+  const { responses, error: responsesError, retry: retryResponses } = useResponses(sessionId, state?.activityId ?? null);
   const connected = usePresenceCount(sessionId);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -65,6 +65,9 @@ export function ControlPage() {
             <Button onClick={retry}>Reintentar</Button>
           </>
         )}
+        <LoadError error={sessionError} message="No pudimos cargar la sesión." onRetry={retrySession} />
+        <LoadError error={versionError} message="No pudimos cargar la presentación." onRetry={retryVersion} />
+        <LoadError error={responsesError} message="No pudimos cargar las respuestas." onRetry={retryResponses} />
         <ErrorBanner message={failure} />
         {!state ? (
           <p role="status">Conectando…</p>
@@ -157,7 +160,7 @@ export function ControlPage() {
           </div>
         )}
         <p>Conectados (aprox.): {connected}</p>
-        <p>Respuestas: {responses.length}</p>
+        <p>{responsesError ? "Respuestas: no disponible" : `Respuestas: ${responses.length}`}</p>
         {privateResults && state?.activity && (
           <div className="grid gap-2">
             <h2 className="font-bold">Resultados (privados)</h2>
@@ -166,6 +169,16 @@ export function ControlPage() {
         )}
       </aside>
     </section>
+  );
+}
+
+function LoadError({ error, message, onRetry }: { error: AppError | null; message: string; onRetry: () => void }) {
+  if (!error) return null;
+  return (
+    <>
+      <ErrorBanner message={message} />
+      <Button onClick={onRetry}>Reintentar</Button>
+    </>
   );
 }
 
