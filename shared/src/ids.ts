@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./locale";
 
 /** IDs de slide, actividad y opción. */
 export const idSchema = z

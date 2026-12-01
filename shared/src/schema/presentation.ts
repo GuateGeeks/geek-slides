@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "../locale";
 import { idSchema } from "../ids";
 import type { Interaction } from "../interactions/types";
 

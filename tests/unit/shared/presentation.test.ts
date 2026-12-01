@@ -42,3 +42,19 @@ test("reporta la ruta de la opción duplicada", () => {
   if (!r.ok) expect(r.issues).toContain('slides[1].interaction.config.options[1].id: opción duplicada "a"');
   else throw new Error("debía fallar");
 });
+
+test("los mensajes de error están en español (campo ausente, tipo incorrecto, clave extra)", () => {
+  const p = structuredClone(demo) as any;
+  delete p.title;
+  p.slides[0].h = "x";
+  p.slides[1].extra = 1;
+  p.slides[1].interaction.timeLimitSeconds = 7.5;
+  p.slides[1].interaction.config.minSelections = 1.5;
+  p.slides[2].interaction = "no es objeto";
+  const r = parsePresentation(p);
+  expect(r.ok).toBe(false);
+  if (!r.ok) {
+    expect(r.issues.length).toBeGreaterThanOrEqual(5);
+    expect(r.issues.join("\n")).not.toMatch(/expected|invalid|required|unrecognized|must|received|number|string|object/i);
+  }
+});
