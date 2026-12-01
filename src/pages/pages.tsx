@@ -33,6 +33,19 @@ export function Proximamente({ title }: { title: string }) {
   );
 }
 
+export function ProjectorLoading() {
+  return <p role="status" className="p-8 text-xl">Cargando proyector…</p>;
+}
+
+export function ProjectorLoadError() {
+  return (
+    <section className="grid gap-4 p-8">
+      <ErrorBanner message="No pudimos cargar el proyector." />
+      <Button onClick={() => window.location.reload()}>Reintentar</Button>
+    </section>
+  );
+}
+
 export function NotFoundPage() {
   return (
     <section>

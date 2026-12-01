@@ -43,8 +43,22 @@ describe("RevealDeck", () => {
     expect(calls.indexOf("configure")).toBeLessThan(calls.indexOf("slide 1,1"));
     expect(container.querySelectorAll(".slides > section")).toHaveLength(2);
     expect(container.textContent).not.toContain("NOTA SECRETA");
+    expect(opts).toMatchObject({ autoSlide: 0, shuffle: false, view: null, scrollActivationWidth: 0, postMessageEvents: false });
     unmount();
     expect(calls).toContain("destroy");
     expect(on).not.toHaveBeenCalled();
+  });
+  it("limpia la query antes de initialize", () => {
+    window.history.replaceState(null, "", "/present/S1?postMessage=true&autoSlide=3000");
+    let searchAtInit = "?";
+    const orig = calls.push.bind(calls);
+    calls.push = (...a: string[]) => {
+      if (a[0] === "init") searchAtInit = window.location.search;
+      return orig(...a);
+    };
+    render(<RevealDeck slides={[mk("a", 0, 0)]} h={0} v={0} />);
+    calls.push = orig;
+    expect(searchAtInit).toBe("");
+    expect(window.location.pathname).toBe("/present/S1");
   });
 });

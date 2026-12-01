@@ -5,6 +5,8 @@ import {
   HomePage,
   NotFoundPage,
   PresenterGate,
+  ProjectorLoadError,
+  ProjectorLoading,
 } from "../pages/pages";
 import { ControlPage } from "../features/presenter/ControlPage";
 import { JoinPage } from "../features/participant/JoinPage";
@@ -25,6 +27,8 @@ export const routes: RouteObject[] = [
           { path: "/presentations", element: <PresentationsPage /> },
           {
             path: "/present/:sessionId",
+            HydrateFallback: ProjectorLoading,
+            errorElement: <ProjectorLoadError />,
             lazy: async () => ({ Component: (await import("../features/projector/ProjectorPage")).ProjectorPage }),
           },
           { path: "/control/:sessionId", element: <ControlPage /> },

@@ -37,12 +37,18 @@ export function RevealDeck({ slides, h, v }: Props) {
       overview: false,
       help: false,
       slideNumber: false,
+      autoSlide: 0,
+      shuffle: false,
+      view: null,
+      scrollActivationWidth: 0,
       postMessage: false,
       postMessageEvents: false,
       respondToHashChanges: false,
       transition: motion,
       backgroundTransition: motion,
     } as const;
+    // Reveal mezcla la query de la URL en su config; el proyector no usa query.
+    if (window.location.search) window.history.replaceState(null, "", window.location.pathname + window.location.hash);
     const instance = new Reveal(el, { ...locked });
     deck.current = instance;
     ready.current = false;
