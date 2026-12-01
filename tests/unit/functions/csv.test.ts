@@ -7,7 +7,10 @@ describe("csv", () => {
   it("prefija celdas que parecen fórmulas", () => {
     expect(csvCell("=SUM(A1)")).toBe("'=SUM(A1)");
     expect(csvCell("+1")).toBe("'+1");
-    expect(csvCell("-1")).toBe("'-1");
+    expect(csvCell("-1")).toBe("-1");
+    expect(csvCell("-1.5")).toBe("-1.5");
+    expect(csvCell("4")).toBe("4");
+    for (const v of ["-1a", "-", "--1"]) expect(csvCell(v)).toBe(`'${v}`);
     expect(csvCell("@x")).toBe("'@x");
     expect(csvCell("\tx")).toBe("'\tx");
     expect(csvCell("\rx")).toBe("\"'\rx\"");
@@ -42,7 +45,49 @@ const slides = [
   },
 ] as unknown as Slide[];
 
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = "", q = false;
+  const src = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i]!;
+    if (q) {
+      if (c === '"' && src[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\r" && src[i + 1] === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; i++; }
+    else cell += c;
+  }
+  return rows;
+}
+
 describe("buildExport", () => {
+  it("texto libre con comas, comillas, salto, emoji y 2000 caracteres queda en una fila", () => {
+    const text = 'a, "b"\nlínea 😀 =x ' + "z".repeat(2000);
+    const o = buildExport({
+      session: { id: "s", status: "ended", versionId: "v1", createdAtMs: 0 },
+      presentationTitle: "T", versionLabel: "v1", slug: "d", slides,
+      members: [{ uid: "u1", alias: "A", admittedAtMs: 1 }],
+      responses: [{ id: "act2__u1", uid: "u1", activityId: "act2", value: { text }, moderation: "pending", updatedAtMs: 2, createdAtMs: 1 }],
+    });
+    const parsed = parseCsv(toCsv(o.rows));
+    expect(parsed).toHaveLength(2);
+    expect(parsed[1]).toHaveLength(9);
+    expect(parsed[1]![5]).toBe(text);
+  });
+  it("escala negativa se exporta sin prefijo", () => {
+    const scale = [{ id: "s3", h: 0, v: 0, interaction: { id: "act3", type: "scale", prompt: "P", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null, resultMode: "distribution", config: { min: -2, max: 2, step: 0.5, minLabel: "", maxLabel: "" } } }] as unknown as Slide[];
+    const o = buildExport({
+      session: { id: "s", status: "ended", versionId: "v1", createdAtMs: 0 },
+      presentationTitle: "T", versionLabel: "v1", slug: "d", slides: scale,
+      members: [{ uid: "u1", alias: null, admittedAtMs: 1 }],
+      responses: [{ id: "act3__u1", uid: "u1", activityId: "act3", value: { value: -1.5 }, moderation: null, updatedAtMs: 2, createdAtMs: 1 }],
+    });
+    expect(parseCsv(toCsv(o.rows))[1]![5]).toBe("-1.5");
+  });
+
   const out = buildExport({
     session: { id: "sess", status: "ended", versionId: "v1", createdAtMs: Date.UTC(2026, 10, 30, 23, 59) },
     presentationTitle: "T", versionLabel: "v1", slug: "demo", slides,
