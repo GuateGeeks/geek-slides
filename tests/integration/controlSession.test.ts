@@ -1,0 +1,151 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { db, Timestamp } from "../../functions/src/lib/admin";
+import { hashJoinCode } from "../../functions/src/lib/codes";
+import { handleControlSession, controlSessionSchema } from "../../functions/src/sessions/controlSession";
+import { anon, clearEmulators, host, rid, startedSession } from "./helpers";
+
+beforeEach(clearEmulators);
+
+type Cmd = Record<string, unknown> & { command: string };
+
+async function setup() {
+  const { sessionId, joinCode } = await startedSession();
+  const ctl = (cmd: Cmd, rev: number, ctx = host) =>
+    handleControlSession(ctx, { requestId: rid(), sessionId, expectedRevision: rev, ...cmd } as never);
+  return { sessionId, joinCode, ctl };
+}
+
+async function seed(sessionId: string, uid: string, optionId: string) {
+  const now = Timestamp.now();
+  await db.doc(`sessions/${sessionId}/responses/activity-02__${uid}`).set({
+    activityId: "activity-02", uid, value: { optionIds: [optionId] }, requestId: rid(), createdAt: now, updatedAt: now,
+  });
+}
+
+const publicDoc = async (sid: string) => (await db.doc(`sessions/${sid}/public/state`).get()).data();
+
+describe("controlSession", () => {
+  it("start y navigate incrementan revisión y reescriben public/state", async () => {
+    const { sessionId, ctl } = await setup();
+    expect((await ctl({ command: "start" }, 0)).revision).toBe(1);
+    const nav = await ctl({ command: "navigate", targetSlideId: "slide-02" }, 1);
+    expect(nav.publicState).toMatchObject({ revision: 2, activityId: "activity-02", activityPhase: "open", horizontalIndex: 1 });
+    expect(await publicDoc(sessionId)).toEqual(nav.publicState);
+    const sess = (await db.doc(`sessions/${sessionId}`).get()).data()!;
+    expect(sess.revision).toBe(2);
+    expect(sess.openedAt).toBeInstanceOf(Timestamp);
+  });
+
+  it("revisión obsoleta → REVISION_CONFLICT con currentRevision", async () => {
+    const { ctl } = await setup();
+    await ctl({ command: "start" }, 0);
+    await ctl({ command: "navigate", targetSlideId: "slide-02" }, 1);
+    await expect(ctl({ command: "closeActivity" }, 1)).rejects.toMatchObject({ code: "REVISION_CONFLICT", details: { currentRevision: 2 } });
+  });
+
+  it("dos comandos con la misma revisión: exactamente uno gana", async () => {
+    const { ctl } = await setup();
+    await ctl({ command: "start" }, 0);
+    await ctl({ command: "navigate", targetSlideId: "slide-02" }, 1);
+    const both = await Promise.allSettled([ctl({ command: "navigate", targetSlideId: "slide-03" }, 2), ctl({ command: "closeActivity" }, 2)]);
+    expect(both.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+    const lost = both.find((x) => x.status === "rejected") as PromiseRejectedResult;
+    expect(lost.reason).toMatchObject({ code: "REVISION_CONFLICT" });
+  });
+
+  it("participante miembro y ajeno reciben FORBIDDEN", async () => {
+    const { sessionId, ctl } = await setup();
+    await ctl({ command: "start" }, 0);
+    await expect(ctl({ command: "end" }, 1, anon("alice"))).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(ctl({ command: "end" }, 1, anon("zed"))).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(handleControlSession(host, { requestId: rid(), sessionId: "noexiste", expectedRevision: 0, command: "start" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect((await db.doc(`sessions/${sessionId}`).get()).get("status")).toBe("live");
+  });
+
+  it("comando inválido → INVALID_ARGUMENT sin cambiar la revisión", async () => {
+    const { sessionId, ctl } = await setup();
+    await expect(ctl({ command: "closeActivity" }, 0)).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+    expect((await db.doc(`sessions/${sessionId}`).get()).get("revision")).toBe(0);
+  });
+
+  it("mismo requestId devuelve el mismo resultado sin incrementar revisión", async () => {
+    const { sessionId } = await setup();
+    const req = rid();
+    const a = await handleControlSession(host, { requestId: req, sessionId, expectedRevision: 0, command: "start" });
+    const b = await handleControlSession(host, { requestId: req, sessionId, expectedRevision: 0, command: "start" });
+    expect(b).toEqual(a);
+    expect((await db.doc(`sessions/${sessionId}`).get()).get("revision")).toBe(1);
+  });
+
+  it("un requestId de otra operación se rechaza", async () => {
+    const { sessionId } = await setup();
+    const req = rid();
+    await db.doc(`sessions/${sessionId}/receipts/host__${req}`).set({ op: "other", result: {}, createdAt: Timestamp.now() });
+    await expect(handleControlSession(host, { requestId: req, sessionId, expectedRevision: 0, command: "start" })).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+  });
+
+  it("publicar resultados recalcula desde las respuestas", async () => {
+    const { sessionId, ctl } = await setup();
+    await ctl({ command: "start" }, 0);
+    await ctl({ command: "navigate", targetSlideId: "slide-02" }, 1);
+    await seed(sessionId, "alice", "a");
+    await seed(sessionId, "bob", "b");
+    const r = await ctl({ command: "publishResults" }, 2);
+    expect(r.publicState.results).toEqual({ type: "multiple-choice", respondents: 2, counts: { a: 1, b: 1, c: 0 } });
+    expect((await publicDoc(sessionId))!.results).toEqual(r.publicState.results);
+  });
+
+  it("cerrar con resultados visibles recalcula; sin recálculo se conservan los previos", async () => {
+    const { sessionId, ctl } = await setup();
+    await ctl({ command: "start" }, 0);
+    await ctl({ command: "navigate", targetSlideId: "slide-02" }, 1);
+    await seed(sessionId, "alice", "a");
+    await ctl({ command: "publishResults" }, 2);
+    await seed(sessionId, "bob", "b");
+    const closed = await ctl({ command: "closeActivity" }, 3);
+    expect(closed.publicState.results).toEqual({ type: "multiple-choice", respondents: 2, counts: { a: 1, b: 1, c: 0 } });
+    await db.doc(`sessions/${sessionId}/responses/activity-02__bob`).delete();
+    const kept = await ctl({ command: "setLiveResults", enabled: false }, 4);
+    expect(kept.publicState.results).toMatchObject({ respondents: 2 });
+    const refreshed = await ctl({ command: "refreshResults" }, 5);
+    expect(refreshed.publicState.results).toEqual({ type: "multiple-choice", respondents: 1, counts: { a: 1, b: 0, c: 0 } });
+  });
+
+  it("ocultar resultados deja results en null", async () => {
+    const { sessionId, ctl } = await setup();
+    await ctl({ command: "start" }, 0);
+    await ctl({ command: "navigate", targetSlideId: "slide-02" }, 1);
+    await ctl({ command: "publishResults" }, 2);
+    const hidden = await ctl({ command: "hideResults" }, 3);
+    expect(hidden.publicState).toMatchObject({ resultsVisible: false, results: null });
+    expect((await publicDoc(sessionId))!.results).toBeNull();
+  });
+
+  it("navegar oculta resultados", async () => {
+    const { ctl } = await setup();
+    await ctl({ command: "start" }, 0);
+    await ctl({ command: "navigate", targetSlideId: "slide-02" }, 1);
+    await ctl({ command: "publishResults" }, 2);
+    const nav = await ctl({ command: "navigate", targetSlideId: "slide-03" }, 3);
+    expect(nav.publicState).toMatchObject({ resultsVisible: false, results: null });
+  });
+
+  it("end: finalizada, fase closed y código eliminado", async () => {
+    const { sessionId, joinCode, ctl } = await setup();
+    await ctl({ command: "start" }, 0);
+    await ctl({ command: "navigate", targetSlideId: "slide-02" }, 1);
+    const ended = await ctl({ command: "end" }, 2);
+    expect(ended.publicState).toMatchObject({ status: "ended", activityPhase: "closed" });
+    expect((await db.doc(`sessions/${sessionId}`).get()).get("status")).toBe("ended");
+    expect((await db.doc(`joinCodes/${hashJoinCode(joinCode)}`).get()).exists).toBe(false);
+    await expect(ctl({ command: "start" }, 3)).rejects.toMatchObject({ code: "SESSION_ENDED" });
+  });
+
+  it("el esquema separa metadatos y comando, y rechaza campos extra", () => {
+    const ok = controlSessionSchema.safeParse({ requestId: rid(), sessionId: "s1", expectedRevision: 0, command: "navigate", targetSlideId: "slide-02" });
+    expect(ok.success && ok.data).toMatchObject({ command: "navigate", targetSlideId: "slide-02", expectedRevision: 0 });
+    expect(controlSessionSchema.safeParse({ requestId: rid(), sessionId: "s1", expectedRevision: -1, command: "start" }).success).toBe(false);
+    expect(controlSessionSchema.safeParse({ requestId: rid(), sessionId: "s1", expectedRevision: 0, command: "start", extra: 1 }).success).toBe(false);
+    expect(controlSessionSchema.safeParse({ requestId: rid(), sessionId: "s1", expectedRevision: 0, command: "nope" }).success).toBe(false);
+  });
+});

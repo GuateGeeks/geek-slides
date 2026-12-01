@@ -4,6 +4,8 @@ import type { PresentationFile } from "@geek-slides/shared";
 import type { CallContext } from "../../functions/src/lib/callable";
 import { rtdb } from "../../functions/src/lib/admin";
 import { handleImportPresentation } from "../../functions/src/presentations/importPresentation";
+import { handleCreateSession } from "../../functions/src/sessions/createSession";
+import { handleJoinSession } from "../../functions/src/sessions/joinSession";
 
 export const host: CallContext = { uid: "host", isAnonymous: false };
 
@@ -30,4 +32,11 @@ export async function clearEmulators(): Promise<void> {
 
 export async function importDemo(ctx: CallContext): Promise<{ presentationId: string; versionId: string }> {
   return handleImportPresentation(ctx, { requestId: rid(), presentation: loadDemo() });
+}
+
+export async function startedSession(): Promise<{ sessionId: string; joinCode: string }> {
+  const { presentationId, versionId } = await importDemo(host);
+  const s = await handleCreateSession(host, { requestId: rid(), presentationId, versionId });
+  for (const uid of ["alice", "bob"]) await handleJoinSession(anon(uid), { requestId: rid(), code: s.joinCode });
+  return { sessionId: s.sessionId, joinCode: s.joinCode };
 }
