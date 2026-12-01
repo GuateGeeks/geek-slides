@@ -3,7 +3,10 @@ import { Timestamp, db } from "../../functions/src/lib/admin";
 import { handleControlSession } from "../../functions/src/sessions/controlSession";
 import { handleModerateResponse } from "../../functions/src/responses/moderateResponse";
 import { sessionReceiptRef } from "../../functions/src/lib/receipts";
-import { anon, clearEmulators, host, rid, startedSession } from "./helpers";
+import { handleImportPresentation } from "../../functions/src/presentations/importPresentation";
+import { handleCreateSession } from "../../functions/src/sessions/createSession";
+import { handleJoinSession } from "../../functions/src/sessions/joinSession";
+import { anon, loadDemo, clearEmulators, host, rid, startedSession } from "./helpers";
 
 beforeEach(clearEmulators);
 
@@ -103,5 +106,47 @@ describe("moderateResponse", () => {
     const r = await mod("approve", { responseId: "activity-03__bob" });
     expect(r).toMatchObject({ moderation: "approved", revision: rev, publicState: null });
     expect((await db.doc(`sessions/${sessionId}`).get()).get("revision")).toBe(rev);
+  });
+
+  it("con resultados publicados, aprobar A republica solo A mientras B sigue pendiente", async () => {
+    const { sessionId, ctl, mod, pub } = await setup();
+    const now = Timestamp.now();
+    await db.doc(`sessions/${sessionId}/responses/activity-03__bob`).set({
+      activityId: "activity-03", uid: "bob", value: { text: "texto de B" }, moderation: "pending", moderatedAt: null,
+      requestId: rid(), createdAt: now, updatedAt: now,
+    });
+    await ctl({ command: "publishResults" });
+    const r = await mod("approve");
+    const texts = (r.publicState!.results as { items: { text: string }[] }).items.map((i) => i.text);
+    expect(texts).toEqual(["hola mundo"]);
+    expect(JSON.stringify(r.publicState)).not.toContain("texto de B");
+    expect(JSON.stringify(await pub())).not.toContain("texto de B");
+  });
+});
+
+describe("moderateResponse con ids de actividad que contienen «__» o terminan en «_»", () => {
+  it.each(["q__1", "q_"])("actividad %s", async (aid) => {
+    const file = loadDemo();
+    const slide = file.slides.find((s) => s.interaction?.id === "activity-03")!;
+    slide.interaction!.id = aid;
+    const { presentationId, versionId } = await handleImportPresentation(host, { requestId: rid(), presentation: file });
+    const s = await handleCreateSession(host, { requestId: rid(), presentationId, versionId });
+    await handleJoinSession(anon("alice"), { requestId: rid(), code: s.joinCode });
+    let rev = 0;
+    const ctl = async (cmd: Record<string, unknown>) => {
+      rev = (await handleControlSession(host, { requestId: rid(), sessionId: s.sessionId, expectedRevision: rev, ...cmd } as never)).revision;
+    };
+    await ctl({ command: "start" });
+    await ctl({ command: "navigate", targetSlideId: "slide-03" });
+    await ctl({ command: "publishResults" });
+    const now = Timestamp.now();
+    const responseId = `${aid}__alice`;
+    await db.doc(`sessions/${s.sessionId}/responses/${responseId}`).set({
+      activityId: aid, uid: "alice", value: { text: "hola" }, moderation: "pending", moderatedAt: null,
+      requestId: rid(), createdAt: now, updatedAt: now,
+    });
+    const r = await handleModerateResponse(host, { requestId: rid(), sessionId: s.sessionId, responseId, decision: "approve" });
+    expect(r.moderation).toBe("approved");
+    expect(r.publicState!.results).toMatchObject({ type: "free-text", items: [{ text: "hola" }] });
   });
 });

@@ -56,6 +56,14 @@ describe("exportSession", () => {
     expect(r.content).not.toMatch(/"alice"|"bob"|"carol"/);
   });
 
+  it("el título del export es el de la versión, no el de la presentación", async () => {
+    const { sessionId } = await setup();
+    const pid = (await db.doc(`sessions/${sessionId}`).get()).get("presentationId") as string;
+    await db.doc(`presentations/${pid}`).update({ title: "Título de una versión más nueva" });
+    const j = JSON.parse((await handleExportSession(host, { sessionId, format: "json" })).content);
+    expect(j.presentation.title).toBe("IA en la educación");
+  });
+
   it("respuesta sin miembro → Participante ? sin error", async () => {
     const { sessionId } = await setup(true);
     const r = await handleExportSession(host, { sessionId, format: "csv" });

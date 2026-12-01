@@ -43,7 +43,7 @@ export async function handleExportSession(
       versionId,
       createdAtMs: session.get("createdAt")?.toMillis() ?? 0,
     },
-    presentationTitle: (presentation.get("title") as string | undefined) ?? "",
+    presentationTitle: (version.get("title") as string | undefined) ?? (presentation.get("title") as string | undefined) ?? "",
     versionLabel: (version.get("label") as string | undefined) ?? "",
     slug: (presentation.get("slug") as string | undefined) ?? "sesion",
     slides,

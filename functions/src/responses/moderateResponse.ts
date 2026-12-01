@@ -46,14 +46,15 @@ export async function handleModerateResponse(
   const receiptRef = sessionReceiptRef(sessionId, ctx.uid, requestId);
   const publicRef = sessionRef.collection("public").doc("state");
   const responseRef = sessionRef.collection("responses").doc(responseId);
-  const activityId = responseId.split("__")[0]!;
+  // El id de actividad puede contener «_»: el separador es el último «__» (el uid no lo contiene).
+  const preActivityId = responseId.slice(0, responseId.lastIndexOf("__"));
   const target: Moderation = decision === "approve" ? "approved" : "hidden";
 
   // Las versiones son inmutables: se leen antes de la transacción.
   const pre = await sessionRef.get();
   if (!pre.exists || pre.get("hostId") !== ctx.uid) fail("FORBIDDEN", "No tienes acceso a esta sesión.");
   const slides = await loadVersionSlides(pre.get("presentationId"), pre.get("versionId"));
-  const interaction = slides.find((s) => s.interaction?.id === activityId)?.interaction ?? null;
+  const interaction = slides.find((s) => s.interaction?.id === preActivityId)?.interaction ?? null;
   if (!interaction || interaction.type !== "free-text") fail("INVALID_ARGUMENT", "La respuesta no se puede moderar.");
 
   return db.runTransaction(async (tx): Promise<ModerateResponseResult> => {
@@ -67,9 +68,9 @@ export async function handleModerateResponse(
     const session = await readSession(tx, sessionId);
     if (session.data.hostId !== ctx.uid) fail("FORBIDDEN", "No tienes acceso a esta sesión.");
     const response = await tx.get(responseRef);
-    if (!response.exists || response.get("activityId") !== activityId || response.get("moderation") === undefined) {
-      fail("INVALID_ARGUMENT", "La respuesta no se puede moderar.");
-    }
+    if (!response.exists || response.get("moderation") === undefined) fail("INVALID_ARGUMENT", "La respuesta no se puede moderar.");
+    const activityId = response.get("activityId") as string;
+    if (activityId !== preActivityId) fail("INVALID_ARGUMENT", "La respuesta no se puede moderar.");
     const { state } = session;
     const current = recordFromDoc(response).moderation;
     const now = Timestamp.now();
