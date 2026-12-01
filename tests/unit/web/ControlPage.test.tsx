@@ -245,6 +245,61 @@ describe("ControlPage", () => {
     });
   });
 
+  describe("texto libre", () => {
+    const ftInteraction = {
+      id: "a2",
+      type: "free-text" as const,
+      prompt: "¿Ideas?",
+      config: { maxLength: 2000 },
+      resultMode: "text-list" as const,
+      revealPolicy: "presenter-controlled" as const,
+      allowUpdate: false,
+      timeLimitSeconds: null,
+    };
+    const showFt = () => {
+      versionHook = { version: { title: "Demo", slides: [...slides, { id: "s4", h: 3, v: 0, title: "Ideas", interaction: ftInteraction } as unknown as Slide] }, error: null, retry: retryVersion };
+      show({ currentSlideId: "s4", activityId: "a2", activityPhase: "open", activity: { id: "a2", type: "free-text", prompt: "¿Ideas?", config: ftInteraction.config, resultMode: "text-list" } as never });
+    };
+    it("muestra el panel de moderación y el interruptor según session.autoApproveText", () => {
+      showFt();
+      records = [{ id: "r1", value: { text: "hola" }, moderation: "pending", updatedAtMs: 1 }];
+      sessionHook = { ...sessionHook, session: { ...(sessionHook.session as object), autoApproveText: true } };
+      setup();
+      expect(screen.getByRole("heading", { name: "Pendientes (1)" })).toBeTruthy();
+      expect((screen.getByLabelText("Aprobar textos automáticamente") as HTMLInputElement).checked).toBe(true);
+    });
+    it("el interruptor envía setAutoApprove con la revisión actual", async () => {
+      showFt();
+      const u = setup();
+      await u.click(screen.getByLabelText("Aprobar textos automáticamente"));
+      expect(callFunction).toHaveBeenCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, command: "setAutoApprove", enabled: true });
+    });
+    it("el interruptor se deshabilita con un comando pendiente y con la sesión finalizada", async () => {
+      showFt();
+      callFunction.mockReturnValue(new Promise(() => undefined));
+      const u = setup();
+      await u.click(screen.getByRole("button", { name: "Cerrar actividad" }));
+      await waitFor(() => expect((screen.getByLabelText("Aprobar textos automáticamente") as HTMLInputElement).disabled).toBe(true));
+      cleanup();
+      showFt();
+      show({ ...(hookValue.state as PublicState), status: "ended" });
+      setup();
+      expect((screen.getByLabelText("Aprobar textos automáticamente") as HTMLInputElement).disabled).toBe(true);
+    });
+    it("moderar aplica el publicState devuelto", async () => {
+      showFt();
+      records = [{ id: "r1", value: { text: "hola" }, moderation: "pending", updatedAtMs: 1 }];
+      callFunction.mockResolvedValueOnce({ responseId: "r1", moderation: "approved", revision: 9, publicState: { ...base, revision: 9, currentSlideId: "s1", activityId: null } });
+      const u = setup();
+      await u.click(screen.getByRole("button", { name: "Aprobar" }));
+      await waitFor(() => expect(screen.getByText("Intro")).toBeTruthy());
+    });
+    it("en otros tipos no hay interruptor de aprobación", () => {
+      setup();
+      expect(screen.queryByLabelText("Aprobar textos automáticamente")).toBeNull();
+    });
+  });
+
   it("en lobby solo Iniciar y Finalizar están habilitados", () => {
     show({ status: "lobby", currentSlideId: null });
     setup();

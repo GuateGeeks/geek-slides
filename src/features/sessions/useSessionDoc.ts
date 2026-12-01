@@ -11,6 +11,7 @@ export interface SessionDoc {
   currentSlideId: string | null;
   joinCode: string;
   liveResults: boolean;
+  autoApproveText?: boolean;
 }
 
 /** Documento privado de la sesión (solo lo lee el propietario). `error` se limpia al reintentar o al recibir datos. */

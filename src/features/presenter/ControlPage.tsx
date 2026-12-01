@@ -11,6 +11,7 @@ import { getInteractionUi } from "../../interactions/registry";
 import { usePublicState } from "../sessions/usePublicState";
 import { useSessionDoc } from "../sessions/useSessionDoc";
 import { useVersion } from "../sessions/useVersion";
+import { ModerationPanel } from "./ModerationPanel";
 import { usePresenceCount } from "./usePresenceCount";
 import { useResponses } from "./useResponses";
 
@@ -59,6 +60,7 @@ export function ControlPage() {
   const next = nextId ? slides.find((s) => s.id === nextId) ?? null : null;
   const interaction = current?.interaction ?? null;
   const privateResults = interaction && state?.activity ? aggregate(interaction, records) : null;
+  const isFreeText = interaction?.type === "free-text";
   const Results = interaction ? getInteractionUi(interaction.type)?.Results : undefined;
 
   if (error?.code === "SESSION_ENDED") return <p role="status" className="text-xl font-bold">La sesión ya no existe</p>;
@@ -142,6 +144,18 @@ export function ControlPage() {
               />
               Resultados en vivo en el proyector
             </label>
+            {interaction?.type === "free-text" && (
+              <label className="flex min-h-11 items-center gap-3 font-medium">
+                <input
+                  type="checkbox"
+                  className="size-6"
+                  checked={session?.autoApproveText === true}
+                  disabled={off || !canEnd}
+                  onChange={() => void run("setAutoApprove", { enabled: session?.autoApproveText !== true })}
+                />
+                Aprobar textos automáticamente
+              </label>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="secondary"
@@ -180,7 +194,13 @@ export function ControlPage() {
         )}
         <p>Conectados (aprox.): {connected}</p>
         <p>{responsesError ? "Respuestas: no disponible" : `Respuestas: ${records.length}`}</p>
-        {privateResults && Results && state?.activity && (
+        {isFreeText && state?.activity && (
+          <div className="grid gap-2">
+            <h2 className="font-bold">Textos recibidos</h2>
+            <ModerationPanel sessionId={sessionId} records={records} onApplied={(ps) => ps && apply(ps)} />
+          </div>
+        )}
+        {!isFreeText && privateResults && Results && state?.activity && (
           <div className="grid gap-2">
             <h2 className="font-bold">Resultados (privados)</h2>
             <Results results={privateResults} activity={state.activity} />
