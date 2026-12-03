@@ -250,6 +250,15 @@ describe("ParticipantPage", () => {
     now.mockRestore();
   });
 
+  it("un cronómetro vencido no tapa la cuenta atrás de la actividad", () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    show(open({ timer: { endsAtMs: 999_000, totalSec: 60 }, activityEndsAtMs: 1_030_000 }));
+    setup();
+    expect(screen.getAllByRole("timer")).toHaveLength(1);
+    expect(screen.getByRole("timer").textContent).toBe("0:30");
+    now.mockRestore();
+  });
+
   it("phone.body con HTML peligroso se sanea", () => {
     show({
       ...base,

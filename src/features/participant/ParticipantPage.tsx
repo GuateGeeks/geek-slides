@@ -4,6 +4,7 @@ import type { PublicState, ResponseValue, Team } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Countdown } from "../../components/Countdown";
+import { RoomClock } from "../../components/RoomClock";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { callFunction } from "../../lib/callFunction";
 import { AppError } from "../../lib/errors";
@@ -117,19 +118,20 @@ function LiveView({
   const slide = state.slide ?? null;
   const teams = state.teams ?? null;
   const timer = state.timer ?? null;
-  const endsAtMs = timer?.endsAtMs ?? state.activityEndsAtMs ?? null;
+  const activityEndsAtMs = state.activityEndsAtMs ?? null;
+  const hasClock = timer !== null || activityEndsAtMs !== null;
   const team = teams && teamId ? teams.find((t) => t.id === teamId) : undefined;
   const hasActivity = Boolean(state.activity && state.activityId);
   const hint = !hasActivity && !slide?.phone;
   return (
     <>
-      {team || endsAtMs !== null ? (
+      {team || hasClock ? (
         // El cronómetro cambia cada segundo: fuera de la región viva de la página.
         <header aria-live="off" className="sticky top-0 z-10 -mx-4 flex min-h-14 items-center justify-between gap-3 border-b border-line bg-ink/95 px-4 py-2 backdrop-blur">
           <TeamBadge teams={teams} teamId={teamId} />
-          {endsAtMs !== null ? (
+          {hasClock ? (
             <div className="ml-auto shrink-0">
-              <Countdown endsAtMs={endsAtMs} totalSec={timer?.totalSec} size="sm" />
+              <RoomClock timer={timer} activityEndsAtMs={activityEndsAtMs} size="sm" />
             </div>
           ) : null}
         </header>

@@ -159,12 +159,14 @@ describe("máquina de estados de sesión", () => {
     expect(cleared).toMatchObject({ timerEndsAtMs: null, timerTotalSec: null });
   });
 
-  test("el cronómetro funciona en lobby y sobrevive a start; en ended falla", () => {
+  test("el cronómetro funciona en lobby y start lo limpia; en ended falla", () => {
     const lobby = ok(applyCommand(s0, slides, { command: "startTimer", seconds: 60 }, 1_000));
     expect(lobby).toMatchObject({ status: "lobby", timerEndsAtMs: 61_000, timerTotalSec: 60 });
     expect(ok(applyCommand(lobby, slides, { command: "stopTimer" }, 2_000)).timerEndsAtMs).toBeNull();
+    // El cronómetro de la sala de espera («Empezamos en») no sigue en el primer slide.
     const live = ok(applyCommand(lobby, slides, { command: "start" }, 2_000));
-    expect(live).toMatchObject({ status: "live", timerEndsAtMs: 61_000, timerTotalSec: 60 });
+    expect(live).toMatchObject({ status: "live", timerEndsAtMs: null, timerTotalSec: null });
+    expect(buildPublicState("x", live, slides, null, "t").timer).toBeNull();
     const ended = ok(applyCommand(live, slides, { command: "end" }, 3_000));
     expect(applyCommand(ended, slides, { command: "startTimer", seconds: 60 }, 3_000)).toMatchObject({ ok: false, code: "SESSION_ENDED" });
     expect(applyCommand(ended, slides, { command: "stopTimer" }, 3_000)).toMatchObject({ ok: false, code: "SESSION_ENDED" });

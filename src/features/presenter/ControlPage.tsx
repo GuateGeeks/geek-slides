@@ -4,6 +4,7 @@ import { aggregate, isModerated, neighborSlideId, orderSlides, type PublicState,
 import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { QrCode } from "../../components/QrCode";
+import { RoomClock } from "../../components/RoomClock";
 import { callFunction } from "../../lib/callFunction";
 import { AppError } from "../../lib/errors";
 import { joinUrl } from "../../lib/publicUrl";
@@ -199,6 +200,12 @@ export function ControlPage() {
                   </p>
                 )}
               </div>
+              {/* El reloj que ve la sala: la cuenta atrás de una actividad con límite o el cronómetro (misma regla que el proyector). */}
+              {live && (state.activityEndsAtMs ?? null) !== null && (
+                <div className="justify-self-start">
+                  <RoomClock timer={state.timer ?? null} activityEndsAtMs={state.activityEndsAtMs ?? null} labelled />
+                </div>
+              )}
               {current ? (
                 <div className="grid gap-1">
                   {current.kicker && <p className="font-semibold text-primary">{current.kicker}</p>}

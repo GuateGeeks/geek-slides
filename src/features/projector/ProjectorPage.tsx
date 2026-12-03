@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useParams } from "react-router";
 import { aggregate, type ActivityResults, type PublicState } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
-import { Countdown } from "../../components/Countdown";
+import { RoomClock } from "../../components/RoomClock";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { AppError } from "../../lib/errors";
 import { joinUrl } from "../../lib/publicUrl";
@@ -121,11 +121,7 @@ export function ProjectorPage() {
     }
   }
 
-  const clock = timer ? (
-    <Countdown endsAtMs={timer.endsAtMs} totalSec={timer.totalSec} size="lg" />
-  ) : activityEndsAtMs !== null ? (
-    <Countdown endsAtMs={activityEndsAtMs} size="lg" />
-  ) : null;
+  const clock = timer || activityEndsAtMs !== null ? <RoomClock timer={timer} activityEndsAtMs={activityEndsAtMs} size="lg" /> : null;
 
   let panel: ReactNode = null;
   if (scoreboard) {

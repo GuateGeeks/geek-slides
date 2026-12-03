@@ -238,8 +238,7 @@ describe("ProjectorPage", () => {
   it("muestra el cronómetro de state.timer y «¡Tiempo!» si ya venció (Review Focus 5)", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(1_000_000);
-    // state.timer tiene prioridad sobre activityEndsAtMs.
-    show({ timer: { endsAtMs: 1_000_000 + 90_000, totalSec: 120 }, activityEndsAtMs: 1_000_000 + 30_000 });
+    show({ timer: { endsAtMs: 1_000_000 + 90_000, totalSec: 120 } });
     const { rerender } = renderPage();
     expect(screen.getByRole("timer").textContent).toBe("1:30");
     expect(screen.getByRole("timer").getAttribute("data-state")).toBe("warn");
@@ -248,6 +247,21 @@ describe("ProjectorPage", () => {
     rerender(tree());
     expect(screen.getByRole("timer").textContent).toBe("¡Tiempo!");
     expect(screen.getByRole("timer").getAttribute("data-state")).toBe("done");
+  });
+  it("la cuenta atrás de la actividad en curso gana al cronómetro, aunque este haya vencido", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(1_000_000);
+    show({ timer: { endsAtMs: 1_000_000 - 1, totalSec: 120 }, activityEndsAtMs: 1_000_000 + 30_000 });
+    const { rerender } = renderPage();
+    expect(screen.getAllByRole("timer")).toHaveLength(1);
+    expect(screen.getByRole("timer").textContent).toBe("0:30");
+    show({ timer: { endsAtMs: 1_000_000 + 90_000, totalSec: 120 }, activityEndsAtMs: 1_000_000 + 30_000 });
+    rerender(tree());
+    expect(screen.getByRole("timer").textContent).toBe("0:30");
+    // Con la actividad vencida, vuelve el cronómetro.
+    show({ timer: { endsAtMs: 1_000_000 + 90_000, totalSec: 120 }, activityEndsAtMs: 1_000_000 - 1 });
+    rerender(tree());
+    expect(screen.getByRole("timer").textContent).toBe("1:30");
   });
   it("usa activityEndsAtMs cuando no hay cronómetro", () => {
     vi.useFakeTimers({ toFake: ["Date"] });

@@ -77,7 +77,12 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
       if (state.status !== "lobby") return invalid("La sesión ya inició");
       const first = orderSlides(slides)[0];
       if (!first) return invalid("La presentación no tiene slides");
-      const entered = enterSlide({ ...state, status: "live", activityId: null, resultsVisible: false, startedAtMs: nowMs }, first, nowMs);
+      // El cronómetro de la sala de espera no sigue en el primer slide.
+      const entered = enterSlide(
+        { ...state, status: "live", activityId: null, resultsVisible: false, startedAtMs: nowMs, timerEndsAtMs: null, timerTotalSec: null },
+        first,
+        nowMs,
+      );
       return { ok: true, state: { ...entered, revision: state.revision + 1 }, recomputeResults: false, recomputeScoreboard: first.scoreboard === true };
     }
     case "navigate": {

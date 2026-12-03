@@ -571,6 +571,21 @@ describe("ControlPage", () => {
       expect(screen.getByRole("region", { name: "Resultados (privados)" }).textContent).toContain("1 · 100 %");
     });
 
+    it("actividad con límite de tiempo: el panel muestra la cuenta atrás que ve la sala mientras está abierta", () => {
+      const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+      // Un cronómetro vencido no tapa la cuenta atrás de la actividad (misma regla que proyector y teléfono).
+      show({ currentSlideId: "s2", activityId: "a1", activityPhase: "open", activityEndsAtMs: 1_045_000, timer: { endsAtMs: 999_000, totalSec: 60 }, activity: mcInteraction as never });
+      setup();
+      const room = screen.getByRole("region", { name: "Slide actual" });
+      expect(within(room).getByRole("timer").textContent).toContain("0:45");
+      expect(within(room).getByRole("timer").textContent).toContain("Actividad");
+      cleanup();
+      show({ currentSlideId: "s2", activityId: "a1", activityPhase: "closed", activityEndsAtMs: null, activity: mcInteraction as never });
+      setup();
+      expect(within(screen.getByRole("region", { name: "Slide actual" })).queryByRole("timer")).toBeNull();
+      now.mockRestore();
+    });
+
     it("slide de tabla de puntos: «Actualizar tabla» envía refreshResults", async () => {
       withSlides([{ id: "s4", h: 3, v: 0, title: "Puntos", interaction: null, scoreboard: true } as unknown as Slide]);
       show({ currentSlideId: "s4" });
