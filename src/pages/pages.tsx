@@ -8,13 +8,13 @@ import { ErrorBanner } from "../components/ErrorBanner";
 import { useState } from "react";
 
 const bigLink =
-  "flex min-h-24 items-center justify-center rounded-xl px-6 py-4 text-xl font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-400";
+  "flex min-h-24 items-center justify-center rounded-xl px-6 py-4 text-xl font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary";
 
 export function HomePage() {
   return (
     <div className="grid gap-4">
       <h1 className="text-2xl font-bold">Geek Slides</h1>
-      <Link to="/join" className={`${bigLink} bg-indigo-700 text-white hover:bg-indigo-800`}>
+      <Link to="/join" className={`${bigLink} bg-primary text-ink hover:brightness-110`}>
         Unirme a una sesión
       </Link>
       <Link to="/presentations" className={`${bigLink} border border-slate-400 bg-white hover:bg-slate-100`}>

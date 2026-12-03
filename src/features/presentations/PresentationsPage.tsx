@@ -11,7 +11,7 @@ import { usePresentations } from "./usePresentations";
 
 const STATUS_LABEL = { lobby: "En espera", live: "En vivo", ended: "Finalizada" } as const;
 const LINK_CLASS =
-  "inline-flex min-h-11 items-center rounded border border-indigo-700 px-4 font-semibold text-indigo-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-400";
+  "inline-flex min-h-11 items-center rounded border border-secondary px-4 font-semibold text-ink hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary";
 
 export function PresentationsPage() {
   const { user } = useAuthUser();
@@ -82,7 +82,7 @@ export function PresentationsPage() {
           accept=".json,application/json"
           disabled={busy}
           onChange={(e) => void onFile(e.target.files?.[0])}
-          className="min-h-11 rounded border border-slate-400 bg-white p-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-400"
+          className="min-h-11 rounded border border-slate-400 bg-white p-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary"
         />
         {issues.length > 0 && (
           <div role="alert" className="rounded-lg border border-red-700 bg-red-50 p-3 text-red-900">

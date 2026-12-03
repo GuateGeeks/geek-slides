@@ -19,7 +19,7 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
         {options.map((o) => (
           <label
             key={o.id}
-            className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border border-slate-400 bg-white px-4 py-3 text-lg text-ink has-[:checked]:border-indigo-700 has-[:checked]:bg-indigo-50 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary dark-ctx:border-2 dark-ctx:border-line dark-ctx:bg-ink dark-ctx:text-fg dark-ctx:has-[:checked]:border-primary dark-ctx:has-[:checked]:bg-primary/15 dark-ctx:has-[:checked]:font-semibold"
+            className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 border-slate-400 bg-white px-4 py-3 text-lg text-ink has-[:checked]:border-secondary has-[:checked]:bg-secondary/10 has-[:checked]:font-semibold has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-secondary dark-ctx:border-2 dark-ctx:border-line dark-ctx:bg-ink dark-ctx:text-fg dark-ctx:has-[:checked]:border-primary dark-ctx:has-[:checked]:bg-primary/15 dark-ctx:has-[:checked]:font-semibold"
           >
             <input
               type="radio"
