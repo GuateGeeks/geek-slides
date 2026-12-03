@@ -48,6 +48,40 @@ describe("RevealDeck", () => {
     expect(calls).toContain("destroy");
     expect(on).not.toHaveBeenCalled();
   });
+  it("RevealDeck aplica data-layout y kicker", () => {
+    const slides = [
+      { ...mk("portada", 0, 0), layout: "title", kicker: "GuateGeeks", content: { type: "markdown", body: "Taller de 3 horas" } },
+      { ...mk("parte", 1, 0), layout: "section", kicker: "Parte 2", content: { type: "markdown", body: "" } },
+      { ...mk("idea", 2, 0), layout: "statement", content: { type: "markdown", body: "La IA no piensa por ti" } },
+      { ...mk("texto", 3, 0), content: { type: "markdown", body: "Un párrafo" } },
+      mk("encabezado", 4, 0),
+    ] as Slide[];
+    const { container } = render(<RevealDeck slides={slides} h={0} v={0} />);
+    const sec = (id: string) => container.querySelector<HTMLElement>(`section[data-slide-id="${id}"]`)!;
+    expect(sec("portada").dataset.layout).toBe("title");
+    expect(sec("parte").dataset.layout).toBe("section");
+    expect(sec("idea").dataset.layout).toBe("statement");
+    // Sin layout: «content».
+    expect(sec("texto").dataset.layout).toBe("content");
+    // Kicker encima del título, como texto.
+    const portada = sec("portada");
+    expect(portada.querySelector(".slide-kicker")?.textContent).toBe("GuateGeeks");
+    expect(portada.querySelector("h2")?.textContent).toBe("portada");
+    expect(portada.querySelector(".slide-kicker")!.compareDocumentPosition(portada.querySelector("h2")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(sec("parte").querySelector(".slide-kicker")?.textContent).toBe("Parte 2");
+    expect(sec("parte").querySelector("h2")?.textContent).toBe("parte");
+    expect(sec("texto").querySelector(".slide-kicker")).toBeNull();
+    // Título desde slide.title salvo que el Markdown empiece con «# ».
+    expect(sec("texto").querySelector("h2")?.textContent).toBe("texto");
+    expect(sec("encabezado").querySelector("h2")).toBeNull();
+    expect(sec("encabezado").querySelectorAll("h1")).toHaveLength(1);
+  });
+  it("el kicker se pinta como texto, nunca como HTML", () => {
+    const s = { ...mk("x", 0, 0), layout: "title", kicker: "<img src=x onerror=alert(1)>" } as Slide;
+    const { container } = render(<RevealDeck slides={[s]} h={0} v={0} />);
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector(".slide-kicker")?.textContent).toBe("<img src=x onerror=alert(1)>");
+  });
   it("limpia la query antes de initialize", () => {
     window.history.replaceState(null, "", "/present/S1?postMessage=true&autoSlide=3000");
     let searchAtInit = "?";

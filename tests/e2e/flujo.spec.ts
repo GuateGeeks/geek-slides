@@ -26,7 +26,9 @@ test("flujo completo: importar, sesión, unirse, responder, resultados y finaliz
   // Proyector en el mismo contexto
   const projector = await presenterCtx.newPage();
   await projector.goto(`/present/${sessionId}`);
-  await expect(projector.getByText("La sesión aún no empieza")).toBeVisible();
+  // Sala de espera: título de la presentación y QR para unirse.
+  await expect(projector.getByRole("heading", { level: 1, name: "IA en la educación" })).toBeVisible();
+  await expect(projector.getByAltText(/Código QR para unirse/)).toBeVisible();
 
   // Dos móviles
   const pixel = devices["Pixel 7"];

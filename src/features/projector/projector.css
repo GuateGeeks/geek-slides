@@ -1,18 +1,236 @@
-/* Tema mínimo del proyector (sin fuentes embebidas). */
-.reveal {
-  font-family: system-ui, sans-serif;
-  font-size: 40px;
-  color: #fff;
+/*
+ * Tema del proyector (spec §7.1). Solo usa los tokens de src/styles/theme.css; sin fuentes ni recursos remotos.
+ * Se lee desde el fondo de la sala: cuerpo grande, títulos en Bricolage, una idea por pantalla.
+ */
+
+/* Fondo: tinta con una retícula de puntos tenue que se apaga hacia el centro (no compite con el contenido). */
+.projector-bg {
+  isolation: isolate;
+  background-color: var(--color-ink);
 }
-.reveal .slides section { text-align: left; }
-.reveal h1, .reveal h2, .reveal h3, .reveal h4 { margin: 0 0 0.5em; line-height: 1.2; text-transform: none; color: #fff; }
-.reveal h1 { font-size: 2.2em; }
-.reveal h2 { font-size: 1.6em; }
-.reveal h3 { font-size: 1.3em; }
-.reveal p, .reveal li, .reveal blockquote { line-height: 1.4; }
-.reveal ul, .reveal ol { margin-left: 1em; display: block; }
-.reveal a { color: #a5b4fc; }
-.reveal pre, .reveal code { font-family: ui-monospace, monospace; }
-.reveal pre { background: #1e293b; padding: 0.5em; width: 100%; }
-.reveal blockquote { border-left: 4px solid #64748b; padding-left: 0.75em; margin: 0; }
-.reveal img { max-width: 100%; max-height: 60vh; }
+.projector-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle, var(--color-line) 1.5px, transparent 2px);
+  background-size: 44px 44px;
+  background-position: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 40%, #000 100%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 40%, #000 100%);
+}
+
+/* El código de la sala de espera, en teclas: lo que la gente tiene que teclear. */
+.join-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.15em;
+  padding: 0.08em 0.14em 0.12em;
+  border: 2px solid var(--color-line);
+  border-bottom-width: 0.12em;
+  border-bottom-color: var(--color-primary);
+  border-radius: 0.16em;
+  background: var(--color-surface);
+  line-height: 1;
+}
+
+/* «Empezamos en»: la etiqueta de Countdown es pequeña para leerse desde el fondo de la sala. */
+.projector-timer [role="timer"] > span:first-child {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+/* ——— Slides ——— */
+.reveal {
+  font-family: var(--font-sans);
+  font-size: 38px;
+  color: var(--color-fg);
+}
+.reveal .slides section {
+  text-align: left;
+}
+.reveal .slide-frame {
+  display: grid;
+  gap: 0.7em;
+}
+.reveal .slide-head {
+  display: grid;
+  gap: 0.2em;
+}
+.reveal .slide-kicker {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.62em;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-primary);
+}
+.reveal h1,
+.reveal h2,
+.reveal h3,
+.reveal h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  text-transform: none;
+  text-wrap: balance;
+  color: var(--color-fg);
+}
+.reveal .slide-title,
+.reveal .slide-body h1 {
+  font-size: 1.55em;
+}
+.reveal .slide-body h2 {
+  font-size: 1.2em;
+}
+.reveal .slide-body h3,
+.reveal .slide-body h4 {
+  font-size: 1em;
+}
+.reveal .slide-body > * {
+  margin: 0;
+}
+.reveal .slide-body > * + * {
+  margin-top: 0.55em;
+}
+.reveal .slide-body > h2,
+.reveal .slide-body > h3 {
+  margin-top: 0.9em;
+}
+.reveal p,
+.reveal li {
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.reveal ul,
+.reveal ol {
+  display: block;
+  margin-left: 0;
+  padding-left: 1.1em;
+}
+.reveal ul {
+  list-style: disc;
+}
+.reveal li + li {
+  margin-top: 0.3em;
+}
+.reveal li::marker {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+.reveal strong {
+  font-weight: 700;
+  color: var(--color-fg);
+}
+.reveal a {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.15em;
+}
+.reveal code {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  padding: 0.05em 0.25em;
+  border: 1px solid var(--color-line);
+  border-radius: 0.2em;
+  background: var(--color-surface);
+}
+.reveal pre {
+  width: 100%;
+  margin: 0;
+  padding: 0.6em 0.8em;
+  font-size: 0.6em;
+  line-height: 1.45;
+  border: 1px solid var(--color-line);
+  border-radius: 0.4em;
+  background: var(--color-surface);
+  box-shadow: none;
+  overflow: auto;
+}
+.reveal pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1em;
+}
+.reveal blockquote {
+  width: auto;
+  margin: 0;
+  padding: 0 0 0 0.7em;
+  border-left: 0.12em solid var(--color-accent);
+  background: none;
+  box-shadow: none;
+  font-style: normal;
+}
+.reveal img {
+  max-width: 100%;
+  max-height: 55vh;
+  border-radius: 0.3em;
+}
+.reveal hr {
+  border: 0;
+  border-top: 2px solid var(--color-line);
+}
+
+/* Portada: el título manda, el kicker lo presenta y el cuerpo queda en segundo plano. */
+.reveal [data-layout="title"] .slide-frame {
+  gap: 0.9em;
+}
+.reveal [data-layout="title"] .slide-kicker {
+  font-size: 0.8em;
+}
+.reveal [data-layout="title"] .slide-title {
+  font-size: 2.6em;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+.reveal [data-layout="title"] .slide-body {
+  font-size: 1.05em;
+  color: var(--color-muted);
+}
+
+/* Separador: el kicker («Parte 2», «Bloque 3») es la pieza grande; una regla jade marca el corte. */
+.reveal [data-layout="section"] .slide-frame {
+  padding-left: 0.6em;
+  border-left: 0.16em solid var(--color-primary);
+}
+.reveal [data-layout="section"] .slide-kicker {
+  font-size: 2.6em;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.reveal [data-layout="section"] .slide-title {
+  font-size: 1.45em;
+}
+.reveal [data-layout="section"] .slide-body {
+  color: var(--color-muted);
+}
+
+/* Frase: una sola idea enorme. Si hay cuerpo, la frase es el cuerpo y el título queda como contexto. */
+.reveal [data-layout="statement"] .slide-title {
+  font-size: 0.9em;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+.reveal [data-layout="statement"] .slide-title--alone,
+.reveal [data-layout="statement"] .slide-body h1 {
+  font-size: 2.4em;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--color-fg);
+}
+.reveal [data-layout="statement"] .slide-body p {
+  font-family: var(--font-display);
+  font-size: 1.9em;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}

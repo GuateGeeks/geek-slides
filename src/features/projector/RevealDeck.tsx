@@ -76,6 +76,17 @@ export function RevealDeck({ slides, h, v }: Props) {
     if (ready.current) deck.current?.slide(h, v);
   }, [h, v]);
 
+  // Reveal solo recalcula la escala al cambiar la ventana; el área del mazo también cambia al abrirse un panel lateral.
+  useEffect(() => {
+    const el = host.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (ready.current) deck.current?.layout();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div ref={host} className="reveal h-full w-full">
       <div className="slides">
@@ -95,11 +106,30 @@ export function RevealDeck({ slides, h, v }: Props) {
   );
 }
 
+/** El Markdown ya trae su propio título si empieza con un encabezado de nivel 1. */
+function startsWithH1(body: string): boolean {
+  return /^# /.test(body.trimStart());
+}
+
 function SlideSection({ slide }: { slide: Slide }) {
-  const html = useMemo(() => renderMarkdown(slide.content.body), [slide.content.body]);
+  const body = slide.content.body;
+  const html = useMemo(() => renderMarkdown(body), [body]);
+  const layout = slide.layout ?? "content";
+  const kicker = slide.kicker?.trim() || null;
+  // Portada y separador siempre pintan el título; en los demás, solo si el Markdown no lo trae ya.
+  const showTitle = !!slide.title && (layout === "title" || layout === "section" || !startsWithH1(body));
+  const hasBody = body.trim() !== "";
   return (
-    <section data-slide-id={slide.id}>
-      <div className="text-left" dangerouslySetInnerHTML={{ __html: html }} />
+    <section data-slide-id={slide.id} data-layout={layout}>
+      <div className="slide-frame">
+        {kicker || showTitle ? (
+          <header className="slide-head">
+            {kicker ? <p className="slide-kicker">{kicker}</p> : null}
+            {showTitle ? <h2 className={hasBody ? "slide-title" : "slide-title slide-title--alone"}>{slide.title}</h2> : null}
+          </header>
+        ) : null}
+        {hasBody ? <div className="slide-body" dangerouslySetInnerHTML={{ __html: html }} /> : null}
+      </div>
     </section>
   );
 }
