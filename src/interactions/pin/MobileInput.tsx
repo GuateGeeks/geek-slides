@@ -36,9 +36,10 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
       return { x: round(clamp(p.x + d[0])), y: round(clamp(p.y + d[1])) };
     });
   };
+  // Deslizadores solo para lectores de pantalla: la etiqueta entera va fuera del flujo (sr-only), así no deja filas vacías en la rejilla.
   const slider = (axis: "x" | "y", label: string) => (
-    <label className="grid gap-1 text-sm">
-      <span className="sr-only">{label}</span>
+    <label className="sr-only">
+      <span>{label}</span>
       <input
         type="range"
         className="sr-only"

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router";
-import type { PublicState, ResponseValue, Team } from "@geek-slides/shared";
+import { isHttpsUrl, type PublicState, type ResponseValue, type Team } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Countdown } from "../../components/Countdown";
@@ -122,7 +122,10 @@ function LiveView({
   const hasClock = timer !== null || activityEndsAtMs !== null;
   const team = teams && teamId ? teams.find((t) => t.id === teamId) : undefined;
   const hasActivity = Boolean(state.activity && state.activityId);
-  const hint = !hasActivity && !slide?.phone;
+  // Un `phone` sin texto ni enlaces https no muestra nada: cuenta como slide sin `phone`.
+  const phone = slide?.phone ?? null;
+  const hasPhone = phone !== null && ((phone.body ?? "").trim() !== "" || (phone.links ?? []).some((l) => isHttpsUrl(l.url)));
+  const hint = !hasActivity && !hasPhone;
   return (
     <>
       {team || hasClock ? (

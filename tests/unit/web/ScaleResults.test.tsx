@@ -52,6 +52,15 @@ describe("ScaleResults", () => {
     expect(screen.getAllByText("Antes").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Ahora").length).toBeGreaterThan(0);
   });
+  it("en la comparación no pinta el pie «N respuestas · media X» (redundante); «N respuestas» queda en el texto accesible", () => {
+    const { container } = render(<ScaleResults activity={activity(1, 5, 1)} results={baselineResults} />);
+    expect(screen.queryByText(/respuestas · media/)).toBeNull();
+    const count = screen.getByText("2 respuestas");
+    expect(count.className).toContain("sr-only");
+    // La línea de medias es el último elemento visible.
+    const visible = [...container.firstElementChild!.children].filter((el) => !el.className.includes("sr-only"));
+    expect(visible.at(-1)?.textContent).toContain("Media 4,2 (antes 3,1)");
+  });
   it("diferencia negativa con signo menos y cero sin signo", () => {
     const { rerender } = render(<ScaleResults activity={activity(1, 5, 1)} results={{ ...baselineResults, mean: 2.7, baseline: { ...baselineResults.baseline, mean: 3.1 } }} />);
     expect(screen.getByText("\u22120,4")).toBeTruthy();

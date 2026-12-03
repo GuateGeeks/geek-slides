@@ -83,6 +83,14 @@ describe("Pin MobileInput", () => {
     send();
     expect(onSubmit).toHaveBeenCalledWith({ x: 0.25, y: 0.8 });
   });
+  it("los deslizadores ocultos quedan fuera del flujo de la rejilla (sin hueco antes de «Enviar»)", () => {
+    render(<MobileInput activity={activity} disabled={false} onSubmit={vi.fn()} />);
+    const form = screen.getByRole("button", { name: "Enviar" }).closest("form")!;
+    // Todo hijo directo de la rejilla que contenga un deslizador debe ser sr-only (posición absoluta: no ocupa fila ni hueco).
+    const rows = [...form.children].filter((el) => el.querySelector("input[type=range]"));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row.className.split(/\s+/)).toContain("sr-only");
+  });
   it("no envía si está deshabilitado", () => {
     const onSubmit = vi.fn();
     render(<MobileInput activity={activity} disabled onSubmit={onSubmit} />);

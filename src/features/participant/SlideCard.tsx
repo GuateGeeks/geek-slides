@@ -20,7 +20,7 @@ const PROSE = [
 
 /** Tarjeta del slide actual: kicker, título, instrucciones (Markdown saneado) y enlaces. */
 export function SlideCard({ slide, hint }: { slide: Slide; hint: boolean }) {
-  const body = slide.phone?.body ?? null;
+  const body = slide.phone?.body?.trim() ? slide.phone.body : null;
   const links = slide.phone?.links ?? [];
   return (
     <Card className="grid gap-4">

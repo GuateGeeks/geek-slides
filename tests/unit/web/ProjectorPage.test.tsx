@@ -317,7 +317,10 @@ describe("ProjectorPage", () => {
     });
     renderPage();
     // Agregado local (1 respuesta) con la serie «Antes» de la instantánea.
-    expect(screen.getByText(/^1 respuesta · media/)).toBeTruthy();
+    // En la comparación el recuento va en el texto accesible y la media en la línea «Media X (antes Y)».
+    const panel = screen.getByRole("complementary", { name: "Resultados" });
+    expect(within(panel).getByText("1 respuesta")).toBeTruthy();
+    expect(within(panel).getByText("Media 3 (antes 1)")).toBeTruthy();
     expect(screen.getByText("Antes")).toBeTruthy();
   });
   it("muestra la tabla de puntos cuando state.scoreboard existe", () => {

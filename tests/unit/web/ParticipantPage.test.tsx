@@ -172,6 +172,16 @@ describe("ParticipantPage", () => {
     expect(title.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("slide con phone vacío (sin texto ni enlaces https) se trata como sin phone", () => {
+    for (const phone of [{ body: null, links: [] }, { body: "  \n ", links: [{ label: "Inseguro", url: "http://example.com" }] }]) {
+      show({ ...base, slide: { title: "Bienvenida", layout: "title", kicker: null, phone } });
+      setup();
+      expect(screen.getByText("Mira la pantalla principal")).toBeTruthy();
+      expect(screen.queryByRole("link")).toBeNull();
+      cleanup();
+    }
+  });
+
   it("estado público antiguo sin slide muestra «Mira la pantalla principal» (Review Focus 1)", () => {
     const old = { ...base } as Partial<PublicState>;
     delete old.slide;
