@@ -337,7 +337,7 @@ describe("ProjectorPage", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Tabla de puntos" })).toBeTruthy();
     expect(screen.getByText("Mejores puntajes")).toBeTruthy();
     expect(screen.getByText("Ana")).toBeTruthy();
-    expect(screen.getByText("1. Jaguares")).toBeTruthy();
+    expect(screen.getByText("Equipo 1 · Jaguares")).toBeTruthy();
   });
   it("franja «Equipos formados» solo cuando los equipos se forman con la página abierta y durante 20 s", () => {
     vi.useFakeTimers();

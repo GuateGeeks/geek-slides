@@ -37,8 +37,9 @@ describe("Scoreboard", () => {
 
   it("barras por equipo con número visible, color del equipo y contorno currentColor", () => {
     const { container } = render(<Scoreboard scoreboard={board} teams={teams} />);
-    expect(screen.getByText("1. Jade")).toBeTruthy();
-    expect(screen.getByText("2. Maíz")).toBeTruthy();
+    // Mismo rótulo que en el resto de la app: «Equipo N · Nombre».
+    expect(screen.getByText("Equipo 1 · Jade")).toBeTruthy();
+    expect(screen.getByText("Equipo 2 · Maíz")).toBeTruthy();
     expect(screen.getByText("7,5 pts")).toBeTruthy();
     const bars = container.querySelectorAll<HTMLElement>("[data-bar]");
     expect(bars).toHaveLength(2);

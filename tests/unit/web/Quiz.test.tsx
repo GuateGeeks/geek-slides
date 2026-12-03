@@ -56,9 +56,16 @@ describe("QuizResults", () => {
     render(<QuizResults activity={activity} results={res({ a: 1, b: 3 }, 4, 3)} own={{ optionIds: ["a"] }} />);
     expect(screen.getByText("La respuesta era Guatemala")).toBeTruthy();
   });
-  it("sin respuestas", () => {
-    render(<QuizResults activity={activity} results={res({ a: 0, b: 0 }, 0, 0)} />);
-    expect(screen.getByText("Sin respuestas todavía")).toBeTruthy();
+  it("sin respuestas: igual muestra las opciones con la correcta marcada y «Nadie respondió»", () => {
+    const { container } = render(<QuizResults activity={activity} results={res({ a: 0, b: 0 }, 0, 0)} />);
+    expect(screen.queryByText("Sin respuestas todavía")).toBeNull();
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(items[1]!.textContent).toContain("✓");
+    expect(items[1]!.textContent).toContain("Correcta");
+    expect(items[0]!.textContent).toContain("0 · 0 %");
+    expect(container.textContent).not.toContain("NaN");
+    expect(screen.getByText("Nadie respondió")).toBeTruthy();
   });
   it("barras del tema: la correcta en primario, las demás en currentColor atenuado; numerales y «Correcta» sin mayúsculas forzadas", () => {
     const { container } = render(<QuizResults activity={activity} results={res({ a: 1, b: 3 }, 4, 3)} />);

@@ -57,7 +57,7 @@ export function Scoreboard({ scoreboard, teams }: { scoreboard: ScoreboardData; 
                 <li key={t.teamId}>
                   <div className="flex items-baseline justify-between gap-[0.5em]">
                     <span className="min-w-0 truncate font-semibold" title={team?.name ?? t.teamId}>
-                      {team ? `${index + 1}. ${team.name}` : t.teamId}
+                      {team ? `Equipo ${index + 1} · ${team.name}` : t.teamId}
                     </span>
                     <span className="numerals shrink-0 font-bold">{num(t.average)} pts</span>
                   </div>

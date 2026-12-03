@@ -4,7 +4,6 @@ import type { ActivityResults, PublicActivity, PublicQuizConfig, ResponseValue }
 export function QuizResults({ results, activity, own }: { results: ActivityResults; activity: PublicActivity; own?: ResponseValue | null }) {
   if (results.type !== "quiz") return null;
   const { options } = activity.config as PublicQuizConfig;
-  if (results.respondents === 0) return <p>Sin respuestas todavía</p>;
   const chosen = own && "optionIds" in own ? own.optionIds[0] : undefined;
   const correct = options.find((o) => o.id === results.correctOptionId);
   // Tamaños en em: crecen con el contexto. La correcta se distingue por ✓, «Correcta», borde y relleno primario.
@@ -18,7 +17,8 @@ export function QuizResults({ results, activity, own }: { results: ActivityResul
       <ul className="grid gap-[0.5em]">
         {options.map((o) => {
           const count = results.counts[o.id] ?? 0;
-          const pct = Math.round((count / results.respondents) * 100);
+          // Con 0 respuestas publicadas igual se ven las opciones y cuál era la correcta.
+          const pct = results.respondents > 0 ? Math.round((count / results.respondents) * 100) : 0;
           const isCorrect = o.id === results.correctOptionId;
           return (
             <li key={o.id} className={`rounded-[0.4em] p-[0.4em] ${isCorrect ? "border-2 border-current font-bold" : "border-2 border-transparent"}`}>
@@ -44,7 +44,7 @@ export function QuizResults({ results, activity, own }: { results: ActivityResul
         })}
       </ul>
       <p className="numerals font-semibold">
-        {results.correctCount} de {results.respondents} acertaron
+        {results.respondents === 0 ? "Nadie respondió" : `${results.correctCount} de ${results.respondents} acertaron`}
       </p>
     </div>
   );
