@@ -89,7 +89,7 @@ function WaitingRoom({ alias, timer }: { alias: string | null; timer: PublicStat
       {timer ? (
         <div aria-live="off">
           <Card className="grid justify-items-center">
-            <Countdown endsAtMs={timer.endsAtMs} totalSec={timer.totalSec} size="lg" label="Empezamos en" />
+            <Countdown endsAtMs={timer.endsAtMs} size="lg" label="Empezamos en" />
           </Card>
         </div>
       ) : null}

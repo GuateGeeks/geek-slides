@@ -52,7 +52,6 @@ export async function handleExportSession(
       uid: d.id,
       alias: (d.get("alias") as string | null | undefined) ?? null,
       admittedAtMs: d.get("admittedAt")?.toMillis() ?? 0,
-      teamId: (d.get("teamId") as string | null | undefined) ?? null,
     })),
     responses: responses.docs.map((d) => ({
       ...recordFromDoc(d),

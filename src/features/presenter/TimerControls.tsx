@@ -22,7 +22,7 @@ export function TimerControls({
     <div className="grid gap-3">
       {timer && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2">
-          <Countdown endsAtMs={timer.endsAtMs} totalSec={timer.totalSec} />
+          <Countdown endsAtMs={timer.endsAtMs} />
           <Button variant="secondary" disabled={disabled} onClick={onStop}>
             Detener
           </Button>

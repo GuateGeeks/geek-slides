@@ -32,7 +32,7 @@ const COLORS: Record<State, string> = {
   done: "text-red-700 dark-ctx:text-danger",
 };
 
-export function Countdown({ endsAtMs, size = "sm", label }: { endsAtMs: number; totalSec?: number; size?: "sm" | "lg"; label?: string }) {
+export function Countdown({ endsAtMs, size = "sm", label }: { endsAtMs: number; size?: "sm" | "lg"; label?: string }) {
   const now = useNow();
   const remaining = endsAtMs - now;
   const state = stateOf(remaining);

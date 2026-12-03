@@ -45,7 +45,7 @@ export interface ExportInput {
   versionLabel: string;
   slug: string;
   slides: Slide[];
-  members: { uid: string; alias: string | null; admittedAtMs: number; teamId?: string | null }[];
+  members: { uid: string; alias: string | null; admittedAtMs: number }[];
   /** Equipos de la presentación; null si no tiene. */
   teams: Team[] | null;
   responses: (ResponseRecord & { uid: string; activityId: string; createdAtMs: number })[];

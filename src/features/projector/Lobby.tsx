@@ -18,7 +18,7 @@ export function Lobby({ sessionId, title, url, code, timer }: Props) {
     <main className="relative grid h-full grid-cols-[minmax(0,1fr)_auto] items-center gap-[5vw] px-[6vw] py-[7vh]">
       {timer ? (
         <div className="projector-timer absolute right-[6vw] top-[5vh]">
-          <Countdown endsAtMs={timer.endsAtMs} totalSec={timer.totalSec} size="lg" label="Empezamos en" />
+          <Countdown endsAtMs={timer.endsAtMs} size="lg" label="Empezamos en" />
         </div>
       ) : null}
       <div className="grid min-w-0 content-center gap-[6vh]">

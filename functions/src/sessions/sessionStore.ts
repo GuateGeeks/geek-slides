@@ -71,8 +71,3 @@ export async function loadVersion(presentationId: string, versionId: string): Pr
   versionCache.set(cacheKey, version);
   return version;
 }
-
-/** Envoltorio de `loadVersion` para quien solo necesita las slides. */
-export async function loadVersionSlides(presentationId: string, versionId: string): Promise<Slide[]> {
-  return (await loadVersion(presentationId, versionId)).slides;
-}

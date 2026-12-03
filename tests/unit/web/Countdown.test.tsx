@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { Countdown, formatRemaining } from "../../../src/components/Countdown";
+import { Card } from "../../../src/components/Card";
 
 const NOW = 1_000_000;
 
@@ -63,5 +64,16 @@ describe("Countdown", () => {
     expect(cls(60_000)).toContain("dark-ctx:text-accent");
     expect(cls(5_000)).toMatch(/(^| )text-red-700( |$)/);
     expect(cls(5_000)).toContain("dark-ctx:text-danger");
+  });
+});
+
+describe("firmas sin props muertas", () => {
+  it("Countdown no acepta totalSec (se aceptaba e ignoraba) y Card no tiene tone", () => {
+    // @ts-expect-error totalSec ya no forma parte de la firma
+    const countdown = <Countdown endsAtMs={NOW} totalSec={60} />;
+    // @ts-expect-error tone="light" no lo usaba nadie
+    const card = <Card tone="light">x</Card>;
+    expect(countdown).toBeTruthy();
+    expect(card).toBeTruthy();
   });
 });
