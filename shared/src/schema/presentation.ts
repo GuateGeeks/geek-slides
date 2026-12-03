@@ -64,6 +64,30 @@ const wordCloudConfigSchema = z.strictObject({
     .max(40, "maxWordLength no puede superar 40"),
 });
 
+const quizConfigSchema = z
+  .strictObject({
+    options: z
+      .array(z.strictObject({ id: idSchema, label: trimmedText(1, 200) }))
+      .min(2, "se requieren al menos 2 opciones")
+      .max(6, "se permiten como máximo 6 opciones"),
+    correctOptionId: idSchema,
+    points: z
+      .number()
+      .int("points debe ser entero")
+      .min(10, "points debe ser al menos 10")
+      .max(1000, "points no puede superar 1000"),
+  })
+  .superRefine((c, ctx) => {
+    const seen = new Set<string>();
+    c.options.forEach((o, i) => {
+      if (seen.has(o.id)) ctx.addIssue({ code: "custom", path: ["options", i, "id"], message: `opción duplicada "${o.id}"` });
+      seen.add(o.id);
+    });
+    if (!seen.has(c.correctOptionId)) {
+      ctx.addIssue({ code: "custom", path: ["correctOptionId"], message: "correctOptionId debe ser el id de una de las opciones" });
+    }
+  });
+
 const scaleConfigSchema = z
   .strictObject({
     min: z.number(),
@@ -113,6 +137,7 @@ export const interactionSchema = z.discriminatedUnion(
     z.strictObject({ ...base, type: z.literal("free-text"), config: freeTextConfigSchema, resultMode: mode("moderated-list") }),
     z.strictObject({ ...base, type: z.literal("scale"), config: scaleConfigSchema, resultMode: mode("distribution") }),
     z.strictObject({ ...base, type: z.literal("word-cloud"), config: wordCloudConfigSchema, resultMode: mode("word-cloud") }),
+    z.strictObject({ ...base, type: z.literal("quiz"), config: quizConfigSchema, resultMode: mode("quiz") }),
   ],
   { error: "tipo de actividad desconocido" },
 );

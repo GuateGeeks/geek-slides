@@ -177,3 +177,33 @@ describe("word-cloud en el esquema", () => {
     expect(withWc({ maxWords: 3, maxWordLength: 20 }, "bar-chart").ok).toBe(false);
   });
 });
+
+describe("quiz en el esquema", () => {
+  const options = [{ id: "a", label: "A" }, { id: "b", label: "B" }];
+  const withQuiz = (config: unknown, resultMode = "quiz") => {
+    const p = structuredClone(demo) as any;
+    p.slides[2].interaction = { ...p.slides[2].interaction, type: "quiz", config, resultMode };
+    return parsePresentation(p);
+  };
+  test("acepta configuración válida", () => {
+    expect(withQuiz({ options, correctOptionId: "b", points: 10 }).ok).toBe(true);
+    expect(withQuiz({ options, correctOptionId: "a", points: 1000 }).ok).toBe(true);
+  });
+  test("el esquema exige que correctOptionId exista", () => {
+    const r = withQuiz({ options, correctOptionId: "zz", points: 100 });
+    expect(r.ok).toBe(false);
+    expect(JSON.stringify(r)).toContain("correctOptionId");
+  });
+  test.each([
+    [{ options: [options[0]], correctOptionId: "a", points: 100 }],
+    [{ options: Array.from({ length: 7 }, (_, i) => ({ id: `o${i}`, label: "x" })), correctOptionId: "o0", points: 100 }],
+    [{ options: [...options, { id: "a", label: "dup" }], correctOptionId: "a", points: 100 }],
+    [{ options, correctOptionId: "a", points: 9 }],
+    [{ options, correctOptionId: "a", points: 1001 }],
+    [{ options, correctOptionId: "a", points: 10.5 }],
+    [{ options, correctOptionId: "a", points: 100, extra: 1 }],
+  ])("rechaza %j", (config) => expect(withQuiz(config).ok).toBe(false));
+  test("rechaza resultMode incompatible", () => {
+    expect(withQuiz({ options, correctOptionId: "a", points: 100 }, "bar-chart").ok).toBe(false);
+  });
+});

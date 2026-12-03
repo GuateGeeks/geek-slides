@@ -47,6 +47,10 @@ function enterSlide(state: SessionState, slide: Slide, nowMs: number): SessionSt
   };
 }
 
+function isQuiz(state: SessionState, slides: Slide[]): boolean {
+  return slides.find((s) => s.id === state.currentSlideId)?.interaction?.type === "quiz";
+}
+
 export function applyCommand(state: SessionState, slides: Slide[], cmd: Command, nowMs: number): CommandResult {
   if (state.status === "ended") return fail("SESSION_ENDED", "La sesión ya finalizó");
 
@@ -79,6 +83,7 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
     case "openActivity":
       if (!state.activityId) return invalid("Este slide no tiene actividad");
       if (state.phase !== "closed") return invalid("La actividad ya está abierta");
+      if (state.resultsVisible && isQuiz(state, slides)) return invalid("Oculta los resultados antes de reabrir el quiz");
       return next({ phase: "open", openedAtMs: nowMs }, false);
     case "closeActivity":
       if (state.phase !== "open") return invalid("No hay una actividad abierta");
@@ -86,7 +91,8 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
     case "publishResults":
       if (!state.activityId) return invalid("Este slide no tiene actividad");
       if (state.resultsVisible) return invalid("Los resultados ya están publicados");
-      return next({ resultsVisible: true }, true);
+      // Publicar un quiz lo cierra: así nadie responde después de ver la correcta.
+      return next(isQuiz(state, slides) ? { resultsVisible: true, phase: "closed" } : { resultsVisible: true }, true);
     case "hideResults":
       if (!state.resultsVisible) return invalid("Los resultados no están publicados");
       return next({ resultsVisible: false }, false);

@@ -1,0 +1,40 @@
+import { useState } from "react";
+import type { PublicQuizConfig } from "@geek-slides/shared";
+import { Button } from "../../components/Button";
+import type { MobileInputProps } from "../registry";
+
+export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) {
+  const { options } = activity.config as PublicQuizConfig;
+  const [selected, setSelected] = useState<string | null>(null);
+  return (
+    <form
+      className="grid gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!disabled && selected !== null) onSubmit({ optionIds: [selected] });
+      }}
+    >
+      <fieldset className="grid gap-3">
+        <legend className="mb-2 text-xl font-bold">{activity.prompt}</legend>
+        {options.map((o) => (
+          <label
+            key={o.id}
+            className="flex min-h-14 items-center gap-3 rounded-lg border border-slate-400 bg-white px-4 py-3 text-lg text-ink has-[:checked]:border-indigo-700 has-[:checked]:bg-indigo-50 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-primary"
+          >
+            <input
+              type="radio"
+              name={`quiz-${activity.id}`}
+              className="size-6"
+              checked={selected === o.id}
+              onChange={() => setSelected(o.id)}
+            />
+            <span>{o.label}</span>
+          </label>
+        ))}
+      </fieldset>
+      <Button type="submit" size="lg" disabled={disabled || selected === null}>
+        Enviar
+      </Button>
+    </form>
+  );
+}

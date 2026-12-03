@@ -42,13 +42,13 @@ export function ParticipantPage() {
       {!state ? (
         connection !== "offline" && <p role="status">Conectando…</p>
       ) : (
-        <StateView key={state.activityId ?? "none"} state={state} sessionId={sessionId} connection={connection} answered={own !== null} />
+        <StateView key={state.activityId ?? "none"} state={state} sessionId={sessionId} connection={connection} answered={own !== null} own={own} />
       )}
     </section>
   );
 }
 
-function StateView({ state, sessionId, connection, answered }: { state: PublicState; sessionId: string; connection: Connection; answered: boolean }) {
+function StateView({ state, sessionId, connection, answered, own }: { state: PublicState; sessionId: string; connection: Connection; answered: boolean; own: ResponseValue | null }) {
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -105,7 +105,7 @@ function StateView({ state, sessionId, connection, answered }: { state: PublicSt
           {state.activityPhase === "closed" && <p className="font-semibold">La actividad se cerró</p>}
         </>
       )}
-      {state.results && Results && <Results results={state.results} activity={activity} />}
+      {state.results && Results && <Results results={state.results} activity={activity} own={own} />}
     </div>
   );
 }

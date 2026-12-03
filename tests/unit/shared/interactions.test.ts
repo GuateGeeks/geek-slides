@@ -129,7 +129,7 @@ test("nextModeration", () => {
 test("toPublicActivity", () => {
   expect(Object.keys(toPublicActivity(mc)).sort()).toEqual(
     ["allowUpdate", "config", "id", "prompt", "resultMode", "revealPolicy", "timeLimitSeconds", "type"]);
-  expect(SUPPORTED_RESPONSE_TYPES).toEqual(["multiple-choice", "free-text", "scale", "word-cloud"]);
+  expect(SUPPORTED_RESPONSE_TYPES).toEqual(["multiple-choice", "free-text", "scale", "word-cloud", "quiz"]);
 });
 
 test("isModerated y moderationText", () => {
@@ -218,5 +218,37 @@ describe("word-cloud", () => {
     expect(sameResponse({ words: ["a", "b"] }, { words: ["a", "b"] })).toBe(true);
     expect(sameResponse({ words: ["a", "b"] }, { words: ["b", "a"] })).toBe(false);
     expect(sameResponse({ words: ["a"] }, { words: ["a", "b"] })).toBe(false);
+  });
+});
+
+describe("quiz", () => {
+  const quiz = {
+    id: "qz1", type: "quiz", prompt: "¿Capital?", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null,
+    config: { options: [{ id: "a", label: "A" }, { id: "b", label: "B" }, { id: "c", label: "C" }], correctOptionId: "b", points: 100 },
+    resultMode: "quiz",
+  } as Interaction;
+  const rec = (id: string, optionId: string): ResponseRecord => ({ id, value: { optionIds: [optionId] }, moderation: null, updatedAtMs: 1 });
+
+  test("valida exactamente una opción existente", () => {
+    expect(validateResponse(quiz, { optionIds: [] }).ok).toBe(false);
+    expect(validateResponse(quiz, { optionIds: ["a", "b"] }).ok).toBe(false);
+    expect(validateResponse(quiz, { optionIds: ["zz"] }).ok).toBe(false);
+    expect(validateResponse(quiz, { optionIds: ["b"], x: 1 }).ok).toBe(false);
+    expect(validateResponse(quiz, { optionIds: ["b"] })).toEqual({ ok: true, value: { optionIds: ["b"] } });
+  });
+  test("agrega conteos, correcta y aciertos", () => {
+    expect(aggregate(quiz, [rec("1", "b"), rec("2", "b"), rec("3", "a")])).toEqual({
+      type: "quiz", respondents: 3, counts: { a: 1, b: 2, c: 0 }, correctOptionId: "b", correctCount: 2,
+    });
+  });
+  test("toPublicActivity no revela la correcta", () => {
+    const pub = toPublicActivity(quiz);
+    expect(JSON.stringify(pub)).not.toContain("correctOptionId");
+    expect(pub.config).toEqual({ options: (quiz.config as { options: unknown }).options, points: 100 });
+    expect(JSON.stringify(quiz)).toContain("correctOptionId");
+  });
+  test("sameResponse y SUPPORTED_RESPONSE_TYPES", () => {
+    expect(SUPPORTED_RESPONSE_TYPES).toContain("quiz");
+    expect(sameResponse({ optionIds: ["a"] }, { optionIds: ["a"] })).toBe(true);
   });
 });

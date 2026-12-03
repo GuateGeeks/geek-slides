@@ -6,6 +6,8 @@ export type {
   FreeTextConfig,
   ScaleConfig,
   WordCloudConfig,
+  QuizConfig,
+  PublicQuizConfig,
   Interaction,
   ResponseValue,
   ResponseRecord,

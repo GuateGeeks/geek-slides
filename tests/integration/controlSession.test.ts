@@ -3,7 +3,10 @@ import { db, Timestamp } from "../../functions/src/lib/admin";
 import { hashJoinCode } from "../../functions/src/lib/codes";
 import { sessionDocFromState, sessionStateFromDoc } from "../../functions/src/sessions/sessionStore";
 import { handleControlSession, controlSessionSchema } from "../../functions/src/sessions/controlSession";
-import { anon, clearEmulators, host, rid, startedSession } from "./helpers";
+import { handleImportPresentation } from "../../functions/src/presentations/importPresentation";
+import { handleCreateSession } from "../../functions/src/sessions/createSession";
+import { handleJoinSession } from "../../functions/src/sessions/joinSession";
+import { anon, clearEmulators, host, loadDemo, rid, startedSession } from "./helpers";
 
 beforeEach(clearEmulators);
 
@@ -217,5 +220,30 @@ describe("controlSession", () => {
     expect(controlSessionSchema.safeParse({ requestId: rid(), sessionId: "s1", expectedRevision: -1, command: "start" }).success).toBe(false);
     expect(controlSessionSchema.safeParse({ requestId: rid(), sessionId: "s1", expectedRevision: 0, command: "start", extra: 1 }).success).toBe(false);
     expect(controlSessionSchema.safeParse({ requestId: rid(), sessionId: "s1", expectedRevision: 0, command: "nope" }).success).toBe(false);
+  });
+
+  it("quiz: el estado público no contiene la respuesta correcta hasta publicar", async () => {
+    const file = loadDemo() as any;
+    file.slides[1].interaction = {
+      ...file.slides[1].interaction, type: "quiz", resultMode: "quiz",
+      config: { options: [{ id: "a", label: "A" }, { id: "b", label: "B" }], correctOptionId: "b", points: 100 },
+    };
+    const imp = await handleImportPresentation(host, { requestId: rid(), presentation: file });
+    const s = await handleCreateSession(host, { requestId: rid(), presentationId: imp.presentationId, versionId: imp.versionId });
+    await handleJoinSession(anon("alice"), { requestId: rid(), code: s.joinCode });
+    const ctl = (cmd: Cmd, rev: number) => handleControlSession(host, { requestId: rid(), sessionId: s.sessionId, expectedRevision: rev, ...cmd } as never);
+    await ctl({ command: "start" }, 0);
+    const nav = await ctl({ command: "navigate", targetSlideId: "slide-02" }, 1);
+    expect(JSON.stringify(nav.publicState)).not.toContain("correctOptionId");
+    await seed(s.sessionId, "alice", "a");
+    const closed = await ctl({ command: "closeActivity" }, 2);
+    expect(JSON.stringify(closed.publicState)).not.toContain("correctOptionId");
+    expect(JSON.stringify(await publicDoc(s.sessionId))).not.toContain("correctOptionId");
+    const pub = await ctl({ command: "publishResults" }, 3);
+    expect(pub.publicState).toMatchObject({ activityPhase: "closed", resultsVisible: true });
+    expect(pub.publicState.results).toEqual({ type: "quiz", respondents: 1, counts: { a: 1, b: 0 }, correctOptionId: "b", correctCount: 0 });
+    await expect(ctl({ command: "openActivity" }, 4)).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+    const hidden = await ctl({ command: "hideResults" }, 4);
+    expect(JSON.stringify(hidden.publicState)).not.toContain("correctOptionId");
   });
 });

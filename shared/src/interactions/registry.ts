@@ -1,5 +1,6 @@
 import type { ParseResult } from "../schema/presentation";
 import { freeText } from "./free-text";
+import { quiz } from "./quiz";
 import { multipleChoice } from "./multiple-choice";
 import { scale } from "./scale";
 import { wordCloud } from "./word-cloud";
@@ -21,10 +22,11 @@ const registry: Record<Interaction["type"], AnyModule> = {
   "free-text": freeText,
   scale,
   "word-cloud": wordCloud,
+  quiz,
 };
 
 /** Tipos que aceptan envíos en esta entrega. */
-export const SUPPORTED_RESPONSE_TYPES = ["multiple-choice", "free-text", "scale", "word-cloud"] as const;
+export const SUPPORTED_RESPONSE_TYPES = ["multiple-choice", "free-text", "scale", "word-cloud", "quiz"] as const;
 
 const UNKNOWN = "tipo de actividad desconocido";
 
@@ -61,11 +63,13 @@ export function sameResponse(a: ResponseValue, b: ResponseValue): boolean {
 }
 
 export function toPublicActivity(i: Interaction): PublicActivity {
+  // El quiz nunca publica la respuesta correcta: solo viaja en los resultados publicados.
+  const config = i.type === "quiz" ? { options: i.config.options, points: i.config.points } : i.config;
   return {
     id: i.id,
     type: i.type,
     prompt: i.prompt,
-    config: i.config,
+    config,
     resultMode: i.resultMode,
     revealPolicy: i.revealPolicy,
     allowUpdate: i.allowUpdate,

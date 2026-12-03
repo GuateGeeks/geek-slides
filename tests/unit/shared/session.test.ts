@@ -200,3 +200,31 @@ describe("máquina de estados de sesión", () => {
     expect(commandSchema.safeParse({ command: "nope" }).success).toBe(false);
   });
 });
+
+describe("quiz en la máquina de estados", () => {
+  const quizSlides = structuredClone(slides) as Slide[];
+  quizSlides[1]!.interaction = {
+    ...quizSlides[1]!.interaction!, type: "quiz", resultMode: "quiz",
+    config: { options: [{ id: "a", label: "A" }, { id: "b", label: "B" }], correctOptionId: "b", points: 100 },
+  } as Interaction;
+  const live = ok(applyCommand(initialSessionState(false, false), quizSlides, { command: "start" }, t));
+  const atQuiz = ok(applyCommand(live, quizSlides, { command: "navigate", targetSlideId: "slide-02" }, t));
+
+  test("publicar resultados de un quiz lo cierra y recalcula", () => {
+    const r = applyCommand(atQuiz, quizSlides, { command: "publishResults" }, t);
+    expect(r).toMatchObject({ ok: true, recomputeResults: true, state: { resultsVisible: true, phase: "closed" } });
+  });
+  test("no se reabre con resultados visibles; tras ocultarlos sí", () => {
+    const published = ok(applyCommand(atQuiz, quizSlides, { command: "publishResults" }, t));
+    expect(applyCommand(published, quizSlides, { command: "openActivity" }, t)).toEqual({
+      ok: false, code: "INVALID_ARGUMENT", message: "Oculta los resultados antes de reabrir el quiz",
+    });
+    const hidden = ok(applyCommand(published, quizSlides, { command: "hideResults" }, t));
+    expect(hidden.phase).toBe("closed");
+    expect(applyCommand(hidden, quizSlides, { command: "openActivity" }, t)).toMatchObject({ ok: true, state: { phase: "open" } });
+  });
+  test("otros tipos no se cierran al publicar", () => {
+    const s2 = ok(applyCommand(live, slides, { command: "navigate", targetSlideId: "slide-02" }, t));
+    expect(ok(applyCommand(s2, slides, { command: "publishResults" }, t)).phase).toBe("open");
+  });
+});

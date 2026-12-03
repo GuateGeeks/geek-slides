@@ -16,6 +16,15 @@ export interface WordCloudConfig {
   maxWordLength: number;
 }
 
+export interface QuizConfig {
+  options: { id: string; label: string }[];
+  correctOptionId: string;
+  points: number;
+}
+
+/** Configuración pública del quiz: nunca incluye la respuesta correcta. */
+export type PublicQuizConfig = Omit<QuizConfig, "correctOptionId">;
+
 export interface ScaleConfig {
   min: number;
   max: number;
@@ -36,7 +45,8 @@ export type Interaction =
   | (InteractionBase & { type: "multiple-choice"; config: MultipleChoiceConfig; resultMode: "bar-chart" })
   | (InteractionBase & { type: "free-text"; config: FreeTextConfig; resultMode: "moderated-list" })
   | (InteractionBase & { type: "scale"; config: ScaleConfig; resultMode: "distribution" })
-  | (InteractionBase & { type: "word-cloud"; config: WordCloudConfig; resultMode: "word-cloud" });
+  | (InteractionBase & { type: "word-cloud"; config: WordCloudConfig; resultMode: "word-cloud" })
+  | (InteractionBase & { type: "quiz"; config: QuizConfig; resultMode: "quiz" });
 
 export type ResponseValue = { optionIds: string[] } | { text: string } | { value: number } | { words: string[] };
 
@@ -63,12 +73,17 @@ export type ActivityResults =
   | { type: "multiple-choice"; respondents: number; counts: Record<string, number> }
   | { type: "free-text"; respondents: number; approvedCount: number; items: { id: string; text: string }[] }
   | { type: "scale"; respondents: number; distribution: Record<string, number>; mean: number | null }
-  | { type: "word-cloud"; respondents: number; approvedCount: number; words: { text: string; count: number }[] };
+  | { type: "word-cloud"; respondents: number; approvedCount: number; words: { text: string; count: number }[] }
+  | { type: "quiz"; respondents: number; counts: Record<string, number>; correctOptionId: string; correctCount: number };
 
-export type PublicActivity = Pick<
-  Interaction,
-  "id" | "type" | "prompt" | "config" | "resultMode" | "revealPolicy" | "allowUpdate" | "timeLimitSeconds"
->;
+type PublicKeys = "id" | "type" | "prompt" | "config" | "resultMode" | "revealPolicy" | "allowUpdate" | "timeLimitSeconds";
+
+/** Lo que ven los teléfonos: unión por tipo; el quiz lleva `PublicQuizConfig` (sin `correctOptionId`). */
+type PublicOf<I extends Interaction> = I extends { type: "quiz" }
+  ? Omit<Pick<I, PublicKeys>, "config"> & { config: PublicQuizConfig }
+  : Pick<I, PublicKeys>;
+
+export type PublicActivity = Interaction extends infer I ? (I extends Interaction ? PublicOf<I> : never) : never;
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; issues: string[] };
 
