@@ -85,6 +85,7 @@ const base: PublicState = {
   activityEndsAtMs: null,
   activity: null,
   results: null,
+  teams: null,
   updatedAt: "x",
 };
 const show = (over: Partial<PublicState> = {}) => {

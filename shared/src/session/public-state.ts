@@ -1,6 +1,7 @@
 import type { ActivityResults, PublicActivity } from "../interactions/types";
 import { toPublicActivity } from "../interactions/registry";
 import type { Layout, Slide } from "../schema/presentation";
+import type { Team } from "../teams";
 import type { ActivityPhase, SessionState, SessionStatus } from "./types";
 
 export interface PublicState {
@@ -25,6 +26,8 @@ export interface PublicState {
   activityEndsAtMs: number | null;
   activity: PublicActivity | null;
   results: ActivityResults | null;
+  /** null hasta formar equipos. */
+  teams: Team[] | null;
   updatedAt: string;
 }
 
@@ -34,6 +37,7 @@ export function buildPublicState(
   slides: Slide[],
   results: ActivityResults | null,
   updatedAtIso: string,
+  extras: { teams?: Team[] | null } = {},
 ): PublicState {
   const interaction = state.activityId
     ? slides.find((s) => s.id === state.currentSlideId)?.interaction ?? null
@@ -69,6 +73,7 @@ export function buildPublicState(
         : null,
     activity: interaction ? toPublicActivity(interaction) : null,
     results: state.resultsVisible ? results : null,
+    teams: state.teamsFormed ? (extras.teams ?? null) : null,
     updatedAt: updatedAtIso,
   };
 }

@@ -4,7 +4,8 @@ import { hashJoinCode } from "../../functions/src/lib/codes";
 import { handleCreateSession } from "../../functions/src/sessions/createSession";
 import { handleJoinSession } from "../../functions/src/sessions/joinSession";
 import { handleImportPresentation } from "../../functions/src/presentations/importPresentation";
-import { anon, clearEmulators, host, importDemo, loadDemo, rid } from "./helpers";
+import { handleFormTeams } from "../../functions/src/sessions/formTeams";
+import { anon, clearEmulators, host, importDemo, importTeamsDemo, loadDemo, rid } from "./helpers";
 
 beforeEach(clearEmulators);
 
@@ -124,6 +125,52 @@ describe("joinSession", () => {
     const codes = res.map((r) => (r.status === "rejected" ? (r.reason as { code: string }).code : "OK"));
     expect(codes.filter((c) => c === "INVALID_CODE").length).toBeLessThanOrEqual(10);
     expect(codes.filter((c) => c === "RATE_LIMITED").length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("quien entra después cae en el equipo más pequeño (Review Focus 3)", async () => {
+    const { presentationId, versionId } = await importTeamsDemo(host, 3);
+    const s = await handleCreateSession(host, { requestId: rid(), presentationId, versionId });
+    expect((await db.doc(`sessions/${s.sessionId}/public/state`).get()).get("teams")).toBeNull();
+    const join = (uid: string) => handleJoinSession(anon(uid), { requestId: rid(), code: s.joinCode });
+    const teamOf = async (uid: string) => (await db.doc(`sessions/${s.sessionId}/members/${uid}`).get()).get("teamId");
+    const sizes = async () => (await db.doc(`sessions/${s.sessionId}`).get()).get("teamSizes");
+
+    // Antes de formar equipos nadie recibe equipo al entrar.
+    for (const uid of ["a", "b", "c", "d"]) await join(uid);
+    expect(await teamOf("a")).toBeUndefined();
+    await handleFormTeams(host, { requestId: rid(), sessionId: s.sessionId, expectedRevision: 0 }, { rand: () => 0 });
+    const before = await sizes();
+    expect(Object.values(before).sort()).toEqual([1, 1, 2]);
+    const smallest = ["t1", "t2", "t3"].find((t) => before[t] === 1)!;
+
+    await join("e");
+    expect(await teamOf("e")).toBe(smallest);
+    expect(await sizes()).toEqual({ ...before, [smallest]: 2 });
+    await join("f");
+    const last = ["t1", "t2", "t3"].find((t) => before[t] === 1 && t !== smallest)!;
+    expect(await teamOf("f")).toBe(last);
+    expect(await sizes()).toEqual({ t1: 2, t2: 2, t3: 2 });
+    // Empate: el primero en el orden de la presentación.
+    await join("g");
+    expect(await teamOf("g")).toBe("t1");
+    expect(await sizes()).toEqual({ t1: 3, t2: 2, t3: 2 });
+
+    // Un reingreso no cambia de equipo ni de tamaños.
+    const aTeam = await teamOf("a");
+    await join("a");
+    expect(await teamOf("a")).toBe(aTeam);
+    expect(await sizes()).toEqual({ t1: 3, t2: 2, t3: 2 });
+    // La revisión del estado no cambia por entrar.
+    expect((await db.doc(`sessions/${s.sessionId}`).get()).get("revision")).toBe(1);
+  });
+
+  it("con teamsFormed y sin teamSizes guardado, cuenta todo en 0", async () => {
+    const { presentationId, versionId } = await importTeamsDemo(host, 2);
+    const s = await handleCreateSession(host, { requestId: rid(), presentationId, versionId });
+    await db.doc(`sessions/${s.sessionId}`).update({ teamsFormed: true });
+    await handleJoinSession(anon("a"), { requestId: rid(), code: s.joinCode });
+    expect((await db.doc(`sessions/${s.sessionId}/members/a`).get()).get("teamId")).toBe("t1");
+    expect((await db.doc(`sessions/${s.sessionId}`).get()).get("teamSizes")).toEqual({ t1: 1, t2: 0 });
   });
 
   it("un requestId de otra operación se rechaza", async () => {

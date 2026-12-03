@@ -1,4 +1,4 @@
-import { idSchema, initialSessionState, buildPublicState, requestIdSchema, type Slide } from "@geek-slides/shared";
+import { idSchema, initialSessionState, buildPublicState, requestIdSchema, type Slide, type Team } from "@geek-slides/shared";
 import { z } from "zod";
 import { db, rtdb, Timestamp } from "../lib/admin";
 import { fail, makeCallable, type CallContext } from "../lib/callable";
@@ -73,7 +73,11 @@ export async function handleCreateSession(
       createdAt,
       updatedAt: createdAt,
     });
-    tx.set(sessionRef.collection("public").doc("state"), buildPublicState(sessionRef.id, state, slides, null, createdAt.toDate().toISOString()));
+    const teams = (version.get("settings")?.teams as Team[] | undefined) ?? null;
+    tx.set(
+      sessionRef.collection("public").doc("state"),
+      buildPublicState(sessionRef.id, state, slides, null, createdAt.toDate().toISOString(), { teams }),
+    );
     tx.set(codeRef, { sessionId: sessionRef.id, expiresAt });
     const out: CreateSessionResult = { sessionId: sessionRef.id, joinCode, expiresAt: expiresAt.toDate().toISOString() };
     tx.set(receiptRef, { op: "createSession", result: out, createdAt });

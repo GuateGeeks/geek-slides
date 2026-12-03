@@ -35,6 +35,7 @@ const s = (revision: number): PublicState => ({
   activityEndsAtMs: null,
   activity: null,
   results: null,
+  teams: null,
   updatedAt: "2026-01-01T00:00:00.000Z",
 });
 const snap = (data: PublicState | null, fromCache = false) => ({

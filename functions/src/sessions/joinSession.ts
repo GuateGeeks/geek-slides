@@ -1,10 +1,10 @@
-import { requestIdSchema } from "@geek-slides/shared";
+import { requestIdSchema, smallestTeam } from "@geek-slides/shared";
 import { z } from "zod";
 import { db, rtdb, Timestamp } from "../lib/admin";
 import { fail, makeCallable, type CallContext } from "../lib/callable";
 import { hashJoinCode, isWellFormedJoinCode, normalizeJoinCode } from "../lib/codes";
 import { globalReceiptRef } from "../lib/receipts";
-import { JOIN_FAILURE_LIMIT, JOIN_FAILURE_WINDOW_MS, SESSION_CAPACITY } from "./sessionStore";
+import { JOIN_FAILURE_LIMIT, JOIN_FAILURE_WINDOW_MS, SESSION_CAPACITY, loadVersion } from "./sessionStore";
 
 export const joinSessionSchema = z.object({
   requestId: requestIdSchema,
@@ -107,7 +107,20 @@ export async function handleJoinSession(
       // Cupo aproximado bajo concurrencia: el conteo agregado no bloquea inserciones concurrentes.
       const count = (await tx.get(sessionRef.collection("members").count())).data().count;
       if (count >= capacity) fail("SESSION_FULL", "La sesión está llena.");
-      tx.set(memberRef, { alias, admittedAt: now, role: "participant" });
+      // Con equipos formados, el miembro nuevo cae en el equipo más pequeño (un reingreso conserva el suyo).
+      const teams = session.get("teamsFormed") === true
+        ? (await loadVersion(session.get("presentationId"), session.get("versionId"))).teams
+        : null;
+      if (teams && teams.length > 0) {
+        const teamIds = teams.map((t) => t.id);
+        const stored = (session.get("teamSizes") as Record<string, number> | undefined) ?? {};
+        const sizes = Object.fromEntries(teamIds.map((id) => [id, stored[id] ?? 0]));
+        const teamId = smallestTeam(teamIds, sizes);
+        tx.set(memberRef, { alias, admittedAt: now, role: "participant", teamId });
+        tx.update(sessionRef, { teamSizes: { ...sizes, [teamId]: sizes[teamId]! + 1 } });
+      } else {
+        tx.set(memberRef, { alias, admittedAt: now, role: "participant" });
+      }
     }
     tx.set(receiptRef, { op: "joinSession", result, createdAt: now });
     return { kind: "ok", result };

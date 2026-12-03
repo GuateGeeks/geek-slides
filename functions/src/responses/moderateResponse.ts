@@ -96,7 +96,7 @@ export async function handleModerateResponse(
     let result: ModerateResponseResult;
     if (republish) {
       const next = { ...state, revision: state.revision + 1 };
-      const publicState = buildPublicState(sessionId, next, slides, results, now.toDate().toISOString());
+      const publicState = buildPublicState(sessionId, next, slides, results, now.toDate().toISOString(), { teams });
       tx.update(session.ref, { ...sessionDocFromState(next), updatedAt: now });
       tx.set(publicRef, publicState);
       result = { responseId, moderation: target, revision: next.revision, publicState };

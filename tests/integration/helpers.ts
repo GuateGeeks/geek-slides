@@ -40,3 +40,14 @@ export async function startedSession(): Promise<{ sessionId: string; joinCode: s
   for (const uid of ["alice", "bob"]) await handleJoinSession(anon(uid), { requestId: rid(), code: s.joinCode });
   return { sessionId: s.sessionId, joinCode: s.joinCode };
 }
+
+/** Demo con `n` equipos (t1…tn) en settings; un presentationId propio para no chocar con la demo. */
+export async function importTeamsDemo(ctx: CallContext, n = 8): Promise<{ presentationId: string; versionId: string }> {
+  const file = loadDemo();
+  file.presentationId = "demo-equipos";
+  file.settings = {
+    ...file.settings,
+    teams: Array.from({ length: n }, (_, i) => ({ id: `t${i + 1}`, name: `Equipo ${i + 1}`, mission: `Misión ${i + 1}` })),
+  };
+  return handleImportPresentation(ctx, { requestId: rid(), presentation: file });
+}

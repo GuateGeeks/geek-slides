@@ -13,7 +13,7 @@ import { db, Timestamp } from "../lib/admin";
 import { fail, makeCallable, type CallContext } from "../lib/callable";
 import { sessionReceiptRef } from "../lib/receipts";
 import { computeResults } from "./results";
-import { loadVersionSlides, readSession, sessionDocFromState } from "./sessionStore";
+import { loadVersion, readSession, sessionDocFromState } from "./sessionStore";
 
 const baseShape = {
   requestId: requestIdSchema,
@@ -42,7 +42,7 @@ export async function handleControlSession(ctx: CallContext, data: ControlSessio
   // Las versiones son inmutables: se leen antes de la transacción.
   const pre = await db.collection("sessions").doc(sessionId).get();
   if (!pre.exists || pre.get("hostId") !== ctx.uid) fail("FORBIDDEN", "No tienes acceso a esta sesión.");
-  const slides = await loadVersionSlides(pre.get("presentationId"), pre.get("versionId"));
+  const { slides, teams } = await loadVersion(pre.get("presentationId"), pre.get("versionId"));
 
   return db.runTransaction(async (tx): Promise<ControlSessionResult> => {
     const receipt = await tx.get(receiptRef);
@@ -73,14 +73,14 @@ export async function handleControlSession(ctx: CallContext, data: ControlSessio
     let results: ActivityResults | null = null;
     if (next.resultsVisible && interaction) {
       if (applied.recomputeResults) {
-        results = await computeResults(tx, sessionId, interaction, { slides });
+        results = await computeResults(tx, sessionId, interaction, { teams, slides });
       } else if (next.activityId === session.state.activityId) {
         results = (publicSnap.get("results") as ActivityResults | null | undefined) ?? null;
       }
     }
 
     const now = Timestamp.fromMillis(nowMs);
-    const publicState = buildPublicState(sessionId, next, slides, results, now.toDate().toISOString());
+    const publicState = buildPublicState(sessionId, next, slides, results, now.toDate().toISOString(), { teams });
     const result: ControlSessionResult = { revision: next.revision, publicState };
 
     tx.update(session.ref, { ...sessionDocFromState(next), updatedAt: now });

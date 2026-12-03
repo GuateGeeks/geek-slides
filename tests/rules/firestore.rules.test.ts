@@ -17,7 +17,8 @@ beforeAll(async () => {
     await db.doc("sessions/s3").set({ hostId: "host", presentationId: "p1", joinCode: "GHJ234", createdAt: new Date("2026-01-03T00:00:00Z") });
     await db.doc("sessions/s4").set({ hostId: "other-host", presentationId: "p9", joinCode: "KLM234", createdAt: new Date("2026-01-04T00:00:00Z") });
     await db.doc("sessions/s1/public/state").set({ status: "live" });
-    await db.doc("sessions/s1/members/alice").set({ alias: "A", role: "participant" });
+    await db.doc("sessions/s1/members/alice").set({ alias: "A", role: "participant", teamId: "t1" });
+    await db.doc("sessions/s1/members/bob").set({ alias: "B", role: "participant", teamId: "t2" });
     await db.doc("sessions/s1/responses/activity-02__alice").set({ activityId: "activity-02", uid: "alice", value: "a" });
     await db.doc("sessions/s1/responses/activity-02__bob").set({ activityId: "activity-02", uid: "bob", value: "b" });
   });
@@ -92,6 +93,11 @@ describe("miembro alice", () => {
     await assertSucceeds(alice().doc("sessions/s1/members/alice").get());
     await assertSucceeds(alice().doc("sessions/s1/responses/activity-02__alice").get());
     await assertSucceeds(alice().doc("sessions/s1/responses/activity-04__alice").get());
+  });
+  test("lee su equipo en su propio documento de miembro, no el de otro", async () => {
+    const own = await assertSucceeds(alice().doc("sessions/s1/members/alice").get());
+    expect(own.get("teamId")).toBe("t1");
+    await assertFails(alice().doc("sessions/s1/members/bob").get());
   });
   test("lecturas denegadas", async () => {
     await assertFails(alice().doc("sessions/s1").get());
