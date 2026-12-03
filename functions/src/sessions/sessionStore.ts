@@ -29,6 +29,10 @@ export function sessionStateFromDoc(data: FirebaseFirestore.DocumentData): Sessi
     resultsVisible: data.resultsVisible,
     liveResults: data.liveResults,
     autoApproveText: data.autoApproveText ?? false,
+    timerEndsAtMs: data.timerEndsAtMs ?? null,
+    timerTotalSec: data.timerTotalSec ?? null,
+    startedAtMs: data.startedAtMs ?? null,
+    teamsFormed: data.teamsFormed ?? false,
   };
 }
 

@@ -31,6 +31,8 @@ const s = (revision: number): PublicState => ({
   resultsVisible: false,
   liveResults: false,
   slide: null,
+  timer: null,
+  activityEndsAtMs: null,
   activity: null,
   results: null,
   updatedAt: "2026-01-01T00:00:00.000Z",

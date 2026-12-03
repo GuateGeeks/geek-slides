@@ -132,6 +132,66 @@ describe("máquina de estados de sesión", () => {
     expect(buildPublicState("s1", s0, slides, null, "x").slide).toBeNull();
   });
 
+  test("startTimer fija fin y total, sube revisión", () => {
+    const r = applyCommand(ok(start), slides, { command: "startTimer", seconds: 90 }, 1_000);
+    expect(r).toMatchObject({ ok: true, recomputeResults: false, state: { timerEndsAtMs: 91_000, timerTotalSec: 90, revision: 2 } });
+  });
+
+  test("startTimer reemplaza uno en curso; stopTimer lo limpia; stopTimer sin cronómetro → INVALID_ARGUMENT", () => {
+    const a = ok(applyCommand(ok(start), slides, { command: "startTimer", seconds: 90 }, 1_000));
+    const b = ok(applyCommand(a, slides, { command: "startTimer", seconds: 30 }, 2_000));
+    expect(b).toMatchObject({ timerEndsAtMs: 32_000, timerTotalSec: 30, revision: 3 });
+    const c = ok(applyCommand(b, slides, { command: "stopTimer" }, 3_000));
+    expect(c).toMatchObject({ timerEndsAtMs: null, timerTotalSec: null, revision: 4 });
+    expect(applyCommand(c, slides, { command: "stopTimer" }, 3_000)).toMatchObject({ ok: false, code: "INVALID_ARGUMENT" });
+  });
+
+  test("start fija startedAtMs", () => {
+    expect(s0.startedAtMs).toBeNull();
+    expect(ok(applyCommand(s0, slides, { command: "start" }, 7_000)).startedAtMs).toBe(7_000);
+  });
+
+  test("navegar conserva un cronómetro en curso y limpia uno vencido", () => {
+    const timed = { ...ok(start), timerEndsAtMs: 5_000, timerTotalSec: 60 };
+    const kept = ok(applyCommand(timed, slides, { command: "navigate", targetSlideId: "slide-02" }, 4_000));
+    expect(kept).toMatchObject({ timerEndsAtMs: 5_000, timerTotalSec: 60 });
+    const cleared = ok(applyCommand(timed, slides, { command: "navigate", targetSlideId: "slide-02" }, 5_000));
+    expect(cleared).toMatchObject({ timerEndsAtMs: null, timerTotalSec: null });
+  });
+
+  test("el cronómetro funciona en lobby y sobrevive a start; en ended falla", () => {
+    const lobby = ok(applyCommand(s0, slides, { command: "startTimer", seconds: 60 }, 1_000));
+    expect(lobby).toMatchObject({ status: "lobby", timerEndsAtMs: 61_000, timerTotalSec: 60 });
+    expect(ok(applyCommand(lobby, slides, { command: "stopTimer" }, 2_000)).timerEndsAtMs).toBeNull();
+    const live = ok(applyCommand(lobby, slides, { command: "start" }, 2_000));
+    expect(live).toMatchObject({ status: "live", timerEndsAtMs: 61_000, timerTotalSec: 60 });
+    const ended = ok(applyCommand(live, slides, { command: "end" }, 3_000));
+    expect(applyCommand(ended, slides, { command: "startTimer", seconds: 60 }, 3_000)).toMatchObject({ ok: false, code: "SESSION_ENDED" });
+    expect(applyCommand(ended, slides, { command: "stopTimer" }, 3_000)).toMatchObject({ ok: false, code: "SESSION_ENDED" });
+  });
+
+  test("publicState.timer y activityEndsAtMs", () => {
+    const s2 = ok(applyCommand(ok(start), slides, { command: "navigate", targetSlideId: "slide-02" }, 1_000));
+    const timedSlides = slides.map((s) =>
+      s.id === "slide-02" ? { ...s, interaction: { ...(s.interaction as Interaction), timeLimitSeconds: 30 } as Interaction } : s,
+    );
+    expect(buildPublicState("s1", s2, timedSlides, null, "x")).toMatchObject({ timer: null, activityEndsAtMs: 31_000 });
+    const closed = ok(applyCommand(s2, slides, { command: "closeActivity" }, 2_000));
+    expect(buildPublicState("s1", closed, timedSlides, null, "x").activityEndsAtMs).toBeNull();
+    expect(buildPublicState("s1", s2, slides, null, "x").activityEndsAtMs).toBeNull();
+    const withTimer = ok(applyCommand(s2, slides, { command: "startTimer", seconds: 90 }, 1_000));
+    expect(buildPublicState("s1", withTimer, slides, null, "x").timer).toEqual({ endsAtMs: 91_000, totalSec: 90 });
+  });
+
+  test("commandSchema valida startTimer", () => {
+    expect(commandSchema.safeParse({ command: "startTimer", seconds: 5 }).success).toBe(true);
+    expect(commandSchema.safeParse({ command: "startTimer", seconds: 7200 }).success).toBe(true);
+    expect(commandSchema.safeParse({ command: "startTimer", seconds: 4 }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "startTimer", seconds: 7201 }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "startTimer", seconds: 1.5 }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "stopTimer" }).success).toBe(true);
+  });
+
   test("commandSchema", () => {
     expect(commandSchema.safeParse({ command: "navigate", targetSlideId: "slide-02" }).success).toBe(true);
     expect(commandSchema.safeParse({ command: "navigate", targetSlideId: "../x" }).success).toBe(false);

@@ -45,6 +45,8 @@ const base: PublicState = {
   resultsVisible: false,
   liveResults: false,
   slide: null,
+  timer: null,
+  activityEndsAtMs: null,
   activity: null,
   results: null,
   updatedAt: "x",

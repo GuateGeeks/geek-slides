@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db, Timestamp } from "../../functions/src/lib/admin";
 import { hashJoinCode } from "../../functions/src/lib/codes";
+import { sessionDocFromState, sessionStateFromDoc } from "../../functions/src/sessions/sessionStore";
 import { handleControlSession, controlSessionSchema } from "../../functions/src/sessions/controlSession";
 import { anon, clearEmulators, host, rid, startedSession } from "./helpers";
 
@@ -186,6 +187,28 @@ describe("controlSession", () => {
     await ctl({ command: "end" }, 1);
     expect((await db.doc(`sessions/${sessionId}`).get()).get("status")).toBe("ended");
     expect((await ref.get()).get("sessionId")).toBe("otra-sesion");
+  });
+
+  it("startTimer escribe timer en public/state y stopTimer lo limpia; seconds 4 se rechaza en el esquema", async () => {
+    const { sessionId, ctl } = await setup();
+    const r = await ctl({ command: "startTimer", seconds: 60 }, 0);
+    expect(r.publicState.timer).toMatchObject({ totalSec: 60 });
+    const pub = await publicDoc(sessionId);
+    expect(pub!.timer.endsAtMs).toBeGreaterThan(Date.now());
+    const sess = (await db.doc(`sessions/${sessionId}`).get()).data()!;
+    expect(sess).toMatchObject({ timerTotalSec: 60, timerEndsAtMs: pub!.timer.endsAtMs, revision: 1 });
+    // La validación de `seconds` ocurre en el esquema del callable (que responde INVALID_ARGUMENT), no en el handler.
+    expect(controlSessionSchema.safeParse({ requestId: rid(), sessionId, expectedRevision: 1, command: "startTimer", seconds: 4 }).success).toBe(false);
+    const stopped = await ctl({ command: "stopTimer" }, 1);
+    expect(stopped.publicState.timer).toBeNull();
+    expect((await publicDoc(sessionId))!.timer).toBeNull();
+  });
+
+  it("una sesión antigua sin campos de cronómetro se lee con null; el doc guarda números", () => {
+    const old = sessionStateFromDoc({ status: "live", h: 0, v: 0, phase: "none", revision: 3, resultsVisible: false, liveResults: false });
+    expect(old).toMatchObject({ timerEndsAtMs: null, timerTotalSec: null, startedAtMs: null, teamsFormed: false });
+    const doc = sessionDocFromState({ ...old, timerEndsAtMs: 5_000, timerTotalSec: 60, startedAtMs: 1_000 });
+    expect(doc).toMatchObject({ timerEndsAtMs: 5_000, timerTotalSec: 60, startedAtMs: 1_000, teamsFormed: false });
   });
 
   it("el esquema separa metadatos y comando, y rechaza campos extra", () => {

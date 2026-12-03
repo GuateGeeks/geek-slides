@@ -21,6 +21,8 @@ export interface PublicState {
     kicker: string | null;
     phone: { body: string | null; links: { label: string; url: string }[] } | null;
   } | null;
+  timer: { endsAtMs: number; totalSec: number } | null;
+  activityEndsAtMs: number | null;
   activity: PublicActivity | null;
   results: ActivityResults | null;
   updatedAt: string;
@@ -57,6 +59,14 @@ export function buildPublicState(
           phone: current.phone ? { body: current.phone.body ?? null, links: current.phone.links ?? [] } : null,
         }
       : null,
+    timer:
+      state.timerEndsAtMs !== null && state.timerTotalSec !== null
+        ? { endsAtMs: state.timerEndsAtMs, totalSec: state.timerTotalSec }
+        : null,
+    activityEndsAtMs:
+      interaction && state.phase === "open" && state.openedAtMs !== null && interaction.timeLimitSeconds !== null
+        ? state.openedAtMs + interaction.timeLimitSeconds * 1000
+        : null,
     activity: interaction ? toPublicActivity(interaction) : null,
     results: state.resultsVisible ? results : null,
     updatedAt: updatedAtIso,

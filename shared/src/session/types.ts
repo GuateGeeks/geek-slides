@@ -14,6 +14,10 @@ export interface SessionState {
   resultsVisible: boolean;
   liveResults: boolean;
   autoApproveText: boolean;
+  timerEndsAtMs: number | null;
+  timerTotalSec: number | null;
+  startedAtMs: number | null;
+  teamsFormed: boolean;
 }
 
 export function initialSessionState(liveResults: boolean, autoApproveText: boolean): SessionState {
@@ -30,5 +34,9 @@ export function initialSessionState(liveResults: boolean, autoApproveText: boole
     resultsVisible: false,
     liveResults,
     autoApproveText,
+    timerEndsAtMs: null,
+    timerTotalSec: null,
+    startedAtMs: null,
+    teamsFormed: false,
   };
 }

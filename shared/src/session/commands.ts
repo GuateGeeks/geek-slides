@@ -17,6 +17,8 @@ export const commandSchema = z.discriminatedUnion("command", [
   z.strictObject({ command: z.literal("refreshResults") }),
   z.strictObject({ command: z.literal("setLiveResults"), enabled: z.boolean() }),
   z.strictObject({ command: z.literal("setAutoApprove"), enabled: z.boolean() }),
+  z.strictObject({ command: z.literal("startTimer"), seconds: z.number().int().min(5).max(7200) }),
+  z.strictObject({ command: z.literal("stopTimer") }),
   z.strictObject({ command: z.literal("end") }),
 ]);
 
@@ -54,7 +56,7 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
     recomputeResults,
   });
 
-  if (state.status === "lobby" && cmd.command !== "start" && cmd.command !== "setLiveResults" && cmd.command !== "setAutoApprove" && cmd.command !== "end") {
+  if (state.status === "lobby" && cmd.command !== "start" && cmd.command !== "setLiveResults" && cmd.command !== "setAutoApprove" && cmd.command !== "startTimer" && cmd.command !== "stopTimer" && cmd.command !== "end") {
     return invalid("La sesión no ha iniciado");
   }
 
@@ -63,14 +65,15 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
       if (state.status !== "lobby") return invalid("La sesión ya inició");
       const first = orderSlides(slides)[0];
       if (!first) return invalid("La presentación no tiene slides");
-      const entered = enterSlide({ ...state, status: "live", activityId: null, resultsVisible: false }, first, nowMs);
+      const entered = enterSlide({ ...state, status: "live", activityId: null, resultsVisible: false, startedAtMs: nowMs }, first, nowMs);
       return { ok: true, state: { ...entered, revision: state.revision + 1 }, recomputeResults: false };
     }
     case "navigate": {
       const target = slides.find((s) => s.id === cmd.targetSlideId);
       if (!target) return invalid("El slide de destino no existe");
       if (target.id === state.currentSlideId) return invalid("Ya estás en ese slide");
-      const entered = enterSlide(state, target, nowMs);
+      const expired = state.timerEndsAtMs !== null && state.timerEndsAtMs <= nowMs;
+      const entered = enterSlide(expired ? { ...state, timerEndsAtMs: null, timerTotalSec: null } : state, target, nowMs);
       return { ok: true, state: { ...entered, revision: state.revision + 1 }, recomputeResults: false };
     }
     case "openActivity":
@@ -95,6 +98,11 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
       return next({ liveResults: cmd.enabled }, state.resultsVisible && !cmd.enabled);
     case "setAutoApprove":
       return next({ autoApproveText: cmd.enabled }, false);
+    case "startTimer":
+      return next({ timerEndsAtMs: nowMs + cmd.seconds * 1000, timerTotalSec: cmd.seconds }, false);
+    case "stopTimer":
+      if (state.timerEndsAtMs === null) return invalid("No hay un cronómetro en curso");
+      return next({ timerEndsAtMs: null, timerTotalSec: null }, false);
     case "end":
       return next({ status: "ended", phase: state.activityId ? "closed" : "none" }, state.resultsVisible);
   }
