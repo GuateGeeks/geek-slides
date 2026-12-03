@@ -94,7 +94,7 @@ Normalización de respuestas: `word-cloud` recorta, colapsa espacios, descarta v
 ```ts
 | { type: "word-cloud"; respondents: number; approvedCount: number; words: { text: string; count: number }[] }   // máx. 60, por frecuencia; clave sin mayúsculas ni tildes, se muestra la forma más frecuente
 | { type: "quiz"; respondents: number; counts: Record<string, number>; correctOptionId: string; correctCount: number }
-| { type: "pin"; respondents: number; points: [number, number][] }                                              // máx. 300
+| { type: "pin"; respondents: number; points: { x: number; y: number }[] }                                        // máx. 300, más recientes, de antigua a nueva (Firestore no admite arrays anidados)
 | { type: "team-vote"; respondents: number; counts: Record<string, number> }                                   // por teamId, todos los equipos presentes
 | { type: "team-link"; respondents: number; entries: { teamId: string; url: string; note: string }[] }          // una por equipo: la aprobada más reciente
 // scale gana:  baseline?: { respondents: number; distribution: Record<string, number>; mean: number | null }

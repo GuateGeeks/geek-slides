@@ -104,7 +104,7 @@ export type ActivityResults =
   | ({ type: "scale" } & ScaleDistribution & { baseline?: ScaleDistribution })
   | { type: "word-cloud"; respondents: number; approvedCount: number; words: { text: string; count: number }[] }
   | { type: "quiz"; respondents: number; counts: Record<string, number>; correctOptionId: string; correctCount: number }
-  | { type: "pin"; respondents: number; points: [number, number][] }
+  | { type: "pin"; respondents: number; points: { x: number; y: number }[] }
   | { type: "team-vote"; respondents: number; counts: Record<string, number> }
   | { type: "team-link"; respondents: number; entries: { teamId: string; url: string; note: string }[] };
 

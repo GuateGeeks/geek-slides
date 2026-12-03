@@ -7,7 +7,7 @@ import { PinResults } from "../../../src/interactions/pin/PinResults";
 const config = { xMinLabel: "Poco", xMaxLabel: "Mucho", yMinLabel: "Fácil", yMaxLabel: "Difícil", imageUrl: null };
 const activity = { id: "p1", type: "pin", prompt: "¿Dónde estás?", config, resultMode: "scatter" } as never;
 const withImage = { ...(activity as object), config: { ...config, imageUrl: "https://example.com/m.png" } } as never;
-const res = (points: [number, number][], respondents = points.length) => ({ type: "pin", respondents, points }) as never;
+const res = (points: { x: number; y: number }[], respondents = points.length) => ({ type: "pin", respondents, points }) as never;
 
 beforeEach(() => {
   Element.prototype.getBoundingClientRect = () =>
@@ -105,7 +105,7 @@ describe("Pin MobileInput", () => {
 
 describe("PinResults", () => {
   it("cuenta respuestas y resume por cuadrantes", () => {
-    render(<PinResults activity={activity} results={res([[0.9, 0.9], [0.5, 0.5], [0.1, 0.9], [0.1, 0.1], [0.7, 0.2], [0.8, 0.1]])} />);
+    render(<PinResults activity={activity} results={res([{ x: 0.9, y: 0.9 }, { x: 0.5, y: 0.5 }, { x: 0.1, y: 0.9 }, { x: 0.1, y: 0.1 }, { x: 0.7, y: 0.2 }, { x: 0.8, y: 0.1 }])} />);
     expect(screen.getByText("6 respuestas")).toBeTruthy();
     expect(screen.getByText("Arriba a la derecha: 2")).toBeTruthy();
     expect(screen.getByText("Arriba a la izquierda: 1")).toBeTruthy();
@@ -113,7 +113,7 @@ describe("PinResults", () => {
     expect(screen.getByText("Abajo a la izquierda: 1")).toBeTruthy();
   });
   it("singular y sin respuestas", () => {
-    const { container } = render(<PinResults activity={activity} results={res([[0.2, 0.2]])} />);
+    const { container } = render(<PinResults activity={activity} results={res([{ x: 0.2, y: 0.2 }])} />);
     expect(screen.getByText("1 respuesta")).toBeTruthy();
     expect(container.querySelectorAll("[data-pin-point]")).toHaveLength(1);
     cleanup();

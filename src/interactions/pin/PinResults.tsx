@@ -7,7 +7,7 @@ export function PinResults({ results, activity }: { results: ActivityResults; ac
   if (results.type !== "pin") return null;
   if (results.respondents === 0) return <p>Sin respuestas todavía</p>;
   const quadrants = { ur: 0, ul: 0, dr: 0, dl: 0 };
-  for (const [x, y] of results.points) {
+  for (const { x, y } of results.points) {
     quadrants[`${y >= 0.5 ? "u" : "d"}${x >= 0.5 ? "r" : "l"}` as keyof typeof quadrants] += 1;
   }
   const summary: [string, number][] = [
@@ -19,7 +19,7 @@ export function PinResults({ results, activity }: { results: ActivityResults; ac
   return (
     <div className="mx-auto grid w-full max-w-[max(36rem,16em)] gap-[0.75em]">
       <Plane config={activity.config as PinConfig}>
-        {results.points.map(([x, y], i) => (
+        {results.points.map(({ x, y }, i) => (
           <span
             key={i}
             data-pin-point=""

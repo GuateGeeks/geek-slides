@@ -289,7 +289,7 @@ describe("pin", () => {
   });
   test("agrega puntos en orden de updatedAtMs y cuenta todos los participantes", () => {
     expect(aggregate(pin, [prec("b", 0.2, 0.2, 20), prec("a", 0.1, 0.1, 10)])).toEqual({
-      type: "pin", respondents: 2, points: [[0.1, 0.1], [0.2, 0.2]],
+      type: "pin", respondents: 2, points: [{ x: 0.1, y: 0.1 }, { x: 0.2, y: 0.2 }],
     });
   });
   test("agrega puntos (máx. 300, los más recientes)", () => {
@@ -298,8 +298,8 @@ describe("pin", () => {
     expect(r.respondents).toBe(350);
     expect(r.points).toHaveLength(300);
     // updatedAtMs 1000-i: los más recientes son i = 0..299; en orden ascendente empiezan por i = 299.
-    expect(r.points[0]).toEqual([0.5, 0.299]);
-    expect(r.points[299]).toEqual([0.5, 0]);
+    expect(r.points[0]).toEqual({ x: 0.5, y: 0.299 });
+    expect(r.points[299]).toEqual({ x: 0.5, y: 0 });
   });
   test("sameResponse compara ambos números y el pin no se modera", () => {
     expect(sameResponse({ x: 0.5, y: 0.5 }, { x: 0.5, y: 0.5 })).toBe(true);

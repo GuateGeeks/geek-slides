@@ -22,6 +22,6 @@ export const pin: InteractionModule<PinConfig, R, A> = {
   },
   aggregate(_config, records) {
     const recent = [...records].sort((a, b) => a.updatedAtMs - b.updatedAtMs).slice(-PIN_PUBLIC_LIMIT);
-    return { type: "pin", respondents: records.length, points: recent.map((r) => [r.value.x, r.value.y]) };
+    return { type: "pin", respondents: records.length, points: recent.map((r) => ({ x: r.value.x, y: r.value.y })) };
   },
 };

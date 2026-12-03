@@ -367,3 +367,33 @@ describe("controlSession: tabla de puntos", () => {
     expect(sb.teams?.every((t) => t.average >= 0)).toBe(true);
   });
 });
+
+describe("controlSession: pin", () => {
+  it("publishResults de un pin publica los puntos como objetos (Firestore no admite arrays anidados)", async () => {
+    const file = loadDemo() as any;
+    file.slides[1].interaction = {
+      ...file.slides[1].interaction, type: "pin", resultMode: "scatter",
+      config: { xMinLabel: "a", xMaxLabel: "b", yMinLabel: "c", yMaxLabel: "d", imageUrl: null },
+    };
+    const imp = await handleImportPresentation(host, { requestId: rid(), presentation: file });
+    const s = await handleCreateSession(host, { requestId: rid(), presentationId: imp.presentationId, versionId: imp.versionId });
+    const now = Timestamp.now();
+    for (const [uid, x, y] of [["alice", 0.1, 0.9], ["bob", 0.7, 0.2]] as const) {
+      await db.doc(`sessions/${s.sessionId}/responses/activity-02__${uid}`).set({
+        activityId: "activity-02", uid, value: { x, y }, requestId: rid(), createdAt: now, updatedAt: now,
+      });
+    }
+    let rev = 0;
+    const ctl = async (cmd: Cmd) => {
+      const r = await handleControlSession(host, { requestId: rid(), sessionId: s.sessionId, expectedRevision: rev, ...cmd } as never);
+      rev = r.revision;
+      return r;
+    };
+    await ctl({ command: "start" });
+    await ctl({ command: "navigate", targetSlideId: "slide-02" });
+    await ctl({ command: "publishResults" });
+    expect((await publicDoc(s.sessionId))?.results).toEqual({
+      type: "pin", respondents: 2, points: [{ x: 0.1, y: 0.9 }, { x: 0.7, y: 0.2 }],
+    });
+  });
+});
