@@ -6,22 +6,13 @@ import { ErrorBanner } from "../../components/ErrorBanner";
 import { callFunction } from "../../lib/callFunction";
 import { AppError } from "../../lib/errors";
 import { getInteractionUi } from "../../interactions/registry";
+import { TYPE_LABEL } from "../../interactions/typeLabels";
 import { groupTexts, type TextRecord } from "../presenter/textGroups";
 import { useSessionDoc } from "../sessions/useSessionDoc";
 import { useVersion } from "../sessions/useVersion";
 import { downloadText } from "./download";
 import { useAllResponses, type ReportRecord } from "./useAllResponses";
 
-const TYPE_LABEL: Record<Interaction["type"], string> = {
-  "multiple-choice": "Opción múltiple",
-  "free-text": "Texto libre",
-  scale: "Escala",
-  "word-cloud": "Nube de palabras",
-  quiz: "Quiz",
-  pin: "Pin en plano",
-  "team-vote": "Voto entre equipos",
-  "team-link": "Entrega por equipo",
-};
 const STATUS_LABEL = { lobby: "En espera", live: "En vivo", ended: "Finalizada" } as const;
 
 type Format = "csv" | "json";

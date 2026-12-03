@@ -137,4 +137,31 @@ describe("ModerationPanel", () => {
     expect(screen.getByRole("heading", { name: "Aprobados (0)" })).toBeTruthy();
     expect(screen.getByText("con equipo")).toBeTruthy();
   });
+  it("con equipos: cada fila muestra su equipo y «Abrir» solo para URLs https", () => {
+    const teams = [
+      { id: "t1", name: "Jaguares", mission: "m" },
+      { id: "t2", name: "Quetzales", mission: "m" },
+    ];
+    render(
+      <ModerationPanel
+        sessionId="S1"
+        teams={teams}
+        records={[
+          { id: "a", value: { url: "https://canva.com/x", note: "" }, moderation: "pending", updatedAtMs: 3, teamId: "t2" },
+          { id: "b", value: { url: "http://inseguro.com", note: "nota" }, moderation: "approved", updatedAtMs: 2, teamId: "t1" },
+          { id: "c", value: { url: "https://sin-equipo.com", note: "" }, moderation: "pending", updatedAtMs: 1, teamId: null },
+        ] as never}
+        onApplied={onApplied}
+      />,
+    );
+    const a = screen.getByText("https://canva.com/x").closest("li") as HTMLElement;
+    expect(a.textContent).toContain("Equipo 2 · Quetzales");
+    expect(within(a).getByRole("link", { name: "Abrir" }).getAttribute("href")).toBe("https://canva.com/x");
+    const b = screen.getByText("http://inseguro.com — nota").closest("li") as HTMLElement;
+    expect(b.textContent).toContain("Equipo 1 · Jaguares");
+    expect(within(b).queryByRole("link")).toBeNull();
+    const c = screen.getByText("https://sin-equipo.com").closest("li") as HTMLElement;
+    expect(c.textContent).not.toContain("Equipo");
+    expect(within(c).getByRole("link", { name: "Abrir" })).toBeTruthy();
+  });
 });

@@ -1,21 +1,30 @@
 import { useRef, useState } from "react";
-import type { PublicState, ResponseRecord } from "@geek-slides/shared";
+import { isHttpsUrl, type PublicState, type ResponseRecord, type Team } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { callFunction } from "../../lib/callFunction";
 import { AppError } from "../../lib/errors";
+import { teamColor } from "../../lib/teamColors";
 import { groupTexts, type TextRecord } from "./textGroups";
 
 type Decision = "approve" | "hide";
-/** Moderación de respuestas con texto (tipos moderados): las decisiones se aplican en el servidor y la lista se actualiza con el snapshot en vivo. */
+const LINK_CLASS =
+  "inline-flex min-h-11 items-center rounded-lg border border-slate-400 bg-white px-4 py-2 font-semibold text-ink hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary";
+
+/**
+ * Moderación de respuestas con texto (tipos moderados): las decisiones se aplican en el servidor y la lista se actualiza con el snapshot en vivo.
+ * Con `teams`, cada fila muestra el equipo que respondió. Una URL https se puede abrir en otra pestaña.
+ */
 export function ModerationPanel({
   sessionId,
   records,
   onApplied,
+  teams = null,
 }: {
   sessionId: string;
   records: ResponseRecord[];
   onApplied: (publicState: PublicState | null) => void;
+  teams?: Team[] | null;
 }) {
   // La ref evita dos envíos del mismo texto antes de que el estado se renderice; el estado deshabilita los botones.
   const inFlight = useRef(new Set<string>());
@@ -40,20 +49,42 @@ export function ModerationPanel({
 
   const { pending, approved, hidden } = groupTexts(records);
 
+  const teamOf = (teamId: string | null) => {
+    if (!teams || !teamId) return null;
+    const i = teams.findIndex((t) => t.id === teamId);
+    return i < 0 ? null : { label: `Equipo ${i + 1} · ${teams[i]!.name}`, color: teamColor(i).bg };
+  };
+
   const list = (rows: TextRecord[], actions: { label: string; decision: Decision }[]) => (
     <ul className="grid gap-2">
-      {rows.map((row) => (
-        <li key={row.id} className="grid gap-2 rounded-lg border border-slate-300 bg-white p-3">
-          <p className="whitespace-pre-wrap break-words">{row.text}</p>
-          <div className="flex flex-wrap gap-2">
-            {actions.map((a) => (
-              <Button key={a.decision} variant="secondary" disabled={busy.has(row.id)} onClick={() => void decide(row.id, a.decision)}>
-                {a.label}
-              </Button>
-            ))}
-          </div>
-        </li>
-      ))}
+      {rows.map((row) => {
+        const team = teamOf(row.teamId);
+        return (
+          <li key={row.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 rounded-lg border border-slate-300 bg-white p-3">
+            <div className="grid min-w-0 flex-1 basis-56 gap-1">
+              {team && (
+                <p className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                  <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full border border-ink/40" style={{ backgroundColor: team.color }} />
+                  {team.label}
+                </p>
+              )}
+              <p id={`mod-text-${row.id}`} className="whitespace-pre-wrap break-words">{row.text}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {row.url !== null && isHttpsUrl(row.url) && (
+                <a href={row.url} target="_blank" rel="noopener noreferrer" aria-describedby={`mod-text-${row.id}`} className={LINK_CLASS}>
+                  Abrir
+                </a>
+              )}
+              {actions.map((a) => (
+                <Button key={a.decision} variant="secondary" disabled={busy.has(row.id)} onClick={() => void decide(row.id, a.decision)}>
+                  {a.label}
+                </Button>
+              ))}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 
@@ -61,15 +92,15 @@ export function ModerationPanel({
     <div className="grid gap-4">
       <ErrorBanner message={failure} />
       <section aria-labelledby="mod-pending" className="grid gap-2">
-        <h2 id="mod-pending" className="font-bold">{`Pendientes (${pending.length})`}</h2>
+        <h3 id="mod-pending" className="numerals font-bold">{`Pendientes (${pending.length})`}</h3>
         {list(pending, [{ label: "Aprobar", decision: "approve" }, { label: "Ocultar", decision: "hide" }])}
       </section>
       <section aria-labelledby="mod-approved" className="grid gap-2">
-        <h2 id="mod-approved" className="font-bold">{`Aprobados (${approved.length})`}</h2>
+        <h3 id="mod-approved" className="numerals font-bold">{`Aprobados (${approved.length})`}</h3>
         {list(approved, [{ label: "Ocultar", decision: "hide" }])}
       </section>
       <details>
-        <summary className="min-h-11 cursor-pointer py-2 font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-400">{`Ocultos (${hidden.length})`}</summary>
+        <summary className="numerals min-h-11 cursor-pointer py-2 font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary">{`Ocultos (${hidden.length})`}</summary>
         <div className="mt-2">{list(hidden, [{ label: "Aprobar", decision: "approve" }])}</div>
       </details>
     </div>

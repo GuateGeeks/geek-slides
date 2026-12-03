@@ -5,6 +5,9 @@ export interface TextRecord {
   text: string;
   moderation: Moderation;
   updatedAtMs: number;
+  teamId: string | null;
+  /** URL de una entrega por equipo (texto de un asistente: comprobar con `isHttpsUrl` antes de enlazarla). */
+  url: string | null;
 }
 
 /** Textos moderables (más recientes primero); ignora respuestas sin moderación o sin texto moderable. */
@@ -13,7 +16,9 @@ export function toTextRecords(records: ResponseRecord[]): TextRecord[] {
   for (const r of records) {
     if (!r.moderation) continue;
     const text = moderationText(r.value);
-    if (text !== null) out.push({ id: r.id, text, moderation: r.moderation, updatedAtMs: r.updatedAtMs });
+    if (text === null) continue;
+    const url = "url" in r.value ? r.value.url : null;
+    out.push({ id: r.id, text, moderation: r.moderation, updatedAtMs: r.updatedAtMs, teamId: r.teamId ?? null, url });
   }
   return out.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
 }

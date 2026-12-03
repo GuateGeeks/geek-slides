@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
-import type { Slide } from "@geek-slides/shared";
+import type { Slide, Team } from "@geek-slides/shared";
 import { db } from "../../lib/firebase";
 import { AppError } from "../../lib/errors";
 
 export interface VersionData {
   slides: Slide[];
   title: string;
+  /** Una versión antigua no trae `settings`. */
+  settings?: { teams?: Team[] };
 }
 
 /** Versión inmutable de la presentación: lectura única. Si falla (o no existe), `error` se rellena y `retry()` la repite. */
@@ -25,7 +27,7 @@ export function useVersion(
         if (cancelled) return;
         if (!snap.exists()) return setValue({ version: null, error: new AppError("UNAVAILABLE") });
         const d = snap.data() as VersionData;
-        setValue({ version: { slides: d.slides, title: d.title }, error: null });
+        setValue({ version: { slides: d.slides, title: d.title, settings: { teams: d.settings?.teams } }, error: null });
       })
       .catch((err: unknown) => {
         if (cancelled) return;

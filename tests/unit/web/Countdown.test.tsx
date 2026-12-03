@@ -49,4 +49,19 @@ describe("Countdown", () => {
     render(<Countdown endsAtMs={NOW + 125_000} />);
     expect(screen.getByRole("timer").getAttribute("aria-label")).toBe("Tiempo restante: 2 minutos 5 segundos");
   });
+  it("contraste en fondo claro y en contexto oscuro", () => {
+    const cls = (offset: number) => {
+      const { unmount } = render(<Countdown endsAtMs={NOW + offset} />);
+      const c = screen.getByRole("timer").className;
+      unmount();
+      return c;
+    };
+    // Claro por defecto (tinta, ámbar oscuro, rojo oscuro); el tema oscuro cambia con la variante dark-ctx.
+    expect(cls(300_000)).toMatch(/(^| )text-ink( |$)/);
+    expect(cls(300_000)).toContain("dark-ctx:text-fg");
+    expect(cls(60_000)).toMatch(/(^| )text-amber-800( |$)/);
+    expect(cls(60_000)).toContain("dark-ctx:text-accent");
+    expect(cls(5_000)).toMatch(/(^| )text-red-700( |$)/);
+    expect(cls(5_000)).toContain("dark-ctx:text-danger");
+  });
 });

@@ -12,6 +12,11 @@ export interface SessionDoc {
   joinCode: string;
   liveResults: boolean;
   autoApproveText?: boolean;
+  /** Campos de la Entrega 3: una sesión antigua no los trae (se normalizan al leer). */
+  teamSizes?: Record<string, number>;
+  teamsFormed?: boolean;
+  startedAtMs?: number | null;
+  timerEndsAtMs?: number | null;
   createdAt?: { toMillis(): number };
   updatedAt?: { toMillis(): number };
 }
@@ -24,7 +29,7 @@ export function useSessionDoc(sessionId: string): { session: SessionDoc | null; 
     setValue({ session: null, loaded: false, error: null });
     return onSnapshot(
       doc(db, "sessions", sessionId),
-      (snap) => setValue({ session: snap.exists() ? (snap.data() as SessionDoc) : null, loaded: true, error: null }),
+      (snap) => setValue({ session: snap.exists() ? normalize(snap.data() as SessionDoc) : null, loaded: true, error: null }),
       (err) =>
         setValue({
           session: null,
@@ -34,4 +39,14 @@ export function useSessionDoc(sessionId: string): { session: SessionDoc | null; 
     );
   }, [sessionId, attempt]);
   return { ...value, retry: () => setAttempt((n) => n + 1) };
+}
+
+function normalize(d: SessionDoc): SessionDoc {
+  return {
+    ...d,
+    teamSizes: d.teamSizes ?? {},
+    teamsFormed: d.teamsFormed ?? false,
+    startedAtMs: d.startedAtMs ?? null,
+    timerEndsAtMs: d.timerEndsAtMs ?? null,
+  };
 }

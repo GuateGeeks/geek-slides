@@ -24,11 +24,12 @@ function spoken(ms: number): string {
   return `Tiempo restante: ${part(m, "minuto", "minutos")} ${part(s, "segundo", "segundos")}`;
 }
 
+// Por defecto, colores para fondo claro (AA sobre blanco); dentro de `.theme-dark`, los del tema oscuro.
 const COLORS: Record<State, string> = {
-  ok: "text-fg",
-  warn: "text-accent",
-  danger: "text-danger motion-safe:animate-pulse",
-  done: "text-danger",
+  ok: "text-ink dark-ctx:text-fg",
+  warn: "text-amber-800 dark-ctx:text-accent",
+  danger: "text-red-700 dark-ctx:text-danger motion-safe:animate-pulse",
+  done: "text-red-700 dark-ctx:text-danger",
 };
 
 export function Countdown({ endsAtMs, size = "sm", label }: { endsAtMs: number; totalSec?: number; size?: "sm" | "lg"; label?: string }) {
@@ -43,7 +44,7 @@ export function Countdown({ endsAtMs, size = "sm", label }: { endsAtMs: number; 
       aria-label={state === "done" ? "¡Tiempo!" : spoken(remaining)}
       className={`inline-flex flex-col items-center font-display font-bold tabular-nums ${sizeCls} ${COLORS[state]}`}
     >
-      {label ? <span className="text-sm font-semibold text-muted">{label}</span> : null}
+      {label ? <span className="text-sm font-semibold text-slate-600 dark-ctx:text-muted">{label}</span> : null}
       <span>{state === "done" ? "¡Tiempo!" : formatRemaining(remaining)}</span>
     </div>
   );

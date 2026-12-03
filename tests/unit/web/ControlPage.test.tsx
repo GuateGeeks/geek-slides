@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import type { PublicState, Slide } from "@geek-slides/shared";
@@ -282,6 +282,8 @@ describe("ControlPage", () => {
       setup();
       expect(screen.getByRole("heading", { name: "Pendientes (1)" })).toBeTruthy();
       expect((screen.getByLabelText("Aprobar textos automáticamente") as HTMLInputElement).checked).toBe(true);
+      // En texto libre la moderación ya muestra todo: sin resultados privados aparte.
+      expect(screen.queryByText("Resultados (privados)")).toBeNull();
     });
     it("el interruptor envía setAutoApprove con la revisión actual", async () => {
       showFt();
@@ -315,14 +317,14 @@ describe("ControlPage", () => {
     });
   });
 
-  it("en lobby solo Iniciar y Finalizar están habilitados", () => {
+  it("en lobby solo Iniciar, Finalizar y el cronómetro están habilitados", () => {
     show({ status: "lobby", currentSlideId: null });
     setup();
     const enabled = screen
       .getAllByRole("button")
       .filter((b) => !(b as HTMLButtonElement).disabled)
       .map((b) => b.textContent);
-    expect(enabled.sort()).toEqual(["Finalizar", "Iniciar"]);
+    expect(enabled.sort()).toEqual(["1 min", "10 min", "2 min", "5 min", "Finalizar", "Iniciar"]);
   });
 
   it("SESSION_ENDED muestra «La sesión ya no existe»", () => {
@@ -349,5 +351,221 @@ describe("ControlPage", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(text);
     await u.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(retryFn).toHaveBeenCalledTimes(1);
+  });
+  describe("panel de la Entrega 3", () => {
+    const teams = [
+      { id: "t1", name: "Jaguares", mission: "m1" },
+      { id: "t2", name: "Quetzales", mission: "m2" },
+    ];
+    const withSlides = (extra: Slide[], settings?: object) => {
+      versionHook = { version: { title: "Demo", slides: [...slides, ...extra], settings }, error: null, retry: retryVersion };
+    };
+
+    it("navegar desde la lista envía navigate con el slide elegido", async () => {
+      const u = setup();
+      const nav = screen.getByRole("navigation", { name: "Slides" });
+      expect(within(nav).getByRole("button", { name: /^1\. Intro/ }).getAttribute("aria-current")).toBe("true");
+      await u.click(within(nav).getByRole("button", { name: /^3\. Cierre/ }));
+      expect(callFunction).toHaveBeenCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, command: "navigate", targetSlideId: "s3" });
+    });
+
+    it("la lista está deshabilitada fuera de la sesión en vivo", () => {
+      show({ status: "lobby", currentSlideId: null });
+      setup();
+      const nav = screen.getByRole("navigation", { name: "Slides" });
+      for (const b of within(nav).getAllByRole("button")) expect((b as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it("inicia el cronómetro sugerido y los preajustes; detener", async () => {
+      withSlides([{ id: "s4", h: 3, v: 0, title: "Reto", interaction: null, timerSeconds: 300 } as unknown as Slide]);
+      show({ currentSlideId: "s4" });
+      const u = setup();
+      await u.click(screen.getByRole("button", { name: "Iniciar cronómetro de 5:00" }));
+      expect(callFunction).toHaveBeenLastCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, command: "startTimer", seconds: 300 });
+      await waitFor(() => expect((screen.getByRole("button", { name: "2 min" }) as HTMLButtonElement).disabled).toBe(false));
+      await u.click(screen.getByRole("button", { name: "2 min" }));
+      expect(callFunction).toHaveBeenLastCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, command: "startTimer", seconds: 120 });
+      cleanup();
+      show({ currentSlideId: "s4", timer: { endsAtMs: Date.now() + 60_000, totalSec: 120 } });
+      const u2 = setup();
+      expect(screen.getAllByRole("timer").length).toBeGreaterThan(0);
+      await u2.click(screen.getByRole("button", { name: "Detener" }));
+      expect(callFunction).toHaveBeenLastCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, command: "stopTimer" });
+    });
+
+    it("formar equipos llama a formTeams, aplica el estado y luego muestra tamaños", async () => {
+      withSlides([], { teams });
+      callFunction.mockResolvedValueOnce({ revision: 5, publicState: { ...base, revision: 5, currentSlideId: "s2", teams }, teamSizes: { t1: 1, t2: 1 } });
+      const u = setup();
+      await u.click(screen.getByRole("button", { name: "Formar equipos" }));
+      expect(callFunction).toHaveBeenCalledWith("formTeams", { sessionId: "S1", expectedRevision: 4 });
+      await screen.findByRole("button", { name: "Volver a repartir" });
+      expect(screen.getByText("Equipo 1 · Jaguares:").closest("li")!.textContent).toBe("Equipo 1 · Jaguares: 1");
+      // El estado devuelto se aplicó: el siguiente comando usa su revisión.
+      await u.click(screen.getByRole("button", { name: "Siguiente" }));
+      expect(callFunction).toHaveBeenLastCalledWith("controlSession", expect.objectContaining({ expectedRevision: 5, targetSlideId: "s3" }));
+    });
+
+    it("sin equipos en la presentación no hay tarjeta de equipos", () => {
+      setup();
+      expect(screen.queryByRole("button", { name: "Formar equipos" })).toBeNull();
+    });
+
+    it("reloj de ritmo con atraso", () => {
+      withSlides([{ id: "s4", h: 3, v: 0, title: "Reto", interaction: null, plannedMinute: 35 } as unknown as Slide]);
+      sessionHook = { ...sessionHook, session: { ...(sessionHook.session as object), startedAtMs: Date.now() - 37 * 60_000 - 5_000 } };
+      show({ currentSlideId: "s4" });
+      setup();
+      expect(screen.getByText("Vas en 37 min · plan 35 (+2 min)")).toBeTruthy();
+      expect(screen.getByText("Vas atrasado")).toBeTruthy();
+    });
+
+    it("reloj de ritmo: adelantado, en tiempo, sin plan, antes de iniciar y sesión antigua", () => {
+      withSlides([{ id: "s4", h: 3, v: 0, title: "Reto", interaction: null, plannedMinute: 40 } as unknown as Slide]);
+      const started = (min: number) => (sessionHook = { ...sessionHook, session: { joinCode: "ABC234", presentationId: "p1", versionId: "v1", hostId: "u1", startedAtMs: Date.now() - min * 60_000 - 5_000 } });
+      started(37);
+      show({ currentSlideId: "s4" });
+      setup();
+      expect(screen.getByText("Vas en 37 min · plan 40 (\u2212" + "3 min)")).toBeTruthy();
+      expect(screen.getByText("Vas adelantado")).toBeTruthy();
+      cleanup();
+      started(39);
+      setup();
+      expect(screen.getByText("Vas en 39 min · plan 40")).toBeTruthy();
+      expect(screen.queryByText(/Vas (atrasado|adelantado)/)).toBeNull();
+      cleanup();
+      show({ currentSlideId: "s1" });
+      setup();
+      expect(screen.getByText("Vas en 39 min")).toBeTruthy();
+      cleanup();
+      show({ status: "lobby", currentSlideId: null });
+      setup();
+      expect(screen.getByText("Aún no empieza")).toBeTruthy();
+      cleanup();
+      sessionHook = { ...sessionHook, session: { joinCode: "ABC234", presentationId: "p1", versionId: "v1", hostId: "u1" } };
+      show();
+      setup();
+      expect(screen.queryByText(/^Vas en/)).toBeNull();
+      expect(screen.queryByText("Aún no empieza")).toBeNull();
+    });
+
+    it("flechas navegan; no si el foco está en un input", async () => {
+      const u = setup();
+      await u.keyboard("{ArrowRight}");
+      expect(callFunction).toHaveBeenLastCalledWith("controlSession", expect.objectContaining({ command: "navigate", targetSlideId: "s2" }));
+      cleanup();
+      callFunction.mockClear();
+      show({ currentSlideId: "s2" });
+      const u2 = setup();
+      await u2.keyboard("{ArrowLeft}");
+      expect(callFunction).toHaveBeenLastCalledWith("controlSession", expect.objectContaining({ command: "navigate", targetSlideId: "s1" }));
+      callFunction.mockClear();
+      await waitFor(() => expect((screen.getByRole("button", { name: "Siguiente" }) as HTMLButtonElement).disabled).toBe(false));
+      // Con modificadores no.
+      await u2.keyboard("{Alt>}{ArrowRight}{/Alt}");
+      await u2.keyboard("{Control>}{ArrowRight}{/Control}");
+      await u2.keyboard("{Shift>}{ArrowRight}{/Shift}");
+      await u2.keyboard("{Meta>}{ArrowRight}{/Meta}");
+      // Con el foco en un campo no.
+      (screen.getByLabelText("Resultados en vivo en el proyector") as HTMLInputElement).focus();
+      await u2.keyboard("{ArrowRight}");
+      const area = document.createElement("textarea");
+      document.body.appendChild(area);
+      area.focus();
+      await u2.keyboard("{ArrowRight}");
+      area.remove();
+      const editable = document.createElement("div");
+      editable.setAttribute("contenteditable", "true");
+      editable.tabIndex = 0;
+      document.body.appendChild(editable);
+      editable.focus();
+      await u2.keyboard("{ArrowRight}");
+      editable.remove();
+      expect(callFunction).not.toHaveBeenCalled();
+      expect(screen.getByText("Atajos: ← →")).toBeTruthy();
+    });
+
+    it("flechas: nada en sala de espera ni con un comando en curso", async () => {
+      show({ status: "lobby", currentSlideId: null });
+      const u = setup();
+      await u.keyboard("{ArrowRight}");
+      expect(callFunction).not.toHaveBeenCalled();
+      cleanup();
+      show();
+      callFunction.mockReturnValue(new Promise(() => undefined));
+      const u2 = setup();
+      await u2.keyboard("{ArrowRight}");
+      await u2.keyboard("{ArrowRight}");
+      expect(callFunction).toHaveBeenCalledTimes(1);
+    });
+
+    it("modera nube de palabras y entregas", async () => {
+      const wc = { id: "w1", type: "word-cloud", prompt: "Una palabra", config: { maxWords: 3, maxWordLength: 20 }, resultMode: "word-cloud", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null };
+      const tl = { id: "l1", type: "team-link", prompt: "Su póster", config: { noteMaxLength: 80 }, resultMode: "gallery", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null };
+      withSlides(
+        [
+          { id: "s4", h: 3, v: 0, title: "Nube", interaction: wc } as unknown as Slide,
+          { id: "s5", h: 4, v: 0, title: "Entrega", interaction: tl } as unknown as Slide,
+        ],
+        { teams },
+      );
+      records = [
+        { id: "r1", value: { words: ["agente", "futuro"] }, moderation: "pending", updatedAtMs: 2, teamId: null },
+        { id: "r2", value: { words: ["agente"] }, moderation: "approved", updatedAtMs: 1, teamId: null },
+      ];
+      show({ currentSlideId: "s4", activityId: "w1", activityPhase: "open", activity: { id: "w1", type: "word-cloud", prompt: "Una palabra", config: wc.config, resultMode: "word-cloud" } as never });
+      const u = setup();
+      expect(screen.getByRole("heading", { name: "Pendientes (1)" })).toBeTruthy();
+      expect(screen.getByText("agente, futuro")).toBeTruthy();
+      expect(screen.getByLabelText("Aprobar textos automáticamente")).toBeTruthy();
+      // Resultados privados además de la moderación (solo cuentan las aprobadas).
+      const priv = screen.getByRole("region", { name: "Resultados (privados)" });
+      expect(priv.textContent).toContain("agente");
+      expect(priv.textContent).not.toContain("futuro");
+      await u.click(within(screen.getByText("agente, futuro").closest("li")!).getByRole("button", { name: "Aprobar" }));
+      expect(callFunction).toHaveBeenCalledWith("moderateResponse", { sessionId: "S1", responseId: "r1", decision: "approve" });
+      cleanup();
+
+      records = [
+        { id: "e1", value: { url: "https://canva.com/p", note: "Afiche" }, moderation: "pending", updatedAtMs: 3, teamId: "t2" },
+        { id: "e2", value: { url: "javascript:alert(1)", note: "" }, moderation: "pending", updatedAtMs: 2, teamId: "t1" },
+      ];
+      show({ currentSlideId: "s5", activityId: "l1", activityPhase: "open", activity: { id: "l1", type: "team-link", prompt: "Su póster", config: tl.config, resultMode: "gallery" } as never });
+      setup();
+      expect(screen.getByRole("heading", { name: "Pendientes (2)" })).toBeTruthy();
+      const good = screen.getByText("https://canva.com/p — Afiche").closest("li")!;
+      expect(good.textContent).toContain("Equipo 2 · Quetzales");
+      const link = within(good).getByRole("link", { name: "Abrir" });
+      expect(link.getAttribute("href")).toBe("https://canva.com/p");
+      expect(link.getAttribute("target")).toBe("_blank");
+      expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+      const bad = screen.getByText("javascript:alert(1)").closest("li")!;
+      expect(bad.textContent).toContain("Equipo 1 · Jaguares");
+      expect(within(bad).queryByRole("link")).toBeNull();
+      expect(screen.getByLabelText("Aprobar textos automáticamente")).toBeTruthy();
+      expect(screen.getByRole("region", { name: "Resultados (privados)" })).toBeTruthy();
+    });
+
+    it("quiz: indica la respuesta correcta junto a los resultados privados", () => {
+      const qz = { id: "q1", type: "quiz", prompt: "¿Qué hace un LLM?", config: { options: [{ id: "a", label: "Busca en internet" }, { id: "b", label: "Predice la siguiente palabra" }], correctOptionId: "b", points: 100 }, resultMode: "quiz", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null };
+      withSlides([{ id: "s4", h: 3, v: 0, title: "Quiz", interaction: qz } as unknown as Slide]);
+      records = [{ id: "r1", value: { optionIds: ["b"] }, moderation: null, updatedAtMs: 1, teamId: null }];
+      show({ currentSlideId: "s4", activityId: "q1", activityPhase: "open", activity: { id: "q1", type: "quiz", prompt: qz.prompt, config: { options: qz.config.options, points: 100 }, resultMode: "quiz" } as never });
+      setup();
+      expect(screen.getByText("Respuesta correcta: Predice la siguiente palabra")).toBeTruthy();
+      expect(screen.getByRole("region", { name: "Resultados (privados)" }).textContent).toContain("1 · 100 %");
+    });
+
+    it("slide de tabla de puntos: «Actualizar tabla» envía refreshResults", async () => {
+      withSlides([{ id: "s4", h: 3, v: 0, title: "Puntos", interaction: null, scoreboard: true } as unknown as Slide]);
+      show({ currentSlideId: "s4" });
+      const u = setup();
+      await u.click(screen.getByRole("button", { name: "Actualizar tabla" }));
+      expect(callFunction).toHaveBeenCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, command: "refreshResults" });
+      cleanup();
+      show();
+      setup();
+      expect(screen.queryByRole("button", { name: "Actualizar tabla" })).toBeNull();
+    });
   });
 });
