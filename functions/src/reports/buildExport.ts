@@ -64,6 +64,8 @@ function displayValue(interaction: Interaction, value: ResponseValue): string {
   if (interaction.type === "free-text") return "text" in value ? value.text : "";
   if (interaction.type === "pin") return "x" in value ? `x=${value.x}; y=${value.y}` : "";
   if (interaction.type === "word-cloud") return "words" in value ? value.words.join(" | ") : "";
+  if (interaction.type === "team-vote") return "teamId" in value ? value.teamId : "";
+  if (interaction.type === "team-link") return "url" in value ? value.url : "";
   return "value" in value ? String(value.value) : "";
 }
 

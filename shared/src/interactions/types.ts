@@ -35,6 +35,14 @@ export interface ScaleConfig {
   compareWith?: string;
 }
 
+export interface TeamVoteConfig {
+  allowOwnTeam: boolean;
+}
+
+export interface TeamLinkConfig {
+  noteMaxLength: number;
+}
+
 export interface PinConfig {
   xMinLabel: string;
   xMaxLabel: string;
@@ -57,9 +65,13 @@ export type Interaction =
   | (InteractionBase & { type: "scale"; config: ScaleConfig; resultMode: "distribution" })
   | (InteractionBase & { type: "word-cloud"; config: WordCloudConfig; resultMode: "word-cloud" })
   | (InteractionBase & { type: "quiz"; config: QuizConfig; resultMode: "quiz" })
-  | (InteractionBase & { type: "pin"; config: PinConfig; resultMode: "scatter" });
+  | (InteractionBase & { type: "pin"; config: PinConfig; resultMode: "scatter" })
+  | (InteractionBase & { type: "team-vote"; config: TeamVoteConfig; resultMode: "bar-chart" })
+  | (InteractionBase & { type: "team-link"; config: TeamLinkConfig; resultMode: "gallery" });
 
-export type ResponseValue = { optionIds: string[] } | { text: string } | { value: number } | { words: string[] } | { x: number; y: number };
+export type ResponseValue = { optionIds: string[] } | { text: string } | { value: number } | { words: string[] } | { x: number; y: number }
+  | { teamId: string }
+  | { url: string; note: string };
 
 export type Moderation = "pending" | "approved" | "hidden";
 
@@ -92,7 +104,9 @@ export type ActivityResults =
   | ({ type: "scale" } & ScaleDistribution & { baseline?: ScaleDistribution })
   | { type: "word-cloud"; respondents: number; approvedCount: number; words: { text: string; count: number }[] }
   | { type: "quiz"; respondents: number; counts: Record<string, number>; correctOptionId: string; correctCount: number }
-  | { type: "pin"; respondents: number; points: [number, number][] };
+  | { type: "pin"; respondents: number; points: [number, number][] }
+  | { type: "team-vote"; respondents: number; counts: Record<string, number> }
+  | { type: "team-link"; respondents: number; entries: { teamId: string; url: string; note: string }[] };
 
 type PublicKeys = "id" | "type" | "prompt" | "config" | "resultMode" | "revealPolicy" | "allowUpdate" | "timeLimitSeconds";
 

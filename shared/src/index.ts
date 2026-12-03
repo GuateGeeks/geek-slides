@@ -8,6 +8,8 @@ export type {
   WordCloudConfig,
   QuizConfig,
   PinConfig,
+  TeamVoteConfig,
+  TeamLinkConfig,
   PublicQuizConfig,
   Interaction,
   ResponseValue,
@@ -25,6 +27,7 @@ export {
   isModerated,
   moderationText,
 } from "./interactions/moderation";
+export { isHttpsUrl } from "./https-url";
 export { wordKey } from "./interactions/word-cloud";
 export {
   validateResponse,

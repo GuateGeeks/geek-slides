@@ -284,3 +284,33 @@ describe("compareWith y resultMode donut en el esquema", () => {
     expect(parsePresentation(bad).ok).toBe(false);
   });
 });
+
+describe("team-vote y team-link en la presentación", () => {
+  const team = (id: string) => ({ id, name: `Equipo ${id}`, mission: "Misión" });
+  const build = (type: "team-vote" | "team-link", withTeams: boolean) => {
+    const p = structuredClone(demo) as any;
+    p.slides[1].interaction =
+      type === "team-vote"
+        ? { id: "tv", type, prompt: "¿Cuál?", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null, config: { allowOwnTeam: false }, resultMode: "bar-chart" }
+        : { id: "tl", type, prompt: "Enlace", revealPolicy: "presenter-controlled", allowUpdate: true, timeLimitSeconds: null, config: { noteMaxLength: 100 }, resultMode: "gallery" };
+    if (withTeams) p.settings = { teams: [team("a"), team("b")] };
+    return p;
+  };
+  test.each(["team-vote", "team-link"] as const)("%s exige settings.teams", (type) => {
+    expect(parsePresentation(build(type, true)).ok).toBe(true);
+    const r = parsePresentation(build(type, false));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.issues.join("\n")).toMatch(/settings\.teams/);
+  });
+  test("valida config y resultMode", () => {
+    const bad = build("team-link", true);
+    bad.slides[1].interaction.config.noteMaxLength = 301;
+    expect(parsePresentation(bad).ok).toBe(false);
+    const bad2 = build("team-vote", true);
+    bad2.slides[1].interaction.resultMode = "gallery";
+    expect(parsePresentation(bad2).ok).toBe(false);
+    const bad3 = build("team-vote", true);
+    bad3.slides[1].interaction.config.allowOwnTeam = "si";
+    expect(parsePresentation(bad3).ok).toBe(false);
+  });
+});

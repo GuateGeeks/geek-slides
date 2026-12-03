@@ -142,11 +142,15 @@ test("nextModeration", () => {
 test("toPublicActivity", () => {
   expect(Object.keys(toPublicActivity(mc)).sort()).toEqual(
     ["allowUpdate", "config", "id", "prompt", "resultMode", "revealPolicy", "timeLimitSeconds", "type"]);
-  expect(SUPPORTED_RESPONSE_TYPES).toEqual(["multiple-choice", "free-text", "scale", "word-cloud", "quiz", "pin"]);
+  expect(SUPPORTED_RESPONSE_TYPES).toEqual(["multiple-choice", "free-text", "scale", "word-cloud", "quiz", "pin", "team-vote", "team-link"]);
 });
 
 test("isModerated y moderationText", () => {
-  expect(MODERATED_TYPES).toEqual(["free-text", "word-cloud"]);
+  expect(MODERATED_TYPES).toEqual(["free-text", "word-cloud", "team-link"]);
+  expect(isModerated("team-link")).toBe(true);
+  expect(isModerated("team-vote")).toBe(false);
+  expect(moderationText({ url: "https://a.co/x", note: "" })).toBe("https://a.co/x");
+  expect(moderationText({ url: "https://a.co/x", note: "nota" })).toBe("https://a.co/x — nota");
   expect(isModerated("word-cloud")).toBe(true);
   expect(moderationText({ words: ["a", "b c"] })).toBe("a, b c");
   expect(isModerated("free-text")).toBe(true);
@@ -305,5 +309,68 @@ describe("pin", () => {
   });
   test("toPublicActivity conserva la configuración completa", () => {
     expect(toPublicActivity(pin).config).toEqual(pin.config);
+  });
+});
+
+describe("team-vote y team-link", () => {
+  const teams = [1, 2, 3].map((n) => ({ id: `t${n}`, name: `Equipo ${n}`, mission: "m" }));
+  const base = { prompt: "p", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null } as const;
+  const vote = (allowOwnTeam: boolean) =>
+    ({ ...base, id: "tv", type: "team-vote", config: { allowOwnTeam }, resultMode: "bar-chart" }) as Interaction;
+  const link = (noteMaxLength = 20) =>
+    ({ ...base, id: "tl", type: "team-link", config: { noteMaxLength }, resultMode: "gallery" }) as Interaction;
+  const lrec = (id: string, teamId: string | null, url: string, moderation: Moderation | null, updatedAtMs: number, note = ""): ResponseRecord =>
+    ({ id, value: { url, note }, moderation, updatedAtMs, teamId });
+
+  test("team-vote rechaza equipo inexistente y el propio", () => {
+    const ctx = { teams, teamId: "t1" };
+    expect(validateResponse(vote(false), { teamId: "t2" }, ctx)).toEqual({ ok: true, value: { teamId: "t2" } });
+    expect(validateResponse(vote(false), { teamId: "zz" }, ctx).ok).toBe(false);
+    const own = validateResponse(vote(false), { teamId: "t1" }, ctx);
+    expect(own).toEqual({ ok: false, issues: ["No puedes votar por tu propio equipo."] });
+    expect(validateResponse(vote(false), { teamId: "t2", x: 1 }, ctx).ok).toBe(false);
+    expect(validateResponse(vote(false), { teamId: "t2" }, {}).ok).toBe(false);
+  });
+  test("team-vote permite el propio si allowOwnTeam", () => {
+    expect(validateResponse(vote(true), { teamId: "t1" }, { teams, teamId: "t1" })).toEqual({ ok: true, value: { teamId: "t1" } });
+  });
+  test("team-vote cuenta todos los equipos, incluso con 0", () => {
+    const recs = [{ teamId: "t2" }, { teamId: "t2" }, { teamId: "t3" }].map((v, i) => ({ id: `r${i}`, value: v, moderation: null, updatedAtMs: i }));
+    expect(aggregate(vote(false), recs, { teams })).toEqual({ type: "team-vote", respondents: 3, counts: { t1: 0, t2: 2, t3: 1 } });
+    expect(aggregate(vote(false), recs, {})).toEqual({ type: "team-vote", respondents: 3, counts: { t2: 2, t3: 1 } });
+  });
+  test("team-link exige https y respeta noteMaxLength", () => {
+    expect(validateResponse(link(), { url: "https://canva.com/x", note: "  hola  " })).toEqual({ ok: true, value: { url: "https://canva.com/x", note: "hola" } });
+    expect(validateResponse(link(), { url: "https://canva.com/x", note: "" })).toEqual({ ok: true, value: { url: "https://canva.com/x", note: "" } });
+    for (const url of ["http://canva.com/x", "javascript:alert(1)", "canva.com/x", "", "https://a.co/" + "x".repeat(500)]) {
+      expect(validateResponse(link(), { url, note: "" }).ok).toBe(false);
+    }
+    expect(validateResponse(link(5), { url: "https://a.co", note: "123456" }).ok).toBe(false);
+    expect(validateResponse(link(5), { url: "https://a.co", note: "12345" }).ok).toBe(true);
+    expect(validateResponse(link(0), { url: "https://a.co", note: "a" }).ok).toBe(false);
+    expect(validateResponse(link(), { url: "https://a.co" }).ok).toBe(false);
+  });
+  test("team-link: una entrada por equipo, la aprobada más reciente; pendientes y ocultas no cuentan", () => {
+    const recs = [
+      lrec("a", "t2", "https://a.co/viejo", "approved", 1),
+      lrec("b", "t2", "https://a.co/nuevo", "approved", 5, "nota"),
+      lrec("c", "t2", "https://a.co/pend", "pending", 9),
+      lrec("d", "t1", "https://a.co/oculto", "hidden", 3),
+      lrec("e", "t3", "https://a.co/t3", "approved", 2),
+      lrec("f", null, "https://a.co/sin", "approved", 4),
+    ];
+    expect(aggregate(link(), recs, { teams })).toEqual({
+      type: "team-link", respondents: 6,
+      entries: [{ teamId: "t2", url: "https://a.co/nuevo", note: "nota" }, { teamId: "t3", url: "https://a.co/t3", note: "" }],
+    });
+    // sin equipos del contexto: orden por teamId
+    expect((aggregate(link(), recs, {}) as { entries: { teamId: string }[] }).entries.map((e) => e.teamId)).toEqual(["t2", "t3"]);
+  });
+  test("sameResponse cubre ambos valores y el registro los trata", () => {
+    expect(sameResponse({ teamId: "a" }, { teamId: "a" })).toBe(true);
+    expect(sameResponse({ teamId: "a" }, { teamId: "b" })).toBe(false);
+    expect(sameResponse({ url: "u", note: "n" }, { url: "u", note: "n" })).toBe(true);
+    expect(sameResponse({ url: "u", note: "n" }, { url: "u", note: "" })).toBe(false);
+    expect(toPublicActivity(vote(false)).config).toEqual({ allowOwnTeam: false });
   });
 });

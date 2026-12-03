@@ -1,0 +1,65 @@
+import { useState } from "react";
+import type { TeamLinkConfig } from "@geek-slides/shared";
+import { Button } from "../../components/Button";
+import type { MobileInputProps } from "../registry";
+
+const FIELD =
+  "min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary";
+
+export function MobileInput({ activity, disabled, onSubmit, teams, teamId }: MobileInputProps) {
+  const { noteMaxLength } = activity.config as TeamLinkConfig;
+  const [url, setUrl] = useState("");
+  const [note, setNote] = useState("");
+  if (!teams || teams.length === 0 || !teamId) return <p className="text-xl font-bold">Aún no tienes equipo.</p>;
+  const cleanUrl = url.trim();
+  return (
+    <form
+      className="grid gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!disabled && cleanUrl !== "") onSubmit({ url: cleanUrl, note: note.trim() });
+      }}
+    >
+      <p className="text-xl font-bold">{activity.prompt}</p>
+      <div className="grid gap-1">
+        <label htmlFor={`tl-${activity.id}-url`} className="text-sm font-semibold">
+          Enlace
+        </label>
+        <input
+          id={`tl-${activity.id}-url`}
+          type="url"
+          inputMode="url"
+          className={FIELD}
+          value={url}
+          maxLength={500}
+          placeholder="https://"
+          autoComplete="off"
+          onChange={(e) => setUrl(e.target.value)}
+        />
+      </div>
+      {noteMaxLength > 0 && (
+        <div className="grid gap-1">
+          <label htmlFor={`tl-${activity.id}-note`} className="text-sm font-semibold">
+            Nota (opcional)
+          </label>
+          <input
+            id={`tl-${activity.id}-note`}
+            type="text"
+            className={FIELD}
+            value={note}
+            maxLength={noteMaxLength}
+            autoComplete="off"
+            onChange={(e) => setNote(e.target.value)}
+          />
+          <p className="text-sm text-slate-600 dark-ctx:text-muted">
+            {note.length}/{noteMaxLength}
+          </p>
+        </div>
+      )}
+      <p className="text-sm text-slate-600 dark-ctx:text-muted">Una entrega por equipo: la última aprobada reemplaza a la anterior</p>
+      <Button type="submit" size="lg" disabled={disabled || cleanUrl === ""}>
+        Enviar
+      </Button>
+    </form>
+  );
+}

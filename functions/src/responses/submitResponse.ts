@@ -85,6 +85,9 @@ export async function handleSubmitResponse(ctx: CallContext, data: SubmitRespons
       fail("INVALID_ARGUMENT", "Este tipo de actividad aún no admite respuestas.");
     }
     const teamId = (member.get("teamId") as string | null | undefined) ?? null;
+    if ((interaction.type === "team-vote" || interaction.type === "team-link") && (!state.teamsFormed || teamId === null)) {
+      fail("INVALID_ARGUMENT", "Aún no tienes equipo.");
+    }
     const parsed = validateResponse(interaction, value, { teams: teams ?? undefined, teamId });
     if (!parsed.ok) fail("INVALID_ARGUMENT", `Respuesta no válida: ${parsed.issues.join("; ")}`);
     const normalized = parsed.value;

@@ -19,6 +19,8 @@ const TYPE_LABEL: Record<Interaction["type"], string> = {
   "word-cloud": "Nube de palabras",
   quiz: "Quiz",
   pin: "Pin en plano",
+  "team-vote": "Voto entre equipos",
+  "team-link": "Entrega por equipo",
 };
 const STATUS_LABEL = { lobby: "En espera", live: "En vivo", ended: "Finalizada" } as const;
 

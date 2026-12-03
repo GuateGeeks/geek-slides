@@ -4,6 +4,8 @@ import { quiz } from "./quiz";
 import { multipleChoice } from "./multiple-choice";
 import { pin } from "./pin";
 import { scale } from "./scale";
+import { teamLink } from "./team-link";
+import { teamVote } from "./team-vote";
 import { wordCloud } from "./word-cloud";
 import type {
   ActivityResults,
@@ -25,10 +27,12 @@ const registry: Record<Interaction["type"], AnyModule> = {
   "word-cloud": wordCloud,
   quiz,
   pin,
+  "team-vote": teamVote,
+  "team-link": teamLink,
 };
 
 /** Tipos que aceptan envíos en esta entrega. */
-export const SUPPORTED_RESPONSE_TYPES = ["multiple-choice", "free-text", "scale", "word-cloud", "quiz", "pin"] as const;
+export const SUPPORTED_RESPONSE_TYPES = ["multiple-choice", "free-text", "scale", "word-cloud", "quiz", "pin", "team-vote", "team-link"] as const;
 
 const UNKNOWN = "tipo de actividad desconocido";
 
@@ -62,6 +66,8 @@ export function sameResponse(a: ResponseValue, b: ResponseValue): boolean {
   }
   if ("value" in a && "value" in b) return a.value === b.value;
   if ("x" in a && "x" in b) return a.x === b.x && a.y === b.y;
+  if ("teamId" in a && "teamId" in b) return a.teamId === b.teamId;
+  if ("url" in a && "url" in b) return a.url === b.url && a.note === b.note;
   return false;
 }
 

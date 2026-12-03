@@ -23,6 +23,8 @@ let hookValue: { state: PublicState | null; connection: "connecting" | "live" | 
 };
 vi.mock("../../../src/features/sessions/usePublicState", () => ({ usePublicState: () => hookValue }));
 let own: unknown = null;
+let ownTeamId: string | null = null;
+vi.mock("../../../src/features/participant/useOwnMember", () => ({ useOwnMember: () => ({ teamId: ownTeamId }) }));
 vi.mock("../../../src/features/participant/useOwnResponse", () => ({ useOwnResponse: () => own }));
 const stopPresence = vi.fn();
 const startPresence = vi.fn(() => stopPresence);
@@ -100,6 +102,7 @@ describe("ParticipantPage", () => {
     stopPresence.mockClear();
     rejectWith = null;
     own = null;
+    ownTeamId = null;
     show(null);
   });
   afterEach(cleanup);
@@ -127,6 +130,19 @@ describe("ParticipantPage", () => {
     setup();
     expect(screen.getByLabelText("¿Cuál prefieres?")).toBeTruthy();
     expect(screen.queryByText("Este tipo de actividad estará disponible pronto")).toBeNull();
+  });
+
+  it("voto entre equipos: recibe teams y el equipo propio, y envía el teamId", async () => {
+    const teams = [{ id: "t1", name: "Jade", mission: "m" }, { id: "t2", name: "Maíz", mission: "m" }];
+    ownTeamId = "t1";
+    show(open({ teams, activity: { ...mc(), type: "team-vote", config: { allowOwnTeam: false }, resultMode: "bar-chart" } as never }));
+    callFunction.mockResolvedValue({});
+    const { u } = setup();
+    expect((screen.getByRole("button", { name: /Equipo 1 · Jade/ }) as HTMLButtonElement).disabled).toBe(true);
+    await u.click(screen.getByRole("button", { name: /Equipo 2 · Maíz/ }));
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(callFunction.mock.calls[0]?.[1]).toMatchObject({ value: { teamId: "t2" } });
+    ownTeamId = null;
   });
 
   it("escala: envía el número exacto", async () => {

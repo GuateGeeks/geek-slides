@@ -51,3 +51,22 @@ export async function importTeamsDemo(ctx: CallContext, n = 8): Promise<{ presen
   };
   return handleImportPresentation(ctx, { requestId: rid(), presentation: file });
 }
+
+/** Demo con equipos y dos slides extra: `slide-05` (voto, activity-05) y `slide-06` (entrega, activity-06). */
+export async function importTeamActivitiesDemo(ctx: CallContext, n = 4): Promise<{ presentationId: string; versionId: string }> {
+  const file = loadDemo();
+  file.presentationId = "demo-equipos-actividades";
+  file.settings = {
+    ...file.settings,
+    teams: Array.from({ length: n }, (_, i) => ({ id: `t${i + 1}`, name: `Equipo ${i + 1}`, mission: `Misión ${i + 1}` })),
+  };
+  const common = { revealPolicy: "presenter-controlled", timeLimitSeconds: null } as const;
+  const slide = (id: string, h: number, interaction: PresentationFile["slides"][number]["interaction"]) => ({
+    id, h, v: 0, title: id, content: { type: "markdown" as const, body: "" }, interaction,
+  });
+  file.slides.push(
+    slide("slide-05", 4, { ...common, id: "activity-05", type: "team-vote", prompt: "¿Mejor propuesta?", allowUpdate: false, config: { allowOwnTeam: false }, resultMode: "bar-chart" }),
+    slide("slide-06", 5, { ...common, id: "activity-06", type: "team-link", prompt: "Enlace de su póster", allowUpdate: true, config: { noteMaxLength: 50 }, resultMode: "gallery" }),
+  );
+  return handleImportPresentation(ctx, { requestId: rid(), presentation: file });
+}

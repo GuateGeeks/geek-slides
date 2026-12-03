@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { db } from "../../functions/src/lib/admin";
+import { db, FieldValue } from "../../functions/src/lib/admin";
 import { handleControlSession } from "../../functions/src/sessions/controlSession";
 import { handleCreateSession } from "../../functions/src/sessions/createSession";
 import { handleJoinSession } from "../../functions/src/sessions/joinSession";
 import { handleSubmitResponse } from "../../functions/src/responses/submitResponse";
-import { anon, clearEmulators, host, loadDemo, rid, startedSession } from "./helpers";
+import { anon, clearEmulators, host, importTeamActivitiesDemo, loadDemo, rid, startedSession } from "./helpers";
+import { handleFormTeams } from "../../functions/src/sessions/formTeams";
+import { handleModerateResponse } from "../../functions/src/responses/moderateResponse";
 import { handleImportPresentation } from "../../functions/src/presentations/importPresentation";
 
 beforeEach(clearEmulators);
@@ -277,6 +279,78 @@ describe("submitResponse", () => {
       const { sessionId, sendWords } = await cloudSetup(true);
       await sendWords("bob", ["hola"]);
       expect((await db.doc(`sessions/${sessionId}/responses/activity-wc__bob`).get()).get("moderation")).toBe("approved");
+    });
+  });
+});
+
+describe("voto y entrega por equipo", () => {
+  async function teamSetup(form: boolean) {
+    const { presentationId, versionId } = await importTeamActivitiesDemo(host);
+    const s = await handleCreateSession(host, { requestId: rid(), presentationId, versionId });
+    for (const uid of ["alice", "bob", "carol", "dave"]) await handleJoinSession(anon(uid), { requestId: rid(), code: s.joinCode });
+    let rev = 0;
+    const ctl = async (cmd: Cmd) => {
+      const r = await handleControlSession(host, { requestId: rid(), sessionId: s.sessionId, expectedRevision: rev, ...cmd } as never);
+      rev = r.revision;
+      return r;
+    };
+    if (form) {
+      const f = await handleFormTeams(host, { requestId: rid(), sessionId: s.sessionId, expectedRevision: rev });
+      rev = f.revision;
+    }
+    await ctl({ command: "start" });
+    const teamOf = async (uid: string) => (await db.doc(`sessions/${s.sessionId}/members/${uid}`).get()).get("teamId") as string | undefined;
+    const send = (uid: string, activityId: string, value: unknown) =>
+      handleSubmitResponse(anon(uid), { requestId: rid(), sessionId: s.sessionId, expectedActivityId: activityId, value });
+    return { sessionId: s.sessionId, ctl, teamOf, send };
+  }
+
+  it("sin equipo → INVALID_ARGUMENT «Aún no tienes equipo.»", async () => {
+    const a = await teamSetup(false);
+    await a.ctl({ command: "navigate", targetSlideId: "slide-05" });
+    await expect(a.send("alice", "activity-05", { teamId: "t1" })).rejects.toMatchObject({ code: "INVALID_ARGUMENT", message: "Aún no tienes equipo." });
+    await a.ctl({ command: "navigate", targetSlideId: "slide-06" });
+    await expect(a.send("alice", "activity-06", { url: "https://a.co/x", note: "" })).rejects.toMatchObject({ code: "INVALID_ARGUMENT", message: "Aún no tienes equipo." });
+    expect(await responseCount(a.sessionId)).toBe(0);
+
+    // Equipos formados pero el miembro quedó sin equipo.
+    const b = await teamSetup(true);
+    await db.doc(`sessions/${b.sessionId}/members/alice`).update({ teamId: FieldValue.delete() });
+    await b.ctl({ command: "navigate", targetSlideId: "slide-05" });
+    await expect(b.send("alice", "activity-05", { teamId: "t1" })).rejects.toMatchObject({ code: "INVALID_ARGUMENT", message: "Aún no tienes equipo." });
+  });
+
+  it("votar por el equipo propio → INVALID_ARGUMENT; por otro, se guarda con el teamId", async () => {
+    const { sessionId, ctl, teamOf, send } = await teamSetup(true);
+    await ctl({ command: "navigate", targetSlideId: "slide-05" });
+    const own = (await teamOf("alice"))!;
+    const other = own === "t1" ? "t2" : "t1";
+    const err = await send("alice", "activity-05", { teamId: own }).catch((e) => e);
+    expect(err).toMatchObject({ code: "INVALID_ARGUMENT" });
+    expect(err.message).toContain("No puedes votar por tu propio equipo.");
+    expect(await responseCount(sessionId)).toBe(0);
+    await send("alice", "activity-05", { teamId: other });
+    expect((await db.doc(`sessions/${sessionId}/responses/activity-05__alice`).get()).data()).toMatchObject({
+      value: { teamId: other }, teamId: own,
+    });
+    // team-vote no se modera
+    expect((await db.doc(`sessions/${sessionId}/responses/activity-05__alice`).get()).get("moderation")).toBeUndefined();
+  });
+
+  it("la entrega queda pending y aparece en resultados al aprobarla", async () => {
+    const { sessionId, ctl, teamOf, send } = await teamSetup(true);
+    await ctl({ command: "navigate", targetSlideId: "slide-06" });
+    const own = (await teamOf("alice"))!;
+    await send("alice", "activity-06", { url: " https://canva.com/poster ", note: " nuestro póster " });
+    const ref = db.doc(`sessions/${sessionId}/responses/activity-06__alice`);
+    expect((await ref.get()).data()).toMatchObject({ moderation: "pending", teamId: own, value: { url: "https://canva.com/poster", note: "nuestro póster" } });
+    await expect(send("bob", "activity-06", { url: "http://canva.com/x", note: "" })).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
+    const pub = await ctl({ command: "publishResults" });
+    expect(pub.publicState!.results).toMatchObject({ type: "team-link", respondents: 1, entries: [] });
+    const m = await handleModerateResponse(host, { requestId: rid(), sessionId, responseId: "activity-06__alice", decision: "approve" });
+    expect(m.publicState!.results).toMatchObject({
+      type: "team-link",
+      entries: [{ teamId: own, url: "https://canva.com/poster", note: "nuestro póster" }],
     });
   });
 });

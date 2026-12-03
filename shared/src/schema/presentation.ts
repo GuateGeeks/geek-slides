@@ -1,6 +1,7 @@
 import { z } from "zod";
 import "../locale";
 import { idSchema } from "../ids";
+import { isHttpsUrl } from "../https-url";
 import type { Interaction } from "../interactions/types";
 import type { Team } from "../teams";
 
@@ -11,16 +12,7 @@ export const MAX_PRESENTATION_BYTES = 1_000_000;
 const trimmedText = (min: number, max: number) =>
   z.string().min(min, `debe tener al menos ${min} carácter(es)`).max(max, `no puede superar ${max} caracteres`);
 
-const httpsUrl = z
-  .string()
-  .max(500, "no puede superar 500 caracteres")
-  .refine((u) => {
-    try {
-      return new URL(u).protocol === "https:";
-    } catch {
-      return false;
-    }
-  }, "la URL debe ser https");
+const httpsUrl = z.string().max(500, "no puede superar 500 caracteres").refine(isHttpsUrl, "la URL debe ser https");
 
 const multipleChoiceConfigSchema = z
   .strictObject({
@@ -132,6 +124,16 @@ const scaleConfigSchema = z
     }
   });
 
+const teamVoteConfigSchema = z.strictObject({ allowOwnTeam: z.boolean() });
+
+const teamLinkConfigSchema = z.strictObject({
+  noteMaxLength: z
+    .number()
+    .int("noteMaxLength debe ser entero")
+    .min(0, "noteMaxLength no puede ser negativo")
+    .max(300, "noteMaxLength no puede superar 300"),
+});
+
 const revealPolicy = z.literal("presenter-controlled", { error: 'revealPolicy debe ser "presenter-controlled"' });
 const timeLimit = z
   .number()
@@ -163,6 +165,8 @@ export const interactionSchema = z.discriminatedUnion(
     z.strictObject({ ...base, type: z.literal("word-cloud"), config: wordCloudConfigSchema, resultMode: mode("word-cloud") }),
     z.strictObject({ ...base, type: z.literal("quiz"), config: quizConfigSchema, resultMode: mode("quiz") }),
     z.strictObject({ ...base, type: z.literal("pin"), config: pinConfigSchema, resultMode: mode("scatter") }),
+    z.strictObject({ ...base, type: z.literal("team-vote"), config: teamVoteConfigSchema, resultMode: mode("bar-chart") }),
+    z.strictObject({ ...base, type: z.literal("team-link"), config: teamLinkConfigSchema, resultMode: mode("gallery") }),
   ],
   { error: "tipo de actividad desconocido" },
 );
@@ -267,6 +271,13 @@ const presentationSchema = z
           code: "custom",
           path: ["slides", i, "scoreboard"],
           message: "un slide con scoreboard no puede tener actividad (interaction debe ser null)",
+        });
+      }
+      if ((s.interaction?.type === "team-vote" || s.interaction?.type === "team-link") && !p.settings?.teams) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["slides", i, "interaction", "type"],
+          message: `una actividad ${s.interaction.type} requiere settings.teams`,
         });
       }
       if (s.interaction) {
