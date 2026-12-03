@@ -1,0 +1,1397 @@
+{
+  "schemaVersion": 1,
+  "presentationId": "ia-en-tus-manos",
+  "versionId": "v1",
+  "title": "IA en tus manos: de consumidor a creador",
+  "settings": {
+    "liveResults": true,
+    "autoApproveText": false,
+    "teams": [
+      {
+        "id": "t1",
+        "name": "Emprende",
+        "mission": "Crear una campaña para promover un emprendimiento local."
+      },
+      {
+        "id": "t2",
+        "name": "Antiestafas",
+        "mission": "Diseñar una estrategia para reconocer estafas digitales."
+      },
+      {
+        "id": "t3",
+        "name": "Turismo",
+        "mission": "Promover el turismo responsable en Guatemala."
+      },
+      {
+        "id": "t4",
+        "name": "Aprende",
+        "mission": "Crear un recurso para aprender una habilidad."
+      },
+      {
+        "id": "t5",
+        "name": "Residuos",
+        "mission": "Proponer una forma de reducir residuos en la comunidad."
+      },
+      {
+        "id": "t6",
+        "name": "Entrevista",
+        "mission": "Ayudar a alguien a preparar su primera entrevista de trabajo."
+      },
+      {
+        "id": "t7",
+        "name": "Convivencia",
+        "mission": "Diseñar una campaña de convivencia y ciudadanía digital."
+      },
+      {
+        "id": "t8",
+        "name": "Comunidad",
+        "mission": "Crear una iniciativa comunitaria con recursos limitados."
+      }
+    ]
+  },
+  "slides": [
+    {
+      "id": "portada",
+      "h": 0,
+      "v": 0,
+      "title": "IA en tus manos",
+      "layout": "title",
+      "kicker": "GuateGeeks",
+      "plannedMinute": 0,
+      "content": {
+        "type": "markdown",
+        "body": "De consumidor a creador"
+      },
+      "phone": {
+        "body": "Ya estás dentro. Deja esta página abierta durante todo el taller: aquí verás instrucciones, enlaces y preguntas."
+      },
+      "interaction": null,
+      "notes": "Minuto 0 · 1 min.\nAntes de pulsar Iniciar: el proyector está en la sala de espera con el QR y el código. Espera a que «conectados» se acerque al número de asistentes (o a que pasen 5 minutos de la hora de inicio).\nPanel: pulsa Iniciar. El proyector y los teléfonos pasan a este slide.\nDi: «Bienvenidas y bienvenidos a IA en tus manos. Hoy no venimos a escuchar una charla larga: venimos a jugar, probar, cuestionar y crear con inteligencia artificial, todo desde el teléfono. Al final, cada equipo va a presentar una propuesta para Guatemala».\nPreséntate tú y presenta a las personas de apoyo.\nPlan B: si alguien no logra entrar, una persona de apoyo le ayuda; mientras tanto puede seguir el taller con quien tenga al lado."
+    },
+    {
+      "id": "agenda",
+      "h": 1,
+      "v": 0,
+      "title": "Hoy, en tres horas",
+      "kicker": "Bienvenida",
+      "plannedMinute": 1,
+      "content": {
+        "type": "markdown",
+        "body": "- Entender la IA jugando\n- Pedirle mejor las cosas\n- Comprobar lo que dice\n- En equipo: una propuesta para Guatemala\n- Presentarla en 60 segundos"
+      },
+      "phone": {
+        "body": "**Al terminar vas a poder:**\n\n1. Escribir y mejorar una instrucción para una IA.\n2. Comparar respuestas y comprobarlas con fuentes.\n3. Reconocer límites de la IA y cuidar tus datos.\n4. Crear y presentar una propuesta con tu equipo."
+      },
+      "interaction": null,
+      "notes": "Minuto 1 · 1 min.\nDi: «No hace falta experiencia previa. Si ya usas IA, hoy te tocan retos; si nunca la has usado, vas a salir sabiendo por dónde empezar. Y hay una pausa a la mitad».\nEn el teléfono aparecen los cuatro objetivos del taller."
+    },
+    {
+      "id": "como-participar",
+      "h": 2,
+      "v": 0,
+      "title": "Cómo participar",
+      "kicker": "Bienvenida",
+      "plannedMinute": 2,
+      "content": {
+        "type": "markdown",
+        "body": "- Wi-Fi: **[POR DEFINIR: nombre de la red y contraseña]**\n- Escanea el QR de abajo o entra a la dirección\n- Escribe el código; el alias es opcional\n- Todo se hace desde tu teléfono"
+      },
+      "phone": {
+        "body": "1. Deja esta página abierta todo el taller.\n2. Cuando cambie la pantalla principal, tu teléfono cambia también.\n3. Los botones de herramientas abren otra pestaña: vuelve a esta para responder.\n4. Si se te cierra, escanea el QR otra vez o abre de nuevo la dirección.\n\nWi-Fi: **[POR DEFINIR: nombre de la red y contraseña]**"
+      },
+      "interaction": null,
+      "notes": "Minuto 2 · 1 min.\nSeñala la barra inferior del proyector: la dirección, el código y el QR quedan visibles en todos los slides.\nLee en voz alta el nombre de la red Wi-Fi. Pide a quienes ya entraron que ayuden a quien tengan al lado.\nEl alias es opcional y puede aparecer en la tabla de puntos de los quiz: que no pongan su nombre completo ni datos personales.\nPlan B: si el Wi-Fi no aguanta, quien pueda usa datos móviles; quien no logre entrar participa en pareja. Nadie se queda fuera."
+    },
+    {
+      "id": "enc-experiencia",
+      "h": 3,
+      "v": 0,
+      "title": "¿Cuánto has usado IA?",
+      "kicker": "Encuesta inicial",
+      "plannedMinute": 3,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "interaction": {
+        "id": "act-enc-experiencia",
+        "type": "multiple-choice",
+        "prompt": "¿Cuánto has usado herramientas de IA como ChatGPT o Gemini?",
+        "config": {
+          "options": [
+            {
+              "id": "o1",
+              "label": "Nunca"
+            },
+            {
+              "id": "o2",
+              "label": "Alguna vez"
+            },
+            {
+              "id": "o3",
+              "label": "Varias veces al mes"
+            },
+            {
+              "id": "o4",
+              "label": "Casi a diario"
+            }
+          ],
+          "multiple": false,
+          "minSelections": 1,
+          "maxSelections": 1
+        },
+        "resultMode": "donut",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 3 · 2 min.\nLa actividad se abre sola al llegar al slide. Con unas 30 respuestas (o pasado un minuto), pulsa Publicar resultados: la dona se actualiza sola mientras llegan más.\nDi, sin juzgar: «Tenemos de todo, y eso está bien: quien ya la usa va a ayudar a quien empieza».\nUsa el resultado para ajustar ejemplos: si casi nadie la ha usado, ve más despacio en la Parte 3."
+    },
+    {
+      "id": "enc-palabra",
+      "h": 4,
+      "v": 0,
+      "title": "La IA en una palabra",
+      "kicker": "Encuesta inicial",
+      "plannedMinute": 5,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "phone": {
+        "body": "Escribe **una sola palabra**. No hay respuestas correctas."
+      },
+      "interaction": {
+        "id": "act-enc-palabra",
+        "type": "word-cloud",
+        "prompt": "En una palabra: ¿qué es la IA para ti?",
+        "config": {
+          "maxWords": 1,
+          "maxWordLength": 20
+        },
+        "resultMode": "word-cloud",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 5 · 2 min.\nCada palabra necesita tu aprobación antes de contar. En Moderación aprueba todo lo que no sea ofensivo ni un dato personal.\nCon 40 personas puede convenirte activar «Aprobar textos automáticamente» solo durante este slide (aprueba lo que llegue desde ese momento; lo que ya estaba pendiente sigue esperando). Desactívalo al salir.\nPublica resultados y lee tres o cuatro palabras en voz alta: nota si hay curiosidad, miedo o utilidad, sin corregir a nadie.\nPlan B: si casi nadie escribe, di tres palabras tú y pide que levanten la mano con cuál se identifican."
+    },
+    {
+      "id": "enc-confianza-antes",
+      "h": 5,
+      "v": 0,
+      "title": "Tu confianza hoy",
+      "kicker": "Encuesta inicial",
+      "plannedMinute": 7,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "phone": {
+        "body": "Responde con honestidad: al final del taller te haremos la misma pregunta."
+      },
+      "interaction": {
+        "id": "act-enc-confianza-antes",
+        "type": "scale",
+        "prompt": "¿Qué tan capaz te sientes de usar IA para resolver algo real?",
+        "config": {
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "minLabel": "Nada capaz",
+          "maxLabel": "Muy capaz"
+        },
+        "resultMode": "distribution",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 7 · 1 min.\nPuedes publicar los resultados unos segundos o dejarlos sin publicar: al cierre, el slide «Tu confianza ahora» los compara con este.\nDi: «Es una foto del grupo, no un examen». No lo presentes como medición científica."
+    },
+    {
+      "id": "enc-mapa",
+      "h": 6,
+      "v": 0,
+      "title": "¿Dónde estás tú?",
+      "kicker": "Encuesta inicial",
+      "plannedMinute": 8,
+      "content": {
+        "type": "markdown",
+        "body": "Toca el plano en tu teléfono."
+      },
+      "phone": {
+        "body": "Toca un punto del plano:\n\n- **De izquierda a derecha:** cuánto usas la IA.\n- **De abajo hacia arriba:** cuánto confías en lo que responde."
+      },
+      "interaction": {
+        "id": "act-enc-mapa",
+        "type": "pin",
+        "prompt": "¿Cuánto usas la IA y cuánto confías en ella?",
+        "config": {
+          "xMinLabel": "La uso poco",
+          "xMaxLabel": "La uso mucho",
+          "yMinLabel": "Desconfío",
+          "yMaxLabel": "Confío",
+          "imageUrl": null
+        },
+        "resultMode": "scatter",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 8 · 2 min.\nPublica resultados con unas 30 respuestas.\nLectura: arriba a la derecha, quienes la usan mucho y confían: «hoy vamos a poner a prueba esa confianza». Abajo a la izquierda, quienes empiezan: «bienvenidos, hoy es su día». Si hay puntos abajo a la derecha (la usan mucho y desconfían), pregunta por qué: suele ser una buena conversación.\nCierra la bienvenida en el minuto 10. Mira el Ritmo del panel."
+    },
+    {
+      "id": "seccion-ia",
+      "h": 7,
+      "v": 0,
+      "title": "IA en simple",
+      "layout": "section",
+      "kicker": "Parte 1",
+      "plannedMinute": 10,
+      "content": {
+        "type": "markdown",
+        "body": "10 minutos"
+      },
+      "interaction": null,
+      "notes": "Minuto 10 · transición.\nSi el Ritmo dice que vas atrasado, acorta la explicación del siguiente slide; no recortes los quiz."
+    },
+    {
+      "id": "ia-en-simple",
+      "h": 8,
+      "v": 0,
+      "title": "¿Qué hace un asistente de IA?",
+      "kicker": "Parte 1 · IA en simple",
+      "plannedMinute": 11,
+      "content": {
+        "type": "markdown",
+        "body": "- Aprendió patrones de muchísimos ejemplos\n- Genera la respuesta más probable\n- No «sabe» si es verdad\n- Te ayuda a pensar, escribir y crear"
+      },
+      "phone": {
+        "body": "**En pocas palabras:** un asistente de IA genera texto (o imágenes) a partir de patrones que aprendió de muchísimos ejemplos.\n\nEs útil para pensar, redactar y crear, pero no reemplaza tu criterio: puede equivocarse y sonar muy seguro."
+      },
+      "interaction": null,
+      "notes": "Minuto 11 · 2 min.\nDi: «Piensen en el autocompletado del teléfono, pero muchísimo más grande: el asistente aprendió de una enorme cantidad de textos y arma, palabra por palabra, la respuesta que parece más probable. Eso lo hace muy útil para escribir, resumir o dar ideas. Pero lo probable no siempre es lo cierto».\nEvita jerga, cifras y nombres de modelos: no hacen falta y cambian rápido. No prometas lo que la IA hará en el futuro."
+    },
+    {
+      "id": "quiz-seguridad",
+      "h": 9,
+      "v": 0,
+      "title": "¿Verdadero o falso?",
+      "kicker": "Quiz · 30 segundos",
+      "plannedMinute": 13,
+      "content": {
+        "type": "markdown",
+        "body": "Un asistente de IA puede dar una respuesta falsa con total seguridad."
+      },
+      "interaction": {
+        "id": "act-quiz-seguridad",
+        "type": "quiz",
+        "prompt": "Un asistente de IA puede dar una respuesta falsa con total seguridad.",
+        "config": {
+          "options": [
+            {
+              "id": "o1",
+              "label": "Verdadero"
+            },
+            {
+              "id": "o2",
+              "label": "Falso"
+            }
+          ],
+          "correctOptionId": "o1",
+          "points": 100
+        },
+        "resultMode": "quiz",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": false,
+        "timeLimitSeconds": 30
+      },
+      "notes": "Minuto 13 · 2 min.\nLos tres quiz suman puntos para la tabla del final: 100 por acierto. La cuenta atrás de 30 segundos empieza al llegar al slide.\nAl terminar, pulsa Publicar resultados: el quiz se cierra y cada teléfono muestra «¡Correcto!» o la respuesta correcta.\nRespuesta: Verdadero. Explica: «El asistente no tiene un detector de verdad: genera la respuesta más probable, y suena igual de seguro cuando acierta que cuando se equivoca. Por eso hoy vamos a practicar cómo comprobar»."
+    },
+    {
+      "id": "quiz-prompt",
+      "h": 10,
+      "v": 0,
+      "title": "¿Qué mejora más una respuesta?",
+      "kicker": "Quiz · 30 segundos",
+      "plannedMinute": 15,
+      "content": {
+        "type": "markdown",
+        "body": "Elige una opción en tu teléfono."
+      },
+      "interaction": {
+        "id": "act-quiz-prompt",
+        "type": "quiz",
+        "prompt": "¿Qué suele mejorar más la respuesta de un asistente de IA?",
+        "config": {
+          "options": [
+            {
+              "id": "o1",
+              "label": "Saludarlo con amabilidad"
+            },
+            {
+              "id": "o2",
+              "label": "Darle contexto y decir qué formato quieres"
+            },
+            {
+              "id": "o3",
+              "label": "Usar la menor cantidad de palabras"
+            },
+            {
+              "id": "o4",
+              "label": "Pedirle que no se equivoque"
+            }
+          ],
+          "correctOptionId": "o2",
+          "points": 100
+        },
+        "resultMode": "quiz",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": false,
+        "timeLimitSeconds": 30
+      },
+      "notes": "Minuto 15 · 2 min.\nIgual que el anterior: 30 segundos y luego Publicar resultados (el quiz se cierra).\nRespuesta: darle contexto y decir qué formato quieres. Explica: «Si no le dices para quién es, con qué cuentas y cómo lo quieres, el asistente rellena los huecos con suposiciones. Ser amable no hace daño, pero no le da información. Y pedirle que no se equivoque no lo vuelve más exacto». En la Parte 3 lo van a comprobar ustedes."
+    },
+    {
+      "id": "reglas",
+      "h": 11,
+      "v": 0,
+      "title": "Reglas del taller",
+      "kicker": "Parte 1 · IA en simple",
+      "plannedMinute": 17,
+      "content": {
+        "type": "markdown",
+        "body": "- Se vale preguntar y equivocarse\n- Nada de datos personales, financieros ni médicos\n- Nunca compartas contraseñas ni códigos\n- Respeta a las personas y sus ideas"
+      },
+      "phone": {
+        "body": "**Antes de escribir en cualquier IA:**\n\n1. Nada de nombres completos, direcciones, DPI ni teléfonos, tuyos o de otras personas.\n2. Nada de datos de tarjetas, cuentas bancarias o salud.\n3. Nunca contraseñas ni códigos de verificación.\n4. Si una herramienta te pide crear una cuenta y no quieres, avisa: buscamos una alternativa.\n\nEn esta app, lo que escribes pasa por moderación antes de verse en la pantalla principal."
+      },
+      "interaction": null,
+      "notes": "Minuto 17 · 3 min.\nDi: «Lo que escriben en un servicio externo como ChatGPT o Gemini puede guardarse y usarse según las condiciones de ese servicio; no lo controlamos nosotros. Por eso, en los ejercicios de hoy, nada de datos personales, financieros, médicos ni contraseñas».\nAclara que nadie tiene que comprar nada ni instalar nada para participar, y que crear una cuenta en una herramienta externa es opcional: si alguien no quiere, trabaja con su equipo.\nSobre esta app: el alias es opcional y las respuestas se guardan hasta 30 días después de la sesión (lo dice la pantalla de entrada).\nPide permiso antes de tomar fotos de personas o de sus trabajos."
+    },
+    {
+      "id": "seccion-quickdraw",
+      "h": 12,
+      "v": 0,
+      "title": "¿Puede la IA adivinar tu dibujo?",
+      "layout": "section",
+      "kicker": "Parte 2",
+      "plannedMinute": 20,
+      "content": {
+        "type": "markdown",
+        "body": "Quick, Draw! · 15 minutos"
+      },
+      "interaction": null,
+      "notes": "Minuto 20 · transición.\nDi: «Vamos a jugar. Una IA va a intentar adivinar lo que dibujan, mientras lo dibujan»."
+    },
+    {
+      "id": "quickdraw-jugar",
+      "h": 13,
+      "v": 0,
+      "title": "A dibujar",
+      "kicker": "Parte 2 · Quick, Draw!",
+      "plannedMinute": 21,
+      "timerSeconds": 360,
+      "content": {
+        "type": "markdown",
+        "body": "- Abre Quick, Draw! desde tu teléfono\n- Dibuja con el dedo lo que te pida\n- Fíjate qué adivina y qué no\n- Recuerda tu mejor acierto y tu error más raro"
+      },
+      "phone": {
+        "body": "1. Toca **Abrir Quick, Draw!** (se abre en otra pestaña).\n2. Empieza a jugar y dibuja con el dedo lo que te pida.\n3. Juega una o dos rondas.\n4. Fíjate en qué dibujos adivina y en cuáles no. ¿Por qué crees que pasa?\n5. Cuando suene el tiempo, vuelve a esta pestaña.",
+        "links": [
+          {
+            "label": "Abrir Quick, Draw!",
+            "url": "https://quickdraw.withgoogle.com/"
+          }
+        ]
+      },
+      "interaction": null,
+      "notes": "Minuto 21 · 6 min.\nPanel: pulsa Iniciar 6:00 en el cronómetro. Se pone ámbar cuando quedan 2 minutos: avísalo en voz alta.\nCircula con las personas de apoyo y ayuda a quien no logre abrir el juego.\nNo lo presentes como prueba de inteligencia general: es un juego que reconoce dibujos a partir de ejemplos.\nPlan B: si el sitio no carga o va muy lento, muestra los ejemplos que preparaste (capturas o dibujos en papel o pizarra) y que la sala adivine qué reconocería la IA y qué no; luego sigue con la reflexión."
+    },
+    {
+      "id": "quickdraw-aciertos",
+      "h": 14,
+      "v": 0,
+      "title": "¿Cuántos adivinó?",
+      "kicker": "Parte 2 · Quick, Draw!",
+      "plannedMinute": 28,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "interaction": {
+        "id": "act-quickdraw-aciertos",
+        "type": "multiple-choice",
+        "prompt": "En tu mejor ronda, ¿cuántos de tus dibujos adivinó?",
+        "config": {
+          "options": [
+            {
+              "id": "o1",
+              "label": "Casi ninguno"
+            },
+            {
+              "id": "o2",
+              "label": "Menos de la mitad"
+            },
+            {
+              "id": "o3",
+              "label": "Más de la mitad"
+            },
+            {
+              "id": "o4",
+              "label": "Casi todos"
+            }
+          ],
+          "multiple": false,
+          "minSelections": 1,
+          "maxSelections": 1
+        },
+        "resultMode": "bar-chart",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 28 · 2 min.\nPublica resultados con la mayoría respondida.\nPregunta en voz alta: «¿Alguien tuvo un error curioso?». Escucha dos historias cortas."
+    },
+    {
+      "id": "quickdraw-reflexion",
+      "h": 15,
+      "v": 0,
+      "title": "¿Por qué falló?",
+      "kicker": "Parte 2 · Quick, Draw!",
+      "plannedMinute": 30,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "phone": {
+        "body": "Piensa en cómo aprendió: con muchísimos dibujos de otras personas. Una o dos frases bastan."
+      },
+      "interaction": {
+        "id": "act-quickdraw-reflexion",
+        "type": "free-text",
+        "prompt": "¿Por qué crees que la IA no reconoció alguno de tus dibujos?",
+        "config": {
+          "maxLength": 200
+        },
+        "resultMode": "moderated-list",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 30 · 3 min.\nEn Moderación aprueba 4–6 respuestas variadas y publica. Rechaza lo ofensivo o lo que traiga datos personales.\nIdeas que conviene sacar: aprende de ejemplos; si tu forma de dibujar se parece poco a la de la mayoría, falla; no «entiende» como una persona; lo que no estaba en sus ejemplos le cuesta.\nConecta: «Los asistentes de texto funcionan parecido: responden según patrones de lo que vieron»."
+    },
+    {
+      "id": "quickdraw-idea",
+      "h": 16,
+      "v": 0,
+      "title": "La idea",
+      "layout": "statement",
+      "plannedMinute": 33,
+      "content": {
+        "type": "markdown",
+        "body": "La IA aprende de ejemplos: acierta con lo que se parece a lo que vio y adivina lo demás."
+      },
+      "interaction": null,
+      "notes": "Minuto 33 · 2 min.\nLee la frase y deja que respire.\nPuente: «Por eso, cuanto mejor le explicas lo que necesitas, menos tiene que adivinar. Vamos a probarlo»."
+    },
+    {
+      "id": "seccion-prompt",
+      "h": 17,
+      "v": 0,
+      "title": "Tu cerebro + IA",
+      "layout": "section",
+      "kicker": "Parte 3",
+      "plannedMinute": 35,
+      "content": {
+        "type": "markdown",
+        "body": "Pedir, mejorar y comparar · 20 minutos"
+      },
+      "interaction": null,
+      "notes": "Minuto 35 · transición.\nDi: «Una instrucción para una IA se llama prompt. Hoy vamos a escribir uno, mejorarlo y comparar»."
+    },
+    {
+      "id": "prompt-v1",
+      "h": 18,
+      "v": 0,
+      "title": "Primer intento",
+      "kicker": "Parte 3 · Tu cerebro + IA",
+      "plannedMinute": 36,
+      "timerSeconds": 240,
+      "content": {
+        "type": "markdown",
+        "body": "- Abre ChatGPT o Gemini\n- Pide una idea para promover un pequeño negocio local\n- Escríbelo como se te ocurra\n- Guarda la respuesta: la vamos a mejorar"
+      },
+      "phone": {
+        "body": "1. Toca **ChatGPT** o **Gemini** (se abre en otra pestaña).\n2. Pídele una idea para promover un pequeño negocio local: una tienda, una panadería, un taller… el que conozcas.\n3. Escríbelo como lo harías normalmente.\n4. Lee la respuesta: ¿te sirve tal como está?\n\nRecuerda: nada de datos personales.",
+        "links": [
+          {
+            "label": "Abrir ChatGPT",
+            "url": "https://chatgpt.com/"
+          },
+          {
+            "label": "Abrir Gemini",
+            "url": "https://gemini.google.com/"
+          }
+        ]
+      },
+      "interaction": null,
+      "notes": "Minuto 36 · 4 min.\nPanel: pulsa Iniciar 4:00.\nAlgunas herramientas pueden pedir iniciar sesión o tener límites de uso: si alguien no puede entrar, que use la otra o que trabaje con la persona de al lado.\nPlan B sin internet: que escriban su instrucción en las notas del teléfono. En el siguiente paso la mejoran con la plantilla aunque no vean respuesta, y la comparan en pareja."
+    },
+    {
+      "id": "prompt-plantilla",
+      "h": 19,
+      "v": 0,
+      "title": "Una instrucción completa",
+      "kicker": "Parte 3 · Tu cerebro + IA",
+      "plannedMinute": 41,
+      "content": {
+        "type": "markdown",
+        "body": "- **Tarea:** qué necesitas\n- **Contexto y audiencia:** la situación y para quién\n- **Recursos y restricciones:** con qué cuentas, qué evitar\n- **Formato:** cómo quieres la respuesta\n- Pide que señale qué debes verificar"
+      },
+      "phone": {
+        "body": "Toca el recuadro para seleccionarlo, cópialo y cambia lo que está entre corchetes:\n\n```\nAyúdame a [tarea]. Contexto: [situación]. Audiencia: [personas]. Disponemos de [recursos]. Restricciones: [límites]. Entrega [formato]. Señala supuestos y datos que debo verificar.\n```\n\n**Ejemplo:**\n\n```\nPropón tres ideas de publicaciones para una panadería de barrio en Guatemala. El público son vecinos de 18 a 40 años; contamos con un teléfono y presupuesto limitado. Usa un tono cercano y presenta una tabla con idea, texto breve y llamada a la acción. No inventes precios ni datos sobre clientes.\n```"
+      },
+      "interaction": null,
+      "notes": "Minuto 41 · 2 min.\nLee el ejemplo en voz alta y señala cada ingrediente: tarea (tres ideas de publicaciones), contexto (panadería de barrio), audiencia (vecinos de 18 a 40), recursos (un teléfono, poco presupuesto), formato (tabla) y restricción (no inventar precios ni datos).\nEn el teléfono, la plantilla y el ejemplo están en recuadros que se seleccionan enteros con un toque."
+    },
+    {
+      "id": "prompt-v2",
+      "h": 20,
+      "v": 0,
+      "title": "Segundo intento",
+      "kicker": "Parte 3 · Tu cerebro + IA",
+      "plannedMinute": 43,
+      "timerSeconds": 420,
+      "content": {
+        "type": "markdown",
+        "body": "- Reescribe tu instrucción con la plantilla\n- Compárala con tu primer intento\n- Si puedes, pruébala en la otra herramienta\n- ¿Qué es más útil? ¿Qué habría que comprobar?"
+      },
+      "phone": {
+        "body": "1. Copia la plantilla y complétala con tu negocio.\n2. Pide lo mismo que antes, ahora con contexto, audiencia, recursos, límites y formato.\n3. Si puedes, pega la misma instrucción en la otra herramienta.\n4. Compara: ¿cuál respuesta es más útil, clara y viable? ¿Qué datos habría que comprobar?\n\n```\nAyúdame a [tarea]. Contexto: [situación]. Audiencia: [personas]. Disponemos de [recursos]. Restricciones: [límites]. Entrega [formato]. Señala supuestos y datos que debo verificar.\n```",
+        "links": [
+          {
+            "label": "Abrir ChatGPT",
+            "url": "https://chatgpt.com/"
+          },
+          {
+            "label": "Abrir Gemini",
+            "url": "https://gemini.google.com/"
+          }
+        ]
+      },
+      "interaction": null,
+      "notes": "Minuto 43 · 7 min.\nPanel: pulsa Iniciar 7:00. Avisa cuando queden 2 minutos.\nSi la segunda herramienta no está disponible, que comparen sus dos instrucciones (la primera y la mejorada) en la misma.\nCircula y pide a dos o tres personas que te cuenten su mejor cambio: te servirán de ejemplo en el siguiente slide."
+    },
+    {
+      "id": "prompt-mejora",
+      "h": 21,
+      "v": 0,
+      "title": "Tu mejor cambio",
+      "kicker": "Parte 3 · Tu cerebro + IA",
+      "plannedMinute": 50,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "phone": {
+        "body": "Por ejemplo: «Le dije para quién era y le pedí una tabla»."
+      },
+      "interaction": {
+        "id": "act-prompt-mejora",
+        "type": "free-text",
+        "prompt": "¿Qué cambio en tu instrucción mejoró más la respuesta?",
+        "config": {
+          "maxLength": 240
+        },
+        "resultMode": "moderated-list",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 50 · 3 min.\nAprueba 4–6 respuestas concretas y distintas entre sí, publica y léelas en voz alta. Rechaza las que traigan datos personales.\nRemata: «Lo que más ayuda casi siempre es lo mismo: decir para quién, con qué contamos y cómo queremos la respuesta»."
+    },
+    {
+      "id": "prompt-ingrediente",
+      "h": 22,
+      "v": 0,
+      "title": "¿Qué ingrediente ayudó más?",
+      "kicker": "Parte 3 · Tu cerebro + IA",
+      "plannedMinute": 53,
+      "content": {
+        "type": "markdown",
+        "body": "Elige hasta dos en tu teléfono."
+      },
+      "interaction": {
+        "id": "act-prompt-ingrediente",
+        "type": "multiple-choice",
+        "prompt": "¿Qué ingredientes ayudaron más a tu instrucción? Elige hasta dos.",
+        "config": {
+          "options": [
+            {
+              "id": "o1",
+              "label": "Contexto"
+            },
+            {
+              "id": "o2",
+              "label": "Audiencia"
+            },
+            {
+              "id": "o3",
+              "label": "Recursos"
+            },
+            {
+              "id": "o4",
+              "label": "Restricciones"
+            },
+            {
+              "id": "o5",
+              "label": "Formato"
+            },
+            {
+              "id": "o6",
+              "label": "Pedir qué verificar"
+            }
+          ],
+          "multiple": true,
+          "minSelections": 1,
+          "maxSelections": 2
+        },
+        "resultMode": "bar-chart",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 53 · 2 min.\nPublica resultados. Comenta el más elegido y el menos elegido.\nPuente: «Pedir qué verificar es justo lo que viene: no todo lo que dice la IA es cierto»."
+    },
+    {
+      "id": "seccion-verificar",
+      "h": 23,
+      "v": 0,
+      "title": "No todo lo que dice la IA es cierto",
+      "layout": "section",
+      "kicker": "Parte 4",
+      "plannedMinute": 55,
+      "content": {
+        "type": "markdown",
+        "body": "Verificar · 15 minutos"
+      },
+      "interaction": null,
+      "notes": "Minuto 55 · transición.\nDi: «Les voy a mostrar algo que podría llegarles por redes sociales»."
+    },
+    {
+      "id": "caso",
+      "h": 24,
+      "v": 0,
+      "title": "Lo dice un estudio",
+      "kicker": "Parte 4 · Verificar",
+      "plannedMinute": 56,
+      "content": {
+        "type": "markdown",
+        "body": "> «Un estudio del Instituto Ceiba de Estudios Digitales demostró que el 80 % de los pequeños negocios que empiezan a usar inteligencia artificial duplican sus ventas en seis meses.»"
+      },
+      "phone": {
+        "body": "Lee la afirmación con calma. Antes de buscar nada: ¿te suena creíble? ¿Qué parte se podría comprobar?\n\n```\nUn estudio del Instituto Ceiba de Estudios Digitales demostró que el 80 % de los pequeños negocios que empiezan a usar inteligencia artificial duplican sus ventas en seis meses.\n```"
+      },
+      "interaction": null,
+      "notes": "MATERIAL DE PRÁCTICA, ficticio: la afirmación, la cifra y el Instituto Ceiba de Estudios Digitales son inventados para este ejercicio; ese estudio no existe. No lo digas todavía: se revela en el slide «Era material de práctica» (minuto 66).\nMinuto 56 · 1 min.\nPreséntala con naturalidad, como algo que circula en redes o que te respondió una IA. Léela en voz alta.\nSi alguien dice ya que es falsa, felicítalo y pídele que lo demuestre en la investigación: el objetivo es practicar cómo comprobar, no adivinar."
+    },
+    {
+      "id": "caso-creer",
+      "h": 25,
+      "v": 0,
+      "title": "¿Le crees?",
+      "kicker": "Parte 4 · Verificar",
+      "plannedMinute": 57,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "interaction": {
+        "id": "act-caso-creer",
+        "type": "multiple-choice",
+        "prompt": "¿Le crees a esta afirmación?",
+        "config": {
+          "options": [
+            {
+              "id": "o1",
+              "label": "Sí, la creo"
+            },
+            {
+              "id": "o2",
+              "label": "Suena exagerada"
+            },
+            {
+              "id": "o3",
+              "label": "No sé: habría que comprobarla"
+            },
+            {
+              "id": "o4",
+              "label": "No la creo"
+            }
+          ],
+          "multiple": false,
+          "minSelections": 1,
+          "maxSelections": 1
+        },
+        "resultMode": "bar-chart",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 57 · 1 min.\nPublica resultados rápido y comenta sin revelar nada. Si muchas personas la creen, no lo señales como error: es exactamente lo que vamos a practicar."
+    },
+    {
+      "id": "caso-investigar",
+      "h": 26,
+      "v": 0,
+      "title": "Investiga",
+      "kicker": "Parte 4 · Verificar",
+      "plannedMinute": 58,
+      "timerSeconds": 300,
+      "content": {
+        "type": "markdown",
+        "body": "- ¿Qué dato exacto se puede comprobar?\n- Busca la fuente original: ¿existe el estudio?\n- Revisa fecha, lugar y quién lo dice\n- Una lista de enlaces no es evidencia: ábrelos"
+      },
+      "phone": {
+        "body": "1. Identifica lo verificable: la cifra, el plazo y quién lo dice.\n2. Búscalo en Perplexity o en tu buscador de siempre.\n3. Abre las fuentes que encuentres: ¿existe el instituto? ¿existe el estudio? ¿de cuándo es y de dónde?\n4. Anota qué encontraste y qué sigue sin saberse.\n\nLa afirmación, para copiarla:\n\n```\nUn estudio del Instituto Ceiba de Estudios Digitales demostró que el 80 % de los pequeños negocios que empiezan a usar inteligencia artificial duplican sus ventas en seis meses.\n```",
+        "links": [
+          {
+            "label": "Abrir Perplexity",
+            "url": "https://www.perplexity.ai/"
+          }
+        ]
+      },
+      "interaction": null,
+      "notes": "Minuto 58 · 5 min.\nPanel: pulsa Iniciar 5:00.\nRecorre la sala: si alguien muestra que una IA «confirmó» la afirmación, guárdalo para la revelación.\nPlan B: si Perplexity no está disponible, que usen su buscador habitual. Sin internet: en parejas, que escriban qué buscarían, dónde y qué les haría desconfiar."
+    },
+    {
+      "id": "caso-hallazgo",
+      "h": 27,
+      "v": 0,
+      "title": "¿Qué encontraste?",
+      "kicker": "Parte 4 · Verificar",
+      "plannedMinute": 63,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "interaction": {
+        "id": "act-caso-hallazgo",
+        "type": "free-text",
+        "prompt": "¿Qué encontraste y qué sigue sin saberse?",
+        "config": {
+          "maxLength": 280
+        },
+        "resultMode": "moderated-list",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 63 · 3 min.\nAprueba 4–6 respuestas que muestren caminos distintos: «no encontré el estudio», «el instituto no aparece», «no dice de qué país ni de cuándo», «una IA me lo confirmó sin fuente». Publica.\nPregunta: «¿Alguien encontró la fuente original?». Nadie debería: no existe."
+    },
+    {
+      "id": "caso-revelacion",
+      "h": 28,
+      "v": 0,
+      "title": "Era material de práctica",
+      "layout": "statement",
+      "plannedMinute": 66,
+      "content": {
+        "type": "markdown",
+        "body": "Ese estudio no existe. Convincente no es lo mismo que cierto."
+      },
+      "phone": {
+        "body": "La afirmación del ejercicio era **inventada** para practicar. Si alguna herramienta te la «confirmó» o te dio enlaces que no hablaban de ella, ahí está la lección."
+      },
+      "interaction": null,
+      "notes": "Minuto 66 · 1 min.\nRevela: «La inventamos nosotros para practicar: el instituto, la cifra y el estudio no existen».\nSi alguna IA la confirmó o dio una lista de enlaces, úsalo: una respuesta convincente o una lista de enlaces no son evidencia por sí solas."
+    },
+    {
+      "id": "verificar-pasos",
+      "h": 29,
+      "v": 0,
+      "title": "Antes de creer o compartir",
+      "kicker": "Parte 4 · Verificar",
+      "plannedMinute": 67,
+      "content": {
+        "type": "markdown",
+        "body": "1. ¿Qué se afirma exactamente?\n2. ¿Quién lo dice? Busca la fuente original\n3. ¿De cuándo es y de dónde?\n4. ¿Qué sigue sin saberse?"
+      },
+      "phone": {
+        "body": "**Antes de creer o compartir:**\n\n1. ¿Qué se afirma exactamente?\n2. ¿Quién lo dice? Busca la fuente original o una especializada.\n3. ¿De cuándo es y de dónde?\n4. ¿Qué sigue sin saberse?\n\nLo mismo vale para imágenes y videos: pueden estar manipulados o generados con IA."
+      },
+      "interaction": null,
+      "notes": "Minuto 67 · 1 min.\nRepasa los cuatro pasos. Menciona que lo mismo aplica a la desinformación en redes y a imágenes manipuladas o generadas con IA.\nEstos pasos van en el kit del final."
+    },
+    {
+      "id": "quiz-privacidad",
+      "h": 30,
+      "v": 0,
+      "title": "Te llegó un correo del banco",
+      "kicker": "Quiz · 30 segundos",
+      "plannedMinute": 68,
+      "content": {
+        "type": "markdown",
+        "body": "Quieres que una IA te ayude a responderlo. ¿Qué es lo más seguro?"
+      },
+      "interaction": {
+        "id": "act-quiz-privacidad",
+        "type": "quiz",
+        "prompt": "Quieres que una IA te ayude a responder un correo de tu banco. ¿Qué es lo más seguro?",
+        "config": {
+          "options": [
+            {
+              "id": "o1",
+              "label": "Pegar el correo con tu número de cuenta"
+            },
+            {
+              "id": "o2",
+              "label": "Describir la situación sin tus datos"
+            },
+            {
+              "id": "o3",
+              "label": "Incluir el código que te llegó por SMS"
+            },
+            {
+              "id": "o4",
+              "label": "Subir una foto de tu tarjeta"
+            }
+          ],
+          "correctOptionId": "o2",
+          "points": 100
+        },
+        "resultMode": "quiz",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": false,
+        "timeLimitSeconds": 30
+      },
+      "notes": "Minuto 68 · 2 min.\n30 segundos y luego Publicar resultados (el quiz se cierra).\nRespuesta: describir la situación sin tus datos. Explica: «La IA puede ayudarte con el tono o la estructura sin conocer tu cuenta, tu tarjeta ni tus códigos. Y un código que te llega por SMS no se comparte con nadie: ni con una IA ni con alguien que diga ser del banco».\nAnuncia la pausa."
+    },
+    {
+      "id": "pausa",
+      "h": 31,
+      "v": 0,
+      "title": "Volvemos en 10 minutos",
+      "layout": "section",
+      "kicker": "Pausa",
+      "plannedMinute": 70,
+      "timerSeconds": 600,
+      "content": {
+        "type": "markdown",
+        "body": "Aprovecha para cargar tu teléfono."
+      },
+      "phone": {
+        "body": "Aprovecha para cargar tu teléfono. Al volver formamos equipos: deja esta página abierta."
+      },
+      "interaction": null,
+      "notes": "Minuto 70 · 10 min.\nPanel: pulsa Iniciar 10:00.\nDurante la pausa: revisa el Ritmo, confirma con el jurado que tiene la hoja de la rúbrica y prepara una mesa (o zona) por equipo con su nombre.\nSi hay reconocimientos confirmados, revisa quién los entrega."
+    },
+    {
+      "id": "seccion-reto",
+      "h": 32,
+      "v": 0,
+      "title": "Una solución para Guatemala",
+      "layout": "section",
+      "kicker": "Parte 5",
+      "plannedMinute": 80,
+      "content": {
+        "type": "markdown",
+        "body": "Ocho equipos · ocho misiones"
+      },
+      "interaction": null,
+      "notes": "Minuto 80 · transición.\nDi: «Ahora les toca crear. Cada equipo va a pensar una propuesta para un problema real, usar la IA para mejorarla, verificar lo que afirme y presentarla en 60 segundos»."
+    },
+    {
+      "id": "equipos",
+      "h": 33,
+      "v": 0,
+      "title": "Formamos equipos",
+      "kicker": "Parte 5 · El reto",
+      "plannedMinute": 81,
+      "content": {
+        "type": "markdown",
+        "body": "Mira tu teléfono y repártanse cinco roles:\n\n- Investigación\n- Instrucciones para la IA\n- Verificación\n- Diseño\n- Presentación"
+      },
+      "phone": {
+        "body": "1. Busca a tu equipo: su nombre y color están arriba en tu teléfono.\n2. Lee la tarjeta **Tu misión**.\n3. Repártanse un rol por persona:\n   - **Investigación:** entiende el problema y a quién afecta.\n   - **Instrucciones:** escribe los prompts para la IA.\n   - **Verificación:** comprueba datos y fuentes.\n   - **Diseño:** arma el póster.\n   - **Presentación:** cuenta el pitch de 60 segundos.\n4. Todas las personas opinan; los roles solo ordenan el trabajo."
+      },
+      "interaction": null,
+      "notes": "Minuto 81 · 3 min.\nPanel: en la tarjeta Equipos pulsa Formar equipos. Reparte al azar y parejo a todas las personas conectadas; el proyector muestra «Equipos formados: mira tu teléfono» y cada teléfono, su equipo y su misión. Quien entre después va automáticamente al equipo más pequeño.\nIndica dónde se sienta cada equipo. Si un equipo queda de 3 o 4 personas, alguien combina dos roles; si queda de 6, dos personas comparten uno.\n«Volver a repartir» cambia a todo el mundo de equipo: úsalo solo si algo salió muy mal y antes de que empiecen a trabajar.\nPlan B: si falla la app, numera a las personas del 1 al 8 en voz alta y lee las misiones del siguiente slide."
+    },
+    {
+      "id": "misiones",
+      "h": 34,
+      "v": 0,
+      "title": "Ocho misiones",
+      "kicker": "Parte 5 · El reto",
+      "plannedMinute": 84,
+      "content": {
+        "type": "markdown",
+        "body": "1. **Emprende:** un negocio local\n2. **Antiestafas:** estafas digitales\n3. **Turismo:** turismo responsable\n4. **Aprende:** aprender una habilidad\n5. **Residuos:** menos residuos\n6. **Entrevista:** primera entrevista\n7. **Convivencia:** ciudadanía digital\n8. **Comunidad:** pocos recursos"
+      },
+      "phone": {
+        "body": "Tu misión completa está en la tarjeta **Tu misión**. Con tu equipo, definan:\n\n1. **¿A quién ayudan?**\n2. **¿Qué problema tiene?**\n3. **¿Qué proponen?** Algo viable con lo que hay.\n4. **¿Cuál es el primer paso?**\n\nSu propuesta es una hipótesis: no digan que resuelve el problema sin evidencia."
+      },
+      "interaction": null,
+      "notes": "Minuto 84 · 3 min.\nLee las ocho misiones completas:\n1. Emprende: crear una campaña para promover un emprendimiento local.\n2. Antiestafas: diseñar una estrategia para reconocer estafas digitales.\n3. Turismo: promover el turismo responsable en Guatemala.\n4. Aprende: crear un recurso para aprender una habilidad.\n5. Residuos: proponer una forma de reducir residuos en la comunidad.\n6. Entrevista: ayudar a alguien a preparar su primera entrevista de trabajo.\n7. Convivencia: diseñar una campaña de convivencia y ciudadanía digital.\n8. Comunidad: crear una iniciativa comunitaria con recursos limitados.\nInsiste: «Su solución es una propuesta, una hipótesis. No digan que resuelve un problema demostrado si no tienen evidencia; eso también se valora»."
+    },
+    {
+      "id": "entregables",
+      "h": 35,
+      "v": 0,
+      "title": "Qué entregan",
+      "kicker": "Parte 5 · El reto",
+      "plannedMinute": 87,
+      "content": {
+        "type": "markdown",
+        "body": "- Un póster o tarjeta digital\n- Al menos una fuente revisada, si afirman datos\n- Un riesgo o límite de su propuesta\n- Un pitch de 60 segundos"
+      },
+      "phone": {
+        "body": "**El póster incluye:** problema, público, solución, beneficio, riesgo o límite y fuente si afirman algún dato.\n\n**Guion del pitch (60 segundos):**\n\n- Problema y público: 15 s\n- Solución: 25 s\n- Beneficio y riesgo: 15 s\n- Cierre: 5 s"
+      },
+      "interaction": null,
+      "notes": "Minuto 87 · 2 min.\nExplica los cuatro entregables y el guion del pitch (está en el teléfono).\nAclara que no es obligatorio generar imágenes o videos con IA: pueden tener límites en los planes gratuitos, y un buen póster con texto claro basta."
+    },
+    {
+      "id": "rubrica",
+      "h": 36,
+      "v": 0,
+      "title": "Cómo se valora: 20 puntos",
+      "kicker": "Parte 5 · El reto",
+      "plannedMinute": 89,
+      "content": {
+        "type": "markdown",
+        "body": "- Problema y público claros\n- Solución útil y viable\n- Creatividad y buen uso de la IA\n- Datos verificados y riesgos\n- Comunicación y colaboración"
+      },
+      "phone": {
+        "body": "**El jurado da de 0 a 4 puntos en cada criterio:**\n\n1. Claridad del problema y del público.\n2. Utilidad y viabilidad de la solución.\n3. Creatividad y uso pertinente de la IA.\n4. Verificación de afirmaciones y reconocimiento de riesgos.\n5. Comunicación y colaboración del equipo.\n\nAparte, el público vota por su propuesta favorita (no se puede votar por el propio equipo). La conexión o la experiencia previa no restan puntos."
+      },
+      "interaction": null,
+      "notes": "Minuto 89 · 1 min.\nPresenta al jurado: [POR DEFINIR: quiénes forman el jurado]. La hoja para imprimir está en la guía del facilitador.\nDi: «Es una dinámica amistosa. Nadie pierde puntos por mala conexión ni por no haber usado IA antes»."
+    },
+    {
+      "id": "trabajo-investigar",
+      "h": 37,
+      "v": 0,
+      "title": "Investigar e idear",
+      "kicker": "Trabajo en equipo · 25 min",
+      "plannedMinute": 90,
+      "timerSeconds": 1500,
+      "content": {
+        "type": "markdown",
+        "body": "- Definan a quién ayudan y su problema\n- Generen ideas con IA y elijan una\n- Verifiquen los datos que van a usar\n- Anoten un riesgo y el primer paso"
+      },
+      "phone": {
+        "body": "1. **Investigación:** ¿a quién afecta el problema y cómo?\n2. **Instrucciones:** pidan ideas a la IA con la plantilla (abajo).\n3. Elijan **una** idea viable con pocos recursos.\n4. **Verificación:** comprueben cada dato o cifra que piensen usar y guarden la fuente.\n5. Anoten un **riesgo o límite** y el **primer paso**.\n\n```\nAyúdame a [tarea]. Contexto: [situación]. Audiencia: [personas]. Disponemos de [recursos]. Restricciones: [límites]. Entrega [formato]. Señala supuestos y datos que debo verificar.\n```",
+        "links": [
+          {
+            "label": "Abrir ChatGPT",
+            "url": "https://chatgpt.com/"
+          },
+          {
+            "label": "Abrir Gemini",
+            "url": "https://gemini.google.com/"
+          },
+          {
+            "label": "Abrir Perplexity",
+            "url": "https://www.perplexity.ai/"
+          }
+        ]
+      },
+      "interaction": null,
+      "notes": "Minuto 90 · 25 min.\nPanel: pulsa Iniciar 25:00. El cronómetro sigue corriendo aunque cambies de slide.\nCircula con las personas de apoyo: una visita por equipo en los primeros 10 minutos. Pregunta «¿a quién ayudan?» y «¿cómo saben que es un problema?».\nEn el minuto 105 pasa al slide «¿Cómo va tu equipo?». Avisa cuando queden 2 minutos.\nPlan B sin internet: que trabajen la definición del problema, el público y la propuesta en texto con lo que saben, y marquen qué datos deberán verificar cuando vuelva la conexión. Reconoce que así se practica menos con IA."
+    },
+    {
+      "id": "pulso",
+      "h": 38,
+      "v": 0,
+      "title": "¿Cómo va tu equipo?",
+      "kicker": "Trabajo en equipo",
+      "plannedMinute": 105,
+      "content": {
+        "type": "markdown",
+        "body": "Respondan y sigan trabajando."
+      },
+      "phone": {
+        "body": "Responde y sigue trabajando: los enlaces siguen aquí.",
+        "links": [
+          {
+            "label": "Abrir ChatGPT",
+            "url": "https://chatgpt.com/"
+          },
+          {
+            "label": "Abrir Gemini",
+            "url": "https://gemini.google.com/"
+          },
+          {
+            "label": "Abrir Perplexity",
+            "url": "https://www.perplexity.ai/"
+          }
+        ]
+      },
+      "interaction": {
+        "id": "act-pulso",
+        "type": "multiple-choice",
+        "prompt": "¿Cómo va tu equipo?",
+        "config": {
+          "options": [
+            {
+              "id": "o1",
+              "label": "Vamos bien"
+            },
+            {
+              "id": "o2",
+              "label": "Necesitamos ayuda"
+            },
+            {
+              "id": "o3",
+              "label": "Estamos atascados"
+            }
+          ],
+          "multiple": false,
+          "minSelections": 1,
+          "maxSelections": 1
+        },
+        "resultMode": "bar-chart",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 105 · el cronómetro de 25 min sigue corriendo (termina en el 115).\nMira los resultados en el panel; no hace falta publicarlos. Si aparece «Necesitamos ayuda» o «Estamos atascados», pregunta en voz alta qué equipos son y manda a una persona de apoyo.\nPara un equipo atascado: que elijan a una sola persona a la que ayudar y un solo problema concreto."
+    },
+    {
+      "id": "trabajo-crear",
+      "h": 39,
+      "v": 0,
+      "title": "Crear el póster",
+      "kicker": "Trabajo en equipo · 25 min",
+      "plannedMinute": 115,
+      "timerSeconds": 1500,
+      "content": {
+        "type": "markdown",
+        "body": "- Diseñen el póster o tarjeta en Canva\n- Problema, público, solución y beneficio\n- Riesgo o límite, y fuente si hay datos\n- Ensayen el pitch de 60 segundos"
+      },
+      "phone": {
+        "body": "1. **Diseño:** abre Canva y elige una plantilla con elementos gratuitos.\n2. Incluyan problema, público, solución, beneficio, riesgo o límite y fuente.\n3. No hace falta generar imágenes con IA.\n4. **Presentación:** ensayen el pitch con el guion mientras se termina el diseño.\n\nSin Canva: una tarjeta de texto en las notas del teléfono también vale.",
+        "links": [
+          {
+            "label": "Abrir Canva",
+            "url": "https://www.canva.com/"
+          },
+          {
+            "label": "Abrir ChatGPT",
+            "url": "https://chatgpt.com/"
+          },
+          {
+            "label": "Abrir Gemini",
+            "url": "https://gemini.google.com/"
+          }
+        ]
+      },
+      "interaction": null,
+      "notes": "Minuto 115 · 25 min.\nPanel: pulsa Iniciar 25:00.\nEn el minuto 125 pasa a «Prepara tu pitch» y en el 132 a «Entreguen su póster»; el cronómetro sigue corriendo. Avisa cuando queden 2 minutos.\nCanva puede pedir iniciar sesión: basta con que una persona del equipo tenga acceso. Elijan elementos gratuitos; algunas funciones de IA de Canva pueden estar limitadas en el plan gratuito.\nPlan B: si Canva no está disponible, una tarjeta de texto o una captura de notas desde el teléfono es un entregable válido."
+    },
+    {
+      "id": "pitch-guion",
+      "h": 40,
+      "v": 0,
+      "title": "Prepara tu pitch",
+      "kicker": "Trabajo en equipo",
+      "plannedMinute": 125,
+      "content": {
+        "type": "markdown",
+        "body": "- Problema y público · 15 s\n- Solución · 25 s\n- Beneficio y riesgo · 15 s\n- Cierre · 5 s"
+      },
+      "phone": {
+        "body": "**Guion del pitch (60 segundos):**\n\n1. Problema y público: 15 s\n2. Solución: 25 s\n3. Beneficio y riesgo: 15 s\n4. Cierre: 5 s\n\nEnsayen con el cronómetro del teléfono: 60 segundos pasan rápido.",
+        "links": [
+          {
+            "label": "Abrir Canva",
+            "url": "https://www.canva.com/"
+          }
+        ]
+      },
+      "interaction": null,
+      "notes": "Minuto 125 · el cronómetro de crear sigue corriendo (termina en el 140).\nDi: «Quien presenta, ensaye en voz alta con su equipo. Un minuto pasa rápido: mejor una idea clara que tres a medias»."
+    },
+    {
+      "id": "entrega",
+      "h": 41,
+      "v": 0,
+      "title": "Entreguen su póster",
+      "kicker": "Trabajo en equipo",
+      "plannedMinute": 132,
+      "content": {
+        "type": "markdown",
+        "body": "- Una persona por equipo pega el enlace\n- Agreguen una nota corta\n- Comprueben que el enlace se abre en otro teléfono"
+      },
+      "phone": {
+        "body": "1. En Canva, busca la opción para compartir y copia un enlace para ver el diseño.\n2. Pégalo aquí con una nota corta, por ejemplo el nombre de su propuesta.\n3. Basta una entrega por equipo; si mandan otra, cuenta la más reciente aprobada.\n4. Abran el enlace en otro teléfono para comprobar que se ve.",
+        "links": [
+          {
+            "label": "Abrir Canva",
+            "url": "https://www.canva.com/"
+          }
+        ]
+      },
+      "interaction": {
+        "id": "act-entrega",
+        "type": "team-link",
+        "prompt": "Pega el enlace al póster de tu equipo",
+        "config": {
+          "noteMaxLength": 140
+        },
+        "resultMode": "gallery",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 132 · el cronómetro de crear sigue corriendo (termina en el 140).\nCada enlace necesita tu aprobación. En Moderación, ábrelo en otra pestaña antes de aprobar: comprueba que es su póster y nada inapropiado. Si «Aprobar textos automáticamente» quedó encendido, apágalo antes de este slide.\nPublica resultados: el proyector muestra la galería con un QR por equipo para que la sala vea los pósters.\nPlan B: el equipo que no tenga enlace presenta desde su teléfono o leyendo su tarjeta. No resta puntos."
+    },
+    {
+      "id": "pitches",
+      "h": 42,
+      "v": 0,
+      "title": "60 segundos por equipo",
+      "kicker": "Presentaciones",
+      "plannedMinute": 140,
+      "timerSeconds": 60,
+      "content": {
+        "type": "markdown",
+        "body": "**Orden:** Emprende, Antiestafas, Turismo, Aprende, Residuos, Entrevista, Convivencia y Comunidad.\n\nAl oír «¡Tiempo!», aplauso y pasa el siguiente."
+      },
+      "phone": {
+        "body": "Escucha a cada equipo: fíjate en su problema, su solución y su riesgo. Después vas a votar por tu propuesta favorita (no puedes votar por tu equipo)."
+      },
+      "interaction": null,
+      "notes": "Minuto 140 · 16 min: 60 segundos por equipo y hasta 60 segundos de cambio.\nPanel: cuando empiece a hablar cada equipo, pulsa Iniciar 1:00. Al terminar, el siguiente sube y vuelves a pulsar Iniciar 1:00.\nEl jurado puntúa cada pitch en su hoja (guía del facilitador) mientras ocurre.\nSi quieres mostrar los pósters en el proyector, ábrelos antes en pestañas del navegador desde el botón Abrir de cada entrega (slide «Entreguen su póster») y cambia de ventana en cada pitch; si no, el equipo presenta con su teléfono.\nPlan B: si un equipo no está listo, pasa al siguiente y retómalo al final."
+    },
+    {
+      "id": "voto",
+      "h": 43,
+      "v": 0,
+      "title": "Vota por tu favorita",
+      "kicker": "Votación",
+      "plannedMinute": 156,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono. No puedes votar por tu equipo."
+      },
+      "interaction": {
+        "id": "act-voto",
+        "type": "team-vote",
+        "prompt": "¿Qué propuesta te gustó más?",
+        "config": {
+          "allowOwnTeam": false
+        },
+        "resultMode": "bar-chart",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": false,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 156 · 4 min.\nMientras votan, el jurado suma su rúbrica.\nPublica resultados con la mayoría votada. El voto del público es un reconocimiento aparte del jurado.\nQuien entró después de formar equipos ya tiene equipo asignado. Si a alguien le aparece «Aún no tienes equipo.», que recargue la página; si sigue igual, que vote a mano alzada y súmalo tú."
+    },
+    {
+      "id": "puntos",
+      "h": 44,
+      "v": 0,
+      "title": "Tabla de puntos de los quiz",
+      "kicker": "Votación",
+      "plannedMinute": 160,
+      "content": {
+        "type": "markdown",
+        "body": ""
+      },
+      "scoreboard": true,
+      "interaction": null,
+      "notes": "Minuto 160 · 1 min.\nSuma de los tres quiz: 100 puntos por acierto. Muestra las cinco mejores personas (alias o «Participante N») y el promedio por equipo.\nSi la tabla no aparece o está desactualizada, pulsa Actualizar tabla.\nEs una dinámica amistosa; no forma parte de la rúbrica del jurado."
+    },
+    {
+      "id": "reconocimientos",
+      "h": 45,
+      "v": 0,
+      "title": "Reconocimientos",
+      "kicker": "Votación",
+      "plannedMinute": 161,
+      "content": {
+        "type": "markdown",
+        "body": "- Mejor propuesta\n- Solución más creativa\n- Mejor trabajo colaborativo\n- Favorita del público\n\n**[POR DEFINIR: reconocimientos confirmados y quién los entrega]**"
+      },
+      "interaction": null,
+      "notes": "Minuto 161 · 4 min.\nSon los reconocimientos que sugiere el documento original; confirma antes del evento cuáles se entregan y en qué consisten. No anuncies premios que no estén confirmados.\nLos tres primeros salen de la rúbrica del jurado; «Favorita del público» sale del voto.\nEmpate: prioriza utilidad y verificación, o comparte el reconocimiento.\nPide permiso antes de fotografiar a los equipos o publicar sus trabajos."
+    },
+    {
+      "id": "enc-confianza-despues",
+      "h": 46,
+      "v": 0,
+      "title": "Tu confianza ahora",
+      "kicker": "Cierre",
+      "plannedMinute": 165,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "phone": {
+        "body": "La misma pregunta del inicio. Responde según cómo te sientes ahora."
+      },
+      "interaction": {
+        "id": "act-enc-confianza-despues",
+        "type": "scale",
+        "prompt": "¿Qué tan capaz te sientes de usar IA para resolver algo real?",
+        "config": {
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "minLabel": "Nada capaz",
+          "maxLabel": "Muy capaz",
+          "compareWith": "act-enc-confianza-antes"
+        },
+        "resultMode": "distribution",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 165 · 3 min.\nPublica resultados: el proyector compara con la encuesta del inicio.\nComenta el cambio con prudencia: «Es una foto del grupo, no una medición científica». Si no cambió o bajó, también vale: a veces saber más nos vuelve más prudentes."
+    },
+    {
+      "id": "aprendizaje",
+      "h": 47,
+      "v": 0,
+      "title": "¿Qué te llevas?",
+      "kicker": "Cierre",
+      "plannedMinute": 168,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "phone": {
+        "body": "Por ejemplo: una mejora para tus instrucciones, un paso para verificar o un dato que ya no vas a compartir."
+      },
+      "interaction": {
+        "id": "act-aprendizaje",
+        "type": "free-text",
+        "prompt": "¿Qué vas a hacer distinto la próxima vez que uses IA?",
+        "config": {
+          "maxLength": 240
+        },
+        "resultMode": "moderated-list",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 168 · 4 min.\nAprueba 4–6 respuestas variadas (prompt, verificación, privacidad), publica y lee algunas en voz alta."
+    },
+    {
+      "id": "eval-evento",
+      "h": 48,
+      "v": 0,
+      "title": "¿Qué tal estuvo?",
+      "kicker": "Cierre",
+      "plannedMinute": 172,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "interaction": {
+        "id": "act-eval-evento",
+        "type": "scale",
+        "prompt": "¿Qué tan útil te pareció el taller?",
+        "config": {
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "minLabel": "Nada útil",
+          "maxLabel": "Muy útil"
+        },
+        "resultMode": "distribution",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 172 · 2 min.\nPublicar es opcional. El resultado queda en el reporte de la sesión."
+    },
+    {
+      "id": "sugerencia",
+      "h": 49,
+      "v": 0,
+      "title": "Una sugerencia",
+      "kicker": "Cierre",
+      "plannedMinute": 174,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "interaction": {
+        "id": "act-sugerencia",
+        "type": "free-text",
+        "prompt": "¿Qué mejorarías para la próxima edición?",
+        "config": {
+          "maxLength": 280
+        },
+        "resultMode": "moderated-list",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": true,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 174 · 2 min.\nNo hace falta publicar ni aprobar en vivo: revisa las sugerencias después, en el reporte de la sesión."
+    },
+    {
+      "id": "kit",
+      "h": 50,
+      "v": 0,
+      "title": "Llévate el kit",
+      "kicker": "Cierre",
+      "plannedMinute": 176,
+      "content": {
+        "type": "markdown",
+        "body": "- Plantilla de prompt y ejemplo\n- Herramientas del taller\n- Pasos para verificar y cuidar tus datos\n- Kit completo: **[POR DEFINIR: enlace corto y QR del kit digital]**"
+      },
+      "phone": {
+        "body": "**Plantilla:**\n\n```\nAyúdame a [tarea]. Contexto: [situación]. Audiencia: [personas]. Disponemos de [recursos]. Restricciones: [límites]. Entrega [formato]. Señala supuestos y datos que debo verificar.\n```\n\n**Antes de creer o compartir:** ¿qué se afirma?, ¿quién lo dice?, ¿de cuándo y de dónde es?, ¿qué sigue sin saberse?\n\n**Tus datos:** nada de datos personales, financieros, médicos ni contraseñas en una IA.\n\nKit digital completo: **[POR DEFINIR: enlace del kit digital]**",
+        "links": [
+          {
+            "label": "Abrir ChatGPT",
+            "url": "https://chatgpt.com/"
+          },
+          {
+            "label": "Abrir Gemini",
+            "url": "https://gemini.google.com/"
+          },
+          {
+            "label": "Abrir Perplexity",
+            "url": "https://www.perplexity.ai/"
+          },
+          {
+            "label": "Abrir Canva",
+            "url": "https://www.canva.com/"
+          },
+          {
+            "label": "Abrir Quick, Draw!",
+            "url": "https://quickdraw.withgoogle.com/"
+          }
+        ]
+      },
+      "interaction": null,
+      "notes": "Minuto 176 · 3 min.\nDi que el teléfono ya tiene la plantilla, los pasos y los enlaces a las herramientas; que lo guarden con una captura de pantalla si quieren.\nEl kit completo (plantilla, ejemplos, herramientas, guía de verificación y privacidad, misiones adicionales) se comparte por [POR DEFINIR: enlace corto y QR del kit digital].\nNo incluyas en el kit datos personales de asistentes sin su autorización."
+    },
+    {
+      "id": "cierre",
+      "h": 51,
+      "v": 0,
+      "title": "La IA, en tus manos",
+      "layout": "title",
+      "kicker": "GuateGeeks",
+      "plannedMinute": 179,
+      "content": {
+        "type": "markdown",
+        "body": "Pide con contexto. Verifica. Cuida tus datos. Crea."
+      },
+      "phone": {
+        "body": "Gracias por participar. Pide con contexto, verifica antes de compartir y cuida tus datos."
+      },
+      "interaction": null,
+      "notes": "Minuto 179 · 1 min.\nAgradece a la sala, a las personas de apoyo y al jurado.\nCuando ya no esperes respuestas, pulsa Finalizar sesión (los teléfonos dejan de poder responder). Después revisa y exporta el reporte de la sesión."
+    }
+  ]
+}

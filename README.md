@@ -101,6 +101,12 @@ En el teléfono, hasta 11 valores se muestran como botones; con más, un desliza
 
 Decisiones adicionales: moderar con la misma decisión no actualiza `updatedAt`; un teléfono abierto cuando se borra la sesión recibe `permission-denied` en el estado público (las reglas dependen del documento borrado) y, si ya había leído el estado, lo interpreta como «La sesión ya no existe». Para el panel, el proyector y `/reports`, la regla de lectura de `sessions/{sid}` permite `get` a cualquier usuario autenticado cuando el documento no existe (los ids son aleatorios y no se revela nada), así que muestran «La sesión ya no existe». La tarea de retención registra (solo id y código) y omite las sesiones cuyo borrado falla, sin abortar la corrida. «Mis sesiones» muestra las 50 más recientes.
 
+## La charla
+
+[`presentaciones/ia-en-tus-manos.json`](presentaciones/ia-en-tus-manos.json) es la presentación completa de «IA en tus manos: de consumidor a creador» (GuateGeeks): 180 minutos, 40 personas, ocho equipos, con minuto planificado, cronómetro, instrucciones para el teléfono y notas para quien facilita en cada slide. La guía para conducirla (agenda, moderación, hoja del jurado, contingencias, lista de preparación y lo que sigue por definir) está en [`docs/charla/guia-del-facilitador.md`](docs/charla/guia-del-facilitador.md).
+
+Para usarla: en `/presentations`, «Importar presentación (JSON)» y elige `presentaciones/ia-en-tus-manos.json`; luego «Crear sesión». Los datos que aún no existen (red Wi-Fi, kit digital, reconocimientos, jurado) van como `[POR DEFINIR: …]`: complétalos en el JSON y vuelve a importarlo (se guarda como versión nueva). `tests/unit/shared/charla.test.ts` comprueba que el archivo es válido y que respeta la agenda.
+
 ## Scripts
 
 | Comando | Qué hace |
