@@ -16,6 +16,7 @@ const TYPE_LABEL: Record<Interaction["type"], string> = {
   "multiple-choice": "Opción múltiple",
   "free-text": "Texto libre",
   scale: "Escala",
+  "word-cloud": "Nube de palabras",
 };
 const STATUS_LABEL = { lobby: "En espera", live: "En vivo", ended: "Finalizada" } as const;
 

@@ -230,4 +230,53 @@ describe("submitResponse", () => {
       expect(await responseCount(sessionId)).toBe(1);
     });
   });
+
+  describe("nube de palabras", () => {
+    async function cloudSetup(auto: boolean) {
+      const file = loadDemo() as any;
+      file.slides[2].interaction = {
+        ...file.slides[2].interaction, id: "activity-wc", type: "word-cloud", config: { maxWords: 3, maxWordLength: 20 }, resultMode: "word-cloud",
+      };
+      file.settings = { ...(file.settings ?? {}), autoApproveText: auto };
+      const imp = await handleImportPresentation(host, { requestId: rid(), presentation: file });
+      const s = await handleCreateSession(host, { requestId: rid(), presentationId: imp.presentationId, versionId: imp.versionId });
+      for (const uid of ["alice", "bob"]) await handleJoinSession(anon(uid), { requestId: rid(), code: s.joinCode });
+      const h = makeHelpers(s.sessionId);
+      await h.ctl({ command: "start" });
+      await h.ctl({ command: "navigate", targetSlideId: "slide-03" });
+      const send = (uid: string, words: string[]) => h.send(uid, { words }, { expectedActivityId: "activity-wc" });
+      return { ...s, ...h, sendWords: send };
+    }
+
+    it("sin aprobación automática queda pending, no se publica; al aprobarla sí", async () => {
+      const { sessionId, ctl, sendWords } = await cloudSetup(false);
+      const r = await sendWords("alice", ["  Ágil ", "agil", "equipo"]);
+      expect(r.value).toEqual({ words: ["Ágil", "equipo"] });
+      const ref = db.doc(`sessions/${sessionId}/responses/activity-wc__alice`);
+      expect((await ref.get()).data()).toMatchObject({ moderation: "pending" });
+      const hidden = await ctl({ command: "publishResults" });
+      expect(hidden.publicState.results).toEqual({ type: "word-cloud", respondents: 1, approvedCount: 0, words: [] });
+      await ref.update({ moderation: "approved" });
+      const shown = await ctl({ command: "refreshResults" });
+      expect(shown.publicState.results).toEqual({
+        type: "word-cloud", respondents: 1, approvedCount: 1, words: [{ text: "Ágil", count: 1 }, { text: "equipo", count: 1 }],
+      });
+    });
+
+    it("un reenvío idéntico no cambia el estado de moderación", async () => {
+      const { sessionId, sendWords } = await cloudSetup(false);
+      await sendWords("alice", ["uno", "dos"]);
+      const ref = db.doc(`sessions/${sessionId}/responses/activity-wc__alice`);
+      await ref.update({ moderation: "hidden" });
+      const before = (await ref.get()).data();
+      await sendWords("alice", ["uno", "dos"]);
+      expect((await ref.get()).data()).toEqual(before);
+    });
+
+    it("con aprobación automática entra approved", async () => {
+      const { sessionId, sendWords } = await cloudSetup(true);
+      await sendWords("bob", ["hola"]);
+      expect((await db.doc(`sessions/${sessionId}/responses/activity-wc__bob`).get()).get("moderation")).toBe("approved");
+    });
+  });
 });

@@ -5,6 +5,7 @@ export type {
   MultipleChoiceConfig,
   FreeTextConfig,
   ScaleConfig,
+  WordCloudConfig,
   Interaction,
   ResponseValue,
   ResponseRecord,
@@ -21,6 +22,7 @@ export {
   isModerated,
   moderationText,
 } from "./interactions/moderation";
+export { wordKey } from "./interactions/word-cloud";
 export {
   validateResponse,
   sameResponse,

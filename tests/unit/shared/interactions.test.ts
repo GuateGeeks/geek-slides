@@ -129,11 +129,13 @@ test("nextModeration", () => {
 test("toPublicActivity", () => {
   expect(Object.keys(toPublicActivity(mc)).sort()).toEqual(
     ["allowUpdate", "config", "id", "prompt", "resultMode", "revealPolicy", "timeLimitSeconds", "type"]);
-  expect(SUPPORTED_RESPONSE_TYPES).toEqual(["multiple-choice", "free-text", "scale"]);
+  expect(SUPPORTED_RESPONSE_TYPES).toEqual(["multiple-choice", "free-text", "scale", "word-cloud"]);
 });
 
 test("isModerated y moderationText", () => {
-  expect(MODERATED_TYPES).toEqual(["free-text"]);
+  expect(MODERATED_TYPES).toEqual(["free-text", "word-cloud"]);
+  expect(isModerated("word-cloud")).toBe(true);
+  expect(moderationText({ words: ["a", "b c"] })).toBe("a, b c");
   expect(isModerated("free-text")).toBe(true);
   expect(isModerated("scale")).toBe(false);
   expect(isModerated("multiple-choice")).toBe(false);
@@ -162,4 +164,59 @@ test("aggregate y validateResponse aceptan contexto sin cambiar resultados exist
       expect(aggregate(it, withTeam(recs), ctx)).toEqual(aggregate(it, recs));
     }
   }
+});
+
+describe("word-cloud", () => {
+  const wc = {
+    id: "wc1", type: "word-cloud", prompt: "p", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null,
+    config: { maxWords: 3, maxWordLength: 20 }, resultMode: "word-cloud",
+  } as Interaction;
+  const rec = (id: string, words: string[], moderation: Moderation | null = "approved"): ResponseRecord =>
+    ({ id, value: { words }, moderation, updatedAtMs: 1 });
+
+  test("normaliza: recorta, colapsa, descarta vacías y duplicadas", () => {
+    expect(validateResponse(wc, { words: ["  Ágil ", "agil", "", "muy   útil"] })).toEqual({ ok: true, value: { words: ["Ágil", "muy útil"] } });
+  });
+  test("rechaza sin palabras, más de maxWords, palabras largas y claves extra", () => {
+    expect(validateResponse(wc, { words: [] }).ok).toBe(false);
+    expect(validateResponse(wc, { words: [" ", ""] }).ok).toBe(false);
+    expect(validateResponse(wc, { words: ["a", "b", "c", "d"] }).ok).toBe(false);
+    expect(validateResponse(wc, { words: ["a".repeat(21)] }).ok).toBe(false);
+    expect(validateResponse(wc, { words: ["a".repeat(20)] }).ok).toBe(true);
+    expect(validateResponse(wc, { words: ["a"], x: 1 }).ok).toBe(false);
+    expect(validateResponse(wc, { text: "a" }).ok).toBe(false);
+  });
+  test("agrega solo aprobadas, por respuesta y con la forma más frecuente", () => {
+    const r = aggregate(wc, [
+      rec("1", ["IA", "ia", "Ia"]), rec("2", ["ia", "futuro"]), rec("3", ["miedo"], "pending"), rec("4", ["miedo"], "hidden"), rec("5", ["x"], null),
+    ]);
+    expect(r).toEqual({
+      type: "word-cloud", respondents: 5, approvedCount: 2,
+      words: [{ text: "ia", count: 2 }, { text: "futuro", count: 1 }],
+    });
+  });
+  test("forma más frecuente: gana la más repetida; en empate, la primera en orden es", () => {
+    const r = aggregate(wc, [rec("1", ["Árbol"]), rec("2", ["arbol"]), rec("3", ["arbol"]), rec("4", ["Zeta"]), rec("5", ["zeta"])]);
+    expect(r).toMatchObject({ words: [{ text: "arbol", count: 3 }, { text: "zeta", count: 2 }] });
+  });
+  test("orden: count descendente y empate por localeCompare es", () => {
+    const r = aggregate(wc, [rec("1", ["zorro", "ñandú", "árbol"])]);
+    expect((r as { words: { text: string }[] }).words.map((w) => w.text)).toEqual(["árbol", "ñandú", "zorro"]);
+  });
+  test("limita a 60 palabras", () => {
+    const words = Array.from({ length: 70 }, (_, i) => `p${String(i).padStart(2, "0")}`);
+    const many = words.map((w, i) => rec(String(i), [w]));
+    const r = aggregate(wc, many) as { words: unknown[] };
+    expect(r.words).toHaveLength(60);
+  });
+  test("emojis y HTML son texto", () => {
+    expect(validateResponse(wc, { words: ["🤖", "<b>x</b>"] })).toEqual({ ok: true, value: { words: ["🤖", "<b>x</b>"] } });
+    expect(aggregate(wc, [rec("1", ["<b>x</b>"])])).toMatchObject({ words: [{ text: "<b>x</b>", count: 1 }] });
+  });
+  test("sameResponse y SUPPORTED_RESPONSE_TYPES", () => {
+    expect(SUPPORTED_RESPONSE_TYPES).toContain("word-cloud");
+    expect(sameResponse({ words: ["a", "b"] }, { words: ["a", "b"] })).toBe(true);
+    expect(sameResponse({ words: ["a", "b"] }, { words: ["b", "a"] })).toBe(false);
+    expect(sameResponse({ words: ["a"] }, { words: ["a", "b"] })).toBe(false);
+  });
 });

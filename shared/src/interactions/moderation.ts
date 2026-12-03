@@ -1,7 +1,7 @@
 import type { Interaction, Moderation, ResponseValue } from "./types";
 
 /** Tipos cuyas respuestas pasan por moderación; solo las `approved` cuentan en resultados. */
-export const MODERATED_TYPES: readonly Interaction["type"][] = ["free-text"];
+export const MODERATED_TYPES: readonly Interaction["type"][] = ["free-text", "word-cloud"];
 
 export function isModerated(type: string): boolean {
   return (MODERATED_TYPES as readonly string[]).includes(type);
@@ -10,6 +10,7 @@ export function isModerated(type: string): boolean {
 /** Texto que el presentador revisa al moderar; null si el valor no tiene texto moderable. */
 export function moderationText(value: ResponseValue): string | null {
   if ("text" in value) return value.text;
+  if ("words" in value) return value.words.join(", ");
   return null;
 }
 

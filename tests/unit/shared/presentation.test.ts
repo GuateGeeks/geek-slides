@@ -153,3 +153,27 @@ describe("campos nuevos de slide y equipos", () => {
     expect(issues(p).join("\n")).toContain("settings.teams");
   });
 });
+
+describe("word-cloud en el esquema", () => {
+  const withWc = (config: unknown, resultMode = "word-cloud") => {
+    const p = structuredClone(demo) as any;
+    p.slides[2].interaction = { ...p.slides[2].interaction, type: "word-cloud", config, resultMode };
+    return parsePresentation(p);
+  };
+  test("acepta configuración válida", () => {
+    expect(withWc({ maxWords: 3, maxWordLength: 20 }).ok).toBe(true);
+    expect(withWc({ maxWords: 1, maxWordLength: 1 }).ok).toBe(true);
+    expect(withWc({ maxWords: 5, maxWordLength: 40 }).ok).toBe(true);
+  });
+  test.each([
+    [{ maxWords: 0, maxWordLength: 20 }],
+    [{ maxWords: 6, maxWordLength: 20 }],
+    [{ maxWords: 2.5, maxWordLength: 20 }],
+    [{ maxWords: 3, maxWordLength: 0 }],
+    [{ maxWords: 3, maxWordLength: 41 }],
+    [{ maxWords: 3, maxWordLength: 20, extra: 1 }],
+  ])("rechaza %j", (config) => expect(withWc(config).ok).toBe(false));
+  test("rechaza resultMode incompatible", () => {
+    expect(withWc({ maxWords: 3, maxWordLength: 20 }, "bar-chart").ok).toBe(false);
+  });
+});

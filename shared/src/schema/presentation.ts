@@ -51,6 +51,19 @@ const freeTextConfigSchema = z.strictObject({
     .max(2000, "maxLength no puede superar 2000"),
 });
 
+const wordCloudConfigSchema = z.strictObject({
+  maxWords: z
+    .number()
+    .int("maxWords debe ser entero")
+    .min(1, "maxWords debe ser al menos 1")
+    .max(5, "maxWords no puede superar 5"),
+  maxWordLength: z
+    .number()
+    .int("maxWordLength debe ser entero")
+    .min(1, "maxWordLength debe ser al menos 1")
+    .max(40, "maxWordLength no puede superar 40"),
+});
+
 const scaleConfigSchema = z
   .strictObject({
     min: z.number(),
@@ -99,6 +112,7 @@ export const interactionSchema = z.discriminatedUnion(
     z.strictObject({ ...base, type: z.literal("multiple-choice"), config: multipleChoiceConfigSchema, resultMode: mode("bar-chart") }),
     z.strictObject({ ...base, type: z.literal("free-text"), config: freeTextConfigSchema, resultMode: mode("moderated-list") }),
     z.strictObject({ ...base, type: z.literal("scale"), config: scaleConfigSchema, resultMode: mode("distribution") }),
+    z.strictObject({ ...base, type: z.literal("word-cloud"), config: wordCloudConfigSchema, resultMode: mode("word-cloud") }),
   ],
   { error: "tipo de actividad desconocido" },
 );

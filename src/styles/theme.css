@@ -12,6 +12,14 @@
 
   --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --animate-word-in: word-in 0.4s ease-out both;
+  @keyframes word-in {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+  }
 }
 
 /* Variante para componentes dentro de un ancestro .theme-dark. */

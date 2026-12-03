@@ -58,6 +58,7 @@ function displayValue(interaction: Interaction, value: ResponseValue): string {
     return interaction.config.options.filter((o) => ids.includes(o.id)).map((o) => o.label).join(" | ");
   }
   if (interaction.type === "free-text") return "text" in value ? value.text : "";
+  if (interaction.type === "word-cloud") return "words" in value ? value.words.join(" | ") : "";
   return "value" in value ? String(value.value) : "";
 }
 

@@ -11,6 +11,11 @@ export interface FreeTextConfig {
   maxLength: number;
 }
 
+export interface WordCloudConfig {
+  maxWords: number;
+  maxWordLength: number;
+}
+
 export interface ScaleConfig {
   min: number;
   max: number;
@@ -30,9 +35,10 @@ interface InteractionBase {
 export type Interaction =
   | (InteractionBase & { type: "multiple-choice"; config: MultipleChoiceConfig; resultMode: "bar-chart" })
   | (InteractionBase & { type: "free-text"; config: FreeTextConfig; resultMode: "moderated-list" })
-  | (InteractionBase & { type: "scale"; config: ScaleConfig; resultMode: "distribution" });
+  | (InteractionBase & { type: "scale"; config: ScaleConfig; resultMode: "distribution" })
+  | (InteractionBase & { type: "word-cloud"; config: WordCloudConfig; resultMode: "word-cloud" });
 
-export type ResponseValue = { optionIds: string[] } | { text: string } | { value: number };
+export type ResponseValue = { optionIds: string[] } | { text: string } | { value: number } | { words: string[] };
 
 export type Moderation = "pending" | "approved" | "hidden";
 
@@ -56,7 +62,8 @@ export interface InteractionContext {
 export type ActivityResults =
   | { type: "multiple-choice"; respondents: number; counts: Record<string, number> }
   | { type: "free-text"; respondents: number; approvedCount: number; items: { id: string; text: string }[] }
-  | { type: "scale"; respondents: number; distribution: Record<string, number>; mean: number | null };
+  | { type: "scale"; respondents: number; distribution: Record<string, number>; mean: number | null }
+  | { type: "word-cloud"; respondents: number; approvedCount: number; words: { text: string; count: number }[] };
 
 export type PublicActivity = Pick<
   Interaction,
