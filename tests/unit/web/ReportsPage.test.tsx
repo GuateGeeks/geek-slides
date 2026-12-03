@@ -17,7 +17,7 @@ vi.mock("../../../src/features/reports/download", () => ({ downloadText: (...a: 
 let sessionHook: { session: unknown; loaded: boolean; error: unknown; retry: () => void };
 vi.mock("../../../src/features/sessions/useSessionDoc", () => ({ useSessionDoc: () => sessionHook }));
 vi.mock("../../../src/features/sessions/useVersion", () => ({
-  useVersion: () => ({ version: { title: "Mi charla", slides }, error: null, retry: vi.fn() }),
+  useVersion: () => ({ version: { title: "Mi charla", slides, settings: { teams: [{ id: "t1", name: "Rojos", mission: "m" }, { id: "t2", name: "Azules", mission: "m" }] } }, error: null, retry: vi.fn() }),
 }));
 let records: unknown[] = [];
 let responsesState: { loaded: boolean; error: unknown } = { loaded: true, error: null };
@@ -44,6 +44,30 @@ const slides = [
     id: "s3", h: 2, v: 0, title: "Escala", interaction: {
       ...base, id: "a3", type: "scale", prompt: "¿Cuánto?", resultMode: "distribution",
       config: { min: 1, max: 3, step: 1, minLabel: "Poco", maxLabel: "Mucho" },
+    },
+  },
+  {
+    id: "s4", h: 3, v: 0, title: "Voto", interaction: { ...base, id: "a4", type: "team-vote", prompt: "¿Mejor equipo?", config: { allowOwnTeam: true }, resultMode: "bar-chart" },
+  },
+  {
+    id: "s5", h: 4, v: 0, title: "Nube", interaction: { ...base, id: "a5", type: "word-cloud", prompt: "¿Palabras?", config: { maxWords: 3, maxWordLength: 20 }, resultMode: "word-cloud" },
+  },
+  {
+    id: "s6", h: 5, v: 0, title: "Quiz", interaction: {
+      ...base, id: "a6", type: "quiz", prompt: "¿Capital?", resultMode: "quiz",
+      config: { options: [{ id: "x", label: "Lima" }, { id: "y", label: "Quito" }], correctOptionId: "x", points: 100 },
+    },
+  },
+  {
+    id: "s7", h: 6, v: 0, title: "Pin", interaction: { ...base, id: "a7", type: "pin", prompt: "¿Dónde?", config: { xMinLabel: "", xMaxLabel: "", yMinLabel: "", yMaxLabel: "", imageUrl: null }, resultMode: "scatter" },
+  },
+  {
+    id: "s8", h: 7, v: 0, title: "Entrega", interaction: { ...base, id: "a8", type: "team-link", prompt: "¿Su póster?", config: { noteMaxLength: 100 }, resultMode: "gallery" },
+  },
+  {
+    id: "s9", h: 8, v: 0, title: "Después", interaction: {
+      ...base, id: "a9", type: "scale", prompt: "¿Cuánto después?", resultMode: "distribution",
+      config: { min: 1, max: 3, step: 1, minLabel: "Poco", maxLabel: "Mucho", compareWith: "a3" },
     },
   },
 ];
@@ -74,6 +98,13 @@ beforeEach(() => {
     rec("a2__u2", "a2", { text: "aprobado uno" }, "approved", 4),
     rec("a2__u3", "a2", { text: "oculto uno" }, "hidden", 3),
     rec("a3__u1", "a3", { value: 2 }),
+    { ...rec("a4__u1", "a4", { teamId: "t2" }), teamId: "t1" },
+    rec("a5__u1", "a5", { words: ["cohete"] }, "approved"),
+    rec("a5__u2", "a5", { words: ["oculta"] }, "pending"),
+    rec("a6__u1", "a6", { optionIds: ["x"] }),
+    rec("a7__u1", "a7", { x: 0.2, y: 0.8 }),
+    rec("a8__u1", "a8", { url: "https://poster.dev/a", note: "Nuestro póster" }, "approved"),
+    rec("a9__u1", "a9", { value: 3 }),
   ];
 });
 afterEach(() => {
@@ -85,7 +116,9 @@ describe("ReportsPage", () => {
   it("muestra cada actividad en orden de slides con pregunta, tipo y conteo", () => {
     renderPage();
     const articles = screen.getAllByRole("article");
-    expect(articles.map((a) => within(a).getAllByRole("heading")[0]?.textContent)).toEqual(["¿Color?", "¿Comentarios?", "¿Cuánto?"]);
+    expect(articles.map((a) => within(a).getAllByRole("heading")[0]?.textContent)).toEqual([
+      "¿Color?", "¿Comentarios?", "¿Cuánto?", "¿Mejor equipo?", "¿Palabras?", "¿Capital?", "¿Dónde?", "¿Su póster?", "¿Cuánto después?",
+    ]);
     expect(within(articles[0]!).getByText(/Opción múltiple · 2 respuestas/)).toBeTruthy();
     expect(within(articles[0]!).getByText("Rojo")).toBeTruthy();
     expect(within(articles[1]!).getByText(/Texto libre · 3 respuestas/)).toBeTruthy();
@@ -206,5 +239,34 @@ describe("ReportsPage", () => {
     renderPage();
     const btn = screen.getByRole("button", { name: "Borrar sesión" });
     expect(btn.getAttribute("aria-describedby")).toBe(screen.getByText("Finaliza la sesión para poder borrarla").id);
+  });
+
+  it("etiqueta y muestra resultados de los tipos nuevos con los nombres de equipo", () => {
+    renderPage();
+    const art = (name: string) => screen.getByRole("article", { name });
+    expect(within(art("¿Mejor equipo?")).getByText(/Voto entre equipos · 1 respuesta$/)).toBeTruthy();
+    expect(within(art("¿Mejor equipo?")).getAllByText(/Azules/).length).toBeGreaterThan(0);
+    expect(within(art("¿Palabras?")).getByText(/Nube de palabras · 2 respuestas/)).toBeTruthy();
+    expect(within(art("¿Capital?")).getByText(/Quiz · 1 respuesta$/)).toBeTruthy();
+    expect(within(art("¿Capital?")).getByText(/Lima/)).toBeTruthy();
+    expect(within(art("¿Dónde?")).getByText(/Pin en plano · 1 respuesta$/)).toBeTruthy();
+    expect(within(art("¿Su póster?")).getByText(/Entrega por equipo · 1 respuesta$/)).toBeTruthy();
+  });
+
+  it("tipos moderados (nube, entrega) muestran pendientes/aprobados/ocultos además del resultado", () => {
+    renderPage();
+    const cloud = screen.getByRole("article", { name: "¿Palabras?" });
+    expect(within(within(cloud).getByRole("region", { name: "Pendientes (1)" })).getByText("oculta")).toBeTruthy();
+    expect(within(within(cloud).getByRole("region", { name: "Aprobados (1)" })).getByText("cohete")).toBeTruthy();
+    const link = screen.getByRole("article", { name: "¿Su póster?" });
+    expect(within(link).getByRole("region", { name: "Aprobados (1)" })).toBeTruthy();
+    expect(within(link).getAllByText(/Nuestro póster/).length).toBeGreaterThan(0);
+  });
+
+  it("la escala con compareWith muestra la comparación antes/después", () => {
+    renderPage();
+    const art = screen.getByRole("article", { name: "¿Cuánto después?" });
+    expect(within(art).getAllByText(/Antes/).length).toBeGreaterThan(0);
+    expect(within(screen.getByRole("article", { name: "¿Cuánto?" })).queryByText(/Antes/)).toBeNull();
   });
 });

@@ -70,11 +70,12 @@ describe("buildExport", () => {
       session: { id: "s", status: "ended", versionId: "v1", createdAtMs: 0 },
       presentationTitle: "T", versionLabel: "v1", slug: "d", slides,
       members: [{ uid: "u1", alias: "A", admittedAtMs: 1 }],
+      teams: null,
       responses: [{ id: "act2__u1", uid: "u1", activityId: "act2", value: { text }, moderation: "pending", updatedAtMs: 2, createdAtMs: 1 }],
     });
     const parsed = parseCsv(toCsv(o.rows));
     expect(parsed).toHaveLength(2);
-    expect(parsed[1]).toHaveLength(9);
+    expect(parsed[1]).toHaveLength(10);
     expect(parsed[1]![5]).toBe(text);
   });
   it("escala negativa se exporta sin prefijo", () => {
@@ -83,6 +84,7 @@ describe("buildExport", () => {
       session: { id: "s", status: "ended", versionId: "v1", createdAtMs: 0 },
       presentationTitle: "T", versionLabel: "v1", slug: "d", slides: scale,
       members: [{ uid: "u1", alias: null, admittedAtMs: 1 }],
+      teams: null,
       responses: [{ id: "act3__u1", uid: "u1", activityId: "act3", value: { value: -1.5 }, moderation: null, updatedAtMs: 2, createdAtMs: 1 }],
     });
     expect(parseCsv(toCsv(o.rows))[1]![5]).toBe("-1.5");
@@ -96,6 +98,7 @@ describe("buildExport", () => {
       { uid: "u1", alias: "Ali", admittedAtMs: 1000 },
       { uid: "u3", alias: "Cy", admittedAtMs: 3000 },
     ],
+    teams: null,
     responses: [
       { id: "act1__u2", uid: "u2", activityId: "act1", value: { optionIds: ["b", "a"] }, moderation: null, updatedAtMs: 5000, createdAtMs: 4000 },
       { id: "act2__u1", uid: "u1", activityId: "act2", value: { text: "=1+1" }, moderation: "pending", updatedAtMs: 6000, createdAtMs: 6000 },
@@ -104,11 +107,11 @@ describe("buildExport", () => {
   });
   it("nombre base y cabecera", () => {
     expect(out.baseName).toBe("geek-slides-demo-2026-11-30");
-    expect(out.rows[0]).toEqual(["actividad_id", "pregunta", "tipo", "participante", "alias", "valor", "moderacion", "creado", "actualizado"]);
+    expect(out.rows[0]).toEqual(["actividad_id", "pregunta", "tipo", "participante", "alias", "valor", "moderacion", "creado", "actualizado", "equipo"]);
   });
   it("filas: sin UIDs, miembro desconocido y orden de opciones", () => {
     expect(out.rows).toHaveLength(4);
-    expect(out.rows[1]).toEqual(["act1", "¿Cuál?", "multiple-choice", "Participante 2", "", "Uno | Dos", "", "1970-01-01T00:00:04.000Z", "1970-01-01T00:00:05.000Z"]);
+    expect(out.rows[1]).toEqual(["act1", "¿Cuál?", "multiple-choice", "Participante 2", "", "Uno | Dos", "", "1970-01-01T00:00:04.000Z", "1970-01-01T00:00:05.000Z", ""]);
     expect(out.rows[2]![3]).toBe("Participante 1");
     expect(out.rows[2]![4]).toBe("Ali");
     expect(out.rows[2]![6]).toBe("pending");

@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { aggregate, orderSlides, type Interaction } from "@geek-slides/shared";
+import { aggregate, isModerated, orderSlides, type Interaction, type Team } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { callFunction } from "../../lib/callFunction";
@@ -87,25 +87,33 @@ export function ReportsPage() {
       </div>
       {!loaded && !responsesError && <p role="status">Cargando respuestas…</p>}
       {loaded && !responsesError && activities.map((interaction) => (
-        <ActivityReport key={interaction.id} interaction={interaction} records={records.filter((r) => r.activityId === interaction.id)} />
+        <ActivityReport
+          key={interaction.id}
+          interaction={interaction}
+          records={records.filter((r) => r.activityId === interaction.id)}
+          allRecords={records}
+          teams={version?.settings?.teams ?? null}
+        />
       ))}
     </section>
   );
 }
 
-function ActivityReport({ interaction, records }: { interaction: Interaction; records: ReportRecord[] }) {
+function ActivityReport({ interaction, records, allRecords, teams }: { interaction: Interaction; records: ReportRecord[]; allRecords: ReportRecord[]; teams: Team[] | null }) {
   const Results = getInteractionUi(interaction.type)?.Results;
   const n = records.length;
+  const compareWith = interaction.type === "scale" ? interaction.config.compareWith : undefined;
+  const baseline = compareWith ? allRecords.filter((r) => r.activityId === compareWith) : undefined;
   return (
     <article className="grid gap-3 rounded-lg border border-slate-300 bg-white p-4" aria-label={interaction.prompt}>
       <h2 className="text-xl font-bold">{interaction.prompt}</h2>
       <p className="text-sm font-semibold text-slate-600">
         {TYPE_LABEL[interaction.type]} · {n} {n === 1 ? "respuesta" : "respuestas"}
       </p>
-      {interaction.type === "free-text" ? (
-        <TextGroups records={records} />
-      ) : (
-        Results && <Results results={aggregate(interaction, records)} activity={interaction} />
+      {isModerated(interaction.type) && <TextGroups records={records} />}
+      {/* El texto libre ya se ve completo en los grupos: su resultado agregado repetiría los aprobados. */}
+      {interaction.type !== "free-text" && Results && (
+        <Results results={aggregate(interaction, records, { teams: teams ?? undefined, baseline })} activity={interaction} teams={teams} />
       )}
     </article>
   );

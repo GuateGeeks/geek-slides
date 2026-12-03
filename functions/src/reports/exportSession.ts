@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "../lib/admin";
 import { fail, makeCallable, type CallContext } from "../lib/callable";
 import { recordFromDoc } from "../sessions/results";
-import { loadVersionSlides } from "../sessions/sessionStore";
+import { loadVersion } from "../sessions/sessionStore";
 import { buildExport } from "./buildExport";
 import { toCsv } from "./csv";
 
@@ -28,10 +28,10 @@ export async function handleExportSession(
   const presentationId = session.get("presentationId") as string;
   const versionId = session.get("versionId") as string;
 
-  const [presentation, version, slides, members, responses] = await Promise.all([
+  const [presentation, version, { slides, teams }, members, responses] = await Promise.all([
     db.doc(`presentations/${presentationId}`).get(),
     db.doc(`presentations/${presentationId}/versions/${versionId}`).get(),
-    loadVersionSlides(presentationId, versionId),
+    loadVersion(presentationId, versionId),
     sessionRef.collection("members").get(),
     sessionRef.collection("responses").get(),
   ]);
@@ -47,10 +47,12 @@ export async function handleExportSession(
     versionLabel: (version.get("label") as string | undefined) ?? "",
     slug: (presentation.get("slug") as string | undefined) ?? "sesion",
     slides,
+    teams,
     members: members.docs.map((d) => ({
       uid: d.id,
       alias: (d.get("alias") as string | null | undefined) ?? null,
       admittedAtMs: d.get("admittedAt")?.toMillis() ?? 0,
+      teamId: (d.get("teamId") as string | null | undefined) ?? null,
     })),
     responses: responses.docs.map((d) => ({
       ...recordFromDoc(d),
