@@ -234,3 +234,53 @@ describe("pin en el esquema", () => {
     expect(withPin({ ...labels, imageUrl: null }, "bar-chart").ok).toBe(false);
   });
 });
+
+describe("compareWith y resultMode donut en el esquema", () => {
+  const scale = (id: string, extra: Record<string, unknown> = {}, config: Record<string, unknown> = {}) => ({
+    ...demo.slides[3].interaction, id, config: { min: 1, max: 5, step: 1, minLabel: "a", maxLabel: "b", ...config, ...extra },
+  });
+  // slide-02 (h=1) pasa a ser la escala «antes»; slide-04 (h=3) la «después».
+  const build = (after: Record<string, unknown>, before: Record<string, unknown> = {}) => {
+    const p = structuredClone(demo) as any;
+    p.slides[1].interaction = scale("antes", {}, before);
+    p.slides[3].interaction = scale("despues", after);
+    return p;
+  };
+  test("acepta compareWith a una escala anterior compatible", () => {
+    expect(parsePresentation(build({ compareWith: "antes" })).ok).toBe(true);
+  });
+  test("respeta el orden de proyección (h, luego v), no el del arreglo", () => {
+    const p = build({ compareWith: "antes" });
+    p.slides.reverse();
+    expect(parsePresentation(p).ok).toBe(true);
+  });
+  test.each([
+    ["inexistente", (p: any) => { p.slides[3].interaction.config.compareWith = "nada"; }, /compareWith.*no existe/],
+    ["no es escala", (p: any) => { p.slides[3].interaction.config.compareWith = "activity-03"; }, /compareWith.*escala/],
+    ["posterior", (p: any) => { p.slides[1].interaction.config.compareWith = "despues"; }, /compareWith.*anterior/],
+    ["a sí misma", (p: any) => { p.slides[3].interaction.config.compareWith = "despues"; }, /compareWith.*anterior/],
+    ["min distinto", (p: any) => { p.slides[1].interaction.config.min = 0; p.slides[3].interaction.config.compareWith = "antes"; }, /compareWith.*mismo/],
+    ["max distinto", (p: any) => { p.slides[1].interaction.config.max = 10; p.slides[3].interaction.config.compareWith = "antes"; }, /compareWith.*mismo/],
+    ["step distinto", (p: any) => { p.slides[1].interaction.config.step = 0.5; p.slides[3].interaction.config.compareWith = "antes"; }, /compareWith.*mismo/],
+  ])("rechaza compareWith %s", (_n, mutate, re) => {
+    const p = build({});
+    mutate(p);
+    const r = parsePresentation(p);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.issues.join("\n")).toMatch(re);
+  });
+  test("el issue apunta a slides[i].interaction.config.compareWith", () => {
+    const r = parsePresentation(build({ compareWith: "nada" }));
+    expect(!r.ok && r.issues[0]).toMatch(/^slides\[3\]\.interaction\.config\.compareWith: /);
+  });
+  test("multiple-choice acepta resultMode donut y bar-chart", () => {
+    for (const m of ["donut", "bar-chart"]) {
+      const p = structuredClone(demo) as any;
+      p.slides[1].interaction.resultMode = m;
+      expect(parsePresentation(p).ok).toBe(true);
+    }
+    const bad = structuredClone(demo) as any;
+    bad.slides[1].interaction.resultMode = "pie";
+    expect(parsePresentation(bad).ok).toBe(false);
+  });
+});

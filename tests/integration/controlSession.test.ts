@@ -247,3 +247,51 @@ describe("controlSession", () => {
     expect(JSON.stringify(hidden.publicState)).not.toContain("correctOptionId");
   });
 });
+
+describe("controlSession: comparación antes/después", () => {
+  async function twoScales(compareWith: boolean) {
+    const file = loadDemo() as any;
+    const scale = (id: string, extra: object) => ({
+      ...file.slides[3].interaction, id, config: { min: 1, max: 5, step: 1, minLabel: "a", maxLabel: "b", ...extra },
+    });
+    file.slides[1].interaction = scale("antes", {});
+    file.slides[3].interaction = scale("despues", compareWith ? { compareWith: "antes" } : {});
+    const imp = await handleImportPresentation(host, { requestId: rid(), presentation: file });
+    const s = await handleCreateSession(host, { requestId: rid(), presentationId: imp.presentationId, versionId: imp.versionId });
+    for (const uid of ["alice", "bob"]) await handleJoinSession(anon(uid), { requestId: rid(), code: s.joinCode });
+    const put = async (activityId: string, uid: string, value: number) => {
+      const now = Timestamp.now();
+      await db.doc(`sessions/${s.sessionId}/responses/${activityId}__${uid}`).set({
+        activityId, uid, value: { value }, requestId: rid(), createdAt: now, updatedAt: now,
+      });
+    };
+    const ctl = (cmd: Cmd, rev: number) => handleControlSession(host, { requestId: rid(), sessionId: s.sessionId, expectedRevision: rev, ...cmd } as never);
+    return { put, ctl, sessionId: s.sessionId };
+  }
+
+  it("publicar la escala «después» incluye baseline con las respuestas de la «antes»", async () => {
+    const { put, ctl } = await twoScales(true);
+    await put("antes", "alice", 2);
+    await put("antes", "bob", 3);
+    await put("despues", "alice", 5);
+    await ctl({ command: "start" }, 0);
+    await ctl({ command: "navigate", targetSlideId: "slide-04" }, 1);
+    const pub = await ctl({ command: "publishResults" }, 2);
+    expect(pub.publicState.results).toEqual({
+      type: "scale", respondents: 1, distribution: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 1 }, mean: 5,
+      baseline: { respondents: 2, distribution: { "1": 0, "2": 1, "3": 1, "4": 0, "5": 0 }, mean: 2.5 },
+    });
+  });
+
+  it("sin compareWith no hay baseline", async () => {
+    const { put, ctl } = await twoScales(false);
+    await put("antes", "alice", 2);
+    await put("despues", "alice", 5);
+    await ctl({ command: "start" }, 0);
+    await ctl({ command: "navigate", targetSlideId: "slide-04" }, 1);
+    const pub = await ctl({ command: "publishResults" }, 2);
+    expect(pub.publicState.results).toEqual({
+      type: "scale", respondents: 1, distribution: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 1 }, mean: 5,
+    });
+  });
+});

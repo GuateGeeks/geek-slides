@@ -41,4 +41,38 @@ describe("ScaleResults", () => {
     render(<ScaleResults activity={activity(1, 3, 1)} results={{ type: "scale", respondents: 1, distribution: { "1": 1, "2": 0, "3": 0 }, mean: null }} />);
     expect(screen.getByText("1 respuesta · media sin respuestas")).toBeTruthy();
   });
+  const baselineResults = {
+    type: "scale" as const, respondents: 2, distribution: { "1": 0, "2": 0, "3": 0, "4": 1, "5": 1 }, mean: 4.2,
+    baseline: { respondents: 2, distribution: { "1": 0, "2": 1, "3": 1, "4": 0, "5": 0 }, mean: 3.1 },
+  };
+  it("con baseline muestra media ahora/antes y la diferencia con signo", () => {
+    render(<ScaleResults activity={activity(1, 5, 1)} results={baselineResults} />);
+    expect(screen.getByText("Media 4,2 (antes 3,1)")).toBeTruthy();
+    expect(screen.getByText("+1,1")).toBeTruthy();
+    expect(screen.getAllByText("Antes").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Ahora").length).toBeGreaterThan(0);
+  });
+  it("diferencia negativa con signo menos y cero sin signo", () => {
+    const { rerender } = render(<ScaleResults activity={activity(1, 5, 1)} results={{ ...baselineResults, mean: 2.7, baseline: { ...baselineResults.baseline, mean: 3.1 } }} />);
+    expect(screen.getByText("\u22120,4")).toBeTruthy();
+    rerender(<ScaleResults activity={activity(1, 5, 1)} results={{ ...baselineResults, mean: 3.1 }} />);
+    expect(screen.getByText("0")).toBeTruthy();
+  });
+  it("con baseline conserva una fila por valor con conteo ahora y antes", () => {
+    render(<ScaleResults activity={activity(1, 5, 1)} results={baselineResults} />);
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(5);
+    expect(items[1]?.textContent).toContain("Antes 1");
+    expect(items[3]?.textContent).toContain("Ahora 1");
+  });
+  it("sin baseline conserva el texto actual y no muestra «antes»", () => {
+    render(<ScaleResults activity={activity(1, 3, 1)} results={{ type: "scale", respondents: 1, distribution: { "1": 1, "2": 0, "3": 0 }, mean: 1 }} />);
+    expect(screen.getByText("1 respuesta · media 1")).toBeTruthy();
+    expect(screen.queryByText(/antes/i)).toBeNull();
+  });
+  it("baseline sin respuestas en alguno de los lados no muestra diferencia", () => {
+    render(<ScaleResults activity={activity(1, 5, 1)} results={{ ...baselineResults, baseline: { respondents: 0, distribution: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 }, mean: null } }} />);
+    expect(screen.queryByText(/^[+\u2212]/)).toBeNull();
+    expect(screen.getByText(/Media 4,2/)).toBeTruthy();
+  });
 });

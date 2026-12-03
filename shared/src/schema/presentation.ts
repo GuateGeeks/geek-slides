@@ -114,6 +114,7 @@ const scaleConfigSchema = z
     step: z.number(),
     minLabel: trimmedText(0, 50),
     maxLabel: trimmedText(0, 50),
+    compareWith: idSchema.optional(),
   })
   .superRefine((c, ctx) => {
     if (!(c.min < c.max)) {
@@ -149,10 +150,14 @@ const base = {
 const mode = <T extends string>(m: T) =>
   z.literal(m, { error: `resultMode incompatible con el tipo de actividad (se esperaba "${m}")` });
 
+const multipleChoiceMode = z.literal(["bar-chart", "donut"], {
+  error: 'resultMode incompatible con el tipo de actividad (se esperaba "bar-chart" o "donut")',
+});
+
 export const interactionSchema = z.discriminatedUnion(
   "type",
   [
-    z.strictObject({ ...base, type: z.literal("multiple-choice"), config: multipleChoiceConfigSchema, resultMode: mode("bar-chart") }),
+    z.strictObject({ ...base, type: z.literal("multiple-choice"), config: multipleChoiceConfigSchema, resultMode: multipleChoiceMode }),
     z.strictObject({ ...base, type: z.literal("free-text"), config: freeTextConfigSchema, resultMode: mode("moderated-list") }),
     z.strictObject({ ...base, type: z.literal("scale"), config: scaleConfigSchema, resultMode: mode("distribution") }),
     z.strictObject({ ...base, type: z.literal("word-cloud"), config: wordCloudConfigSchema, resultMode: mode("word-cloud") }),
@@ -273,6 +278,31 @@ const presentationSchema = z
           });
         }
         activityIds.add(s.interaction.id);
+      }
+    });
+    // compareWith: escala anterior (orden de proyección h, luego v) con el mismo min/max/step.
+    const order = p.slides
+      .map((s, i) => ({ s, i }))
+      .sort((a, b) => a.s.h - b.s.h || a.s.v - b.s.v);
+    const rank = new Map(order.map(({ i }, r) => [i, r]));
+    const byActivity = new Map<string, number>();
+    p.slides.forEach((s, i) => {
+      if (s.interaction && !byActivity.has(s.interaction.id)) byActivity.set(s.interaction.id, i);
+    });
+    p.slides.forEach((s, i) => {
+      const it = s.interaction;
+      if (it?.type !== "scale" || it.config.compareWith === undefined) return;
+      const path = ["slides", i, "interaction", "config", "compareWith"];
+      const fail = (message: string) => ctx.addIssue({ code: "custom", path, message });
+      const ref = byActivity.get(it.config.compareWith);
+      const target = ref === undefined ? undefined : p.slides[ref]?.interaction;
+      if (ref === undefined || !target) return fail(`compareWith no existe: no hay una actividad "${it.config.compareWith}"`);
+      if (target.type !== "scale") return fail(`compareWith debe ser una actividad de escala ("${it.config.compareWith}" no es escala)`);
+      if ((rank.get(ref) ?? 0) >= (rank.get(i) ?? 0)) return fail(`compareWith debe ser una escala anterior en el orden de proyección`);
+      const a = it.config;
+      const b = target.config;
+      if (a.min !== b.min || a.max !== b.max || a.step !== b.step) {
+        fail(`compareWith debe tener el mismo min, max y step que "${it.config.compareWith}"`);
       }
     });
     // Contigüidad: h cubre 0..H-1 y, para cada h, v cubre 0..V-1.

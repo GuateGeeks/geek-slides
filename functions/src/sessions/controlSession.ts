@@ -73,7 +73,7 @@ export async function handleControlSession(ctx: CallContext, data: ControlSessio
     let results: ActivityResults | null = null;
     if (next.resultsVisible && interaction) {
       if (applied.recomputeResults) {
-        results = await computeResults(tx, sessionId, interaction);
+        results = await computeResults(tx, sessionId, interaction, { slides });
       } else if (next.activityId === session.state.activityId) {
         results = (publicSnap.get("results") as ActivityResults | null | undefined) ?? null;
       }

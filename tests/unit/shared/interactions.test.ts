@@ -81,6 +81,19 @@ describe("aggregate", () => {
     const r = aggregate(sc, scRecs(1, 1, 2));
     expect(r.type === "scale" && r.mean).toBe(1.33);
   });
+  test("escala: baseline con los registros de referencia (mismas claves que la distribución)", () => {
+    const r = aggregate(sc, scRecs(4, 5), { baseline: scRecs(2, 3, 3) });
+    expect(r).toEqual({
+      type: "scale", respondents: 2, distribution: { "1": 0, "2": 0, "3": 0, "4": 1, "5": 1 }, mean: 4.5,
+      baseline: { respondents: 3, distribution: { "1": 0, "2": 1, "3": 2, "4": 0, "5": 0 }, mean: 2.67 },
+    });
+    const empty = aggregate(sc, scRecs(4), { baseline: [] });
+    expect(empty.type === "scale" && empty.baseline).toEqual({ respondents: 0, distribution: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 }, mean: null });
+  });
+  test("escala sin ctx.baseline no trae el campo baseline", () => {
+    expect("baseline" in aggregate(sc, scRecs(1))).toBe(false);
+    expect("baseline" in aggregate(sc, scRecs(1), { teams: [] })).toBe(false);
+  });
   test("texto libre: solo aprobados, recientes primero, sin UID ni alias", () => {
     const out = aggregate(ft, [
       rec("activity-03__u1", { text: "a" }, "approved", 10),
@@ -149,7 +162,7 @@ test("aggregate y validateResponse aceptan contexto sin cambiar resultados exist
   const team = { id: "t1", name: "Equipo 1", mission: "m" };
   const ctxs: InteractionContext[] = [
     {},
-    { teams: [team], teamId: "t1", baseline: [rec("b__0", { value: 1 }, null, 0)] },
+    { teams: [team], teamId: "t1" }, // `baseline` sí cambia la escala: ver «escala: baseline…»
   ];
   const withTeam = (rs: ResponseRecord[]) => rs.map((r) => ({ ...r, teamId: "t1" }));
   const cases: [Interaction, unknown[], ResponseRecord[]][] = [

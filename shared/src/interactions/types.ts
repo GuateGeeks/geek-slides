@@ -31,6 +31,8 @@ export interface ScaleConfig {
   step: number;
   minLabel: string;
   maxLabel: string;
+  /** ID de otra actividad `scale` anterior (mismo min/max/step) cuyas respuestas se muestran como «antes». */
+  compareWith?: string;
 }
 
 export interface PinConfig {
@@ -50,7 +52,7 @@ interface InteractionBase {
 }
 
 export type Interaction =
-  | (InteractionBase & { type: "multiple-choice"; config: MultipleChoiceConfig; resultMode: "bar-chart" })
+  | (InteractionBase & { type: "multiple-choice"; config: MultipleChoiceConfig; resultMode: "bar-chart" | "donut" })
   | (InteractionBase & { type: "free-text"; config: FreeTextConfig; resultMode: "moderated-list" })
   | (InteractionBase & { type: "scale"; config: ScaleConfig; resultMode: "distribution" })
   | (InteractionBase & { type: "word-cloud"; config: WordCloudConfig; resultMode: "word-cloud" })
@@ -78,10 +80,16 @@ export interface InteractionContext {
   baseline?: ResponseRecord[];
 }
 
+export interface ScaleDistribution {
+  respondents: number;
+  distribution: Record<string, number>;
+  mean: number | null;
+}
+
 export type ActivityResults =
   | { type: "multiple-choice"; respondents: number; counts: Record<string, number> }
   | { type: "free-text"; respondents: number; approvedCount: number; items: { id: string; text: string }[] }
-  | { type: "scale"; respondents: number; distribution: Record<string, number>; mean: number | null }
+  | ({ type: "scale" } & ScaleDistribution & { baseline?: ScaleDistribution })
   | { type: "word-cloud"; respondents: number; approvedCount: number; words: { text: string; count: number }[] }
   | { type: "quiz"; respondents: number; counts: Record<string, number>; correctOptionId: string; correctCount: number }
   | { type: "pin"; respondents: number; points: [number, number][] };
