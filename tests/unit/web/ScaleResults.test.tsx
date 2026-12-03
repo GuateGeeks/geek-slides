@@ -75,4 +75,10 @@ describe("ScaleResults", () => {
     expect(screen.queryByText(/^[+\u2212]/)).toBeNull();
     expect(screen.getByText(/Media 4,2/)).toBeTruthy();
   });
+  it("las barras y marcas de media usan contorno/línea currentColor", () => {
+    const { container } = render(<ScaleResults activity={activity(1, 5, 1)} results={baselineResults} />);
+    expect(container.querySelectorAll("li div.border-current\\/60").length).toHaveLength(5);
+    expect(container.querySelector("[data-mean=ahora]")?.className).toContain("border-current");
+    expect(container.querySelector("[data-mean=antes]")?.className).toContain("border-dashed");
+  });
 });

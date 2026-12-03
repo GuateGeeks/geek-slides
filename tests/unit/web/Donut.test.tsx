@@ -29,6 +29,12 @@ describe("Donut", () => {
     const { container } = render(<Donut segments={segments} total={4} />);
     expect(container.querySelectorAll("svg circle[data-segment]")).toHaveLength(2);
   });
+  it("cada arco lleva contorno currentColor y las claves no dependen de la etiqueta", () => {
+    const dup = [{ label: "Igual", value: 1, color: "#111" }, { label: "Igual", value: 1, color: "#222" }];
+    const { container } = render(<Donut segments={dup} total={2} />);
+    expect(container.querySelectorAll("svg circle[data-outline][stroke='currentColor']")).toHaveLength(2);
+    expect(container.querySelectorAll("svg circle[data-segment]")).toHaveLength(2);
+  });
   it("un único segmento con todo el total dibuja el anillo completo", () => {
     const { container } = render(<Donut segments={[{ label: "Solo", value: 2, color: "#111" }]} total={2} />);
     expect(container.querySelectorAll("svg circle[data-segment]")).toHaveLength(1);

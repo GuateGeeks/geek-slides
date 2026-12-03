@@ -24,20 +24,24 @@ export function Donut({ segments, total }: { segments: DonutSegment[]; total: nu
       <svg role="img" aria-label={ariaLabel} viewBox="0 0 120 120" className="h-44 w-44 shrink-0">
         <g transform="rotate(-90 60 60)" fill="none" strokeWidth="20">
           <circle cx="60" cy="60" r={R} stroke="currentColor" strokeOpacity="0.12" />
-          {drawn.map((s) => {
+          {drawn.map((s, i) => {
             const len = (s.value / sum) * C;
+            const dash = `${Math.max(len - gap, 0.01)} ${C}`;
+            // Contorno currentColor bajo el arco: da ≥ 3:1 contra fondo claro y oscuro sea cual sea el tono.
             const el = (
-              <circle
-                key={s.label}
-                data-segment=""
-                cx="60"
-                cy="60"
-                r={R}
-                stroke={s.color}
-                strokeDasharray={`${Math.max(len - gap, 0.01)} ${C}`}
-                strokeDashoffset={-offset}
-                className="motion-safe:transition-[stroke-dasharray] motion-safe:duration-500"
-              />
+              <g key={i}>
+                <circle data-outline="" cx="60" cy="60" r={R} stroke="currentColor" strokeWidth="22" strokeDasharray={dash} strokeDashoffset={-offset} />
+                <circle
+                  data-segment=""
+                  cx="60"
+                  cy="60"
+                  r={R}
+                  stroke={s.color}
+                  strokeDasharray={dash}
+                  strokeDashoffset={-offset}
+                  className="motion-safe:transition-[stroke-dasharray] motion-safe:duration-500"
+                />
+              </g>
             );
             offset += len;
             return el;
@@ -48,8 +52,8 @@ export function Donut({ segments, total }: { segments: DonutSegment[]; total: nu
         </text>
       </svg>
       <ul className="grid gap-2">
-        {segments.map((s) => (
-          <li key={s.label} className="flex items-center gap-2 font-medium">
+        {segments.map((s, i) => (
+          <li key={i} className="flex items-center gap-2 font-medium">
             <span aria-hidden="true" className="inline-block h-3 w-3 shrink-0 rounded-sm border border-current/30" style={{ background: s.color }} />
             <span>{s.label}</span>
             {s.badge ? <span className="rounded bg-current/10 px-1.5 py-0.5 text-sm font-semibold">{s.badge}</span> : null}

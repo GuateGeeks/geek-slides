@@ -57,7 +57,7 @@ export function Histogram({
             Antes
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-3 w-3 rounded-sm" style={{ background: NOW_COLOR }} />
+            <span aria-hidden="true" className="h-3 w-3 rounded-sm border border-current/60" style={{ background: NOW_COLOR }} />
             Ahora
           </span>
         </div>
@@ -86,7 +86,7 @@ export function Histogram({
                   </span>
                   <div
                     aria-hidden="true"
-                    className="rounded-t motion-safe:transition-[height] motion-safe:duration-500"
+                    className="rounded-t border border-b-0 border-current/60 motion-safe:transition-[height] motion-safe:duration-500"
                     style={{ height: h(b.count), background: NOW_COLOR }}
                   />
                 </div>
@@ -98,9 +98,9 @@ export function Histogram({
         {canMark ? (
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0" style={{ height: PLOT_H }}>
             {baselineMean != null ? (
-              <span className="absolute inset-y-0 border-l-2 border-dashed" style={{ left: markerX(baselineMean), borderColor: BEFORE_COLOR }} />
+              <span data-mean="antes" className="absolute inset-y-0 border-l-2 border-dashed border-current" style={{ left: markerX(baselineMean) }} />
             ) : null}
-            {mean != null ? <span className="absolute inset-y-0 border-l-2" style={{ left: markerX(mean), borderColor: NOW_COLOR }} /> : null}
+            {mean != null ? <span data-mean="ahora" className="absolute inset-y-0 border-l-2 border-current" style={{ left: markerX(mean) }} /> : null}
           </div>
         ) : null}
       </div>
