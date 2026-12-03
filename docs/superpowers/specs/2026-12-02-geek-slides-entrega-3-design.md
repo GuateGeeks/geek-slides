@@ -104,11 +104,11 @@ Normalización de respuestas: `word-cloud` recorta, colapsa espacios, descarta v
 
 **Moderación:** los tipos `free-text`, `word-cloud` y `team-link` se moderan con el mecanismo existente (`moderation` en la respuesta, `moderateResponse`, interruptor «Aprobar textos automáticamente»). Solo cuentan en resultados los `approved`. [La regla del responsable en la Entrega 2 —aprobación por defecto, automática opcional— se aplica igual a los tipos nuevos con texto.]
 
-**Quiz:** `toPublicActivity` nunca incluye `correctOptionId`; solo viaja dentro de `results`, que existe en el estado público únicamente con resultados publicados. Publicar resultados de un quiz **cierra** la actividad; no se puede reabrir con los resultados visibles.
+**Quiz:** `toPublicActivity` nunca incluye `correctOptionId`; solo viaja dentro de `results`, que existe en el estado público únicamente con resultados publicados. Publicar resultados de un quiz **cierra** la actividad; no se puede reabrir con los resultados visibles. Un quiz cuya respuesta ya se publicó queda recordado en la sesión (`revealedActivityIds`) y, al volver a su slide, entra **cerrado**: nadie suma puntos con la respuesta a la vista. El presentador puede reabrirlo a propósito con «Abrir actividad».
 
 ### 6.3 Sesión y estado público
 
-`SessionState` gana (con valores por defecto al leer sesiones antiguas): `timerEndsAtMs: number | null`, `timerTotalSec: number | null`, `teamsFormed: boolean`, `startedAtMs: number | null`, `scoreboardNames: boolean` (por defecto `false`; no va al estado público). El documento de sesión gana `teamSizes: Record<string, number>`. El documento de miembro gana `teamId?: string`.
+`SessionState` gana (con valores por defecto al leer sesiones antiguas): `timerEndsAtMs: number | null`, `timerTotalSec: number | null`, `teamsFormed: boolean`, `startedAtMs: number | null`, `scoreboardNames: boolean` (por defecto `false`; no va al estado público), `revealedActivityIds: string[]` (por defecto `[]`; no va al estado público). El documento de sesión gana `teamSizes: Record<string, number>`. El documento de miembro gana `teamId?: string`.
 
 `PublicState` gana:
 
