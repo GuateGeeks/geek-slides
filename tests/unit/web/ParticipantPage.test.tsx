@@ -52,6 +52,7 @@ const base: PublicState = {
   activity: null,
   results: null,
   teams: null,
+  scoreboard: null,
   updatedAt: "x",
 };
 const mc = (id = "a1", allowUpdate = false): NonNullable<PublicState["activity"]> => ({

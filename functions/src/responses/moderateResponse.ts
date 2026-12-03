@@ -7,6 +7,7 @@ import {
   type ActivityResults,
   type Moderation,
   type PublicState,
+  type Scoreboard,
 } from "@geek-slides/shared";
 import { z } from "zod";
 import { db, Timestamp } from "../lib/admin";
@@ -85,7 +86,9 @@ export async function handleModerateResponse(
 
     const republish = state.resultsVisible && state.activityId === activityId;
     let results: ActivityResults | null = null;
+    let scoreboard: Scoreboard | null = null;
     if (republish) {
+      scoreboard = ((await tx.get(publicRef)).get("scoreboard") as Scoreboard | null | undefined) ?? null;
       // La escritura aún no es visible: se sustituye el registro en memoria.
       const snap = await tx.get(sessionRef.collection("responses").where("activityId", "==", activityId));
       const records = snap.docs.map((d) => (d.id === responseId ? { ...recordFromDoc(d), moderation: target } : recordFromDoc(d)));
@@ -96,7 +99,7 @@ export async function handleModerateResponse(
     let result: ModerateResponseResult;
     if (republish) {
       const next = { ...state, revision: state.revision + 1 };
-      const publicState = buildPublicState(sessionId, next, slides, results, now.toDate().toISOString(), { teams });
+      const publicState = buildPublicState(sessionId, next, slides, results, now.toDate().toISOString(), { teams, scoreboard });
       tx.update(session.ref, { ...sessionDocFromState(next), updatedAt: now });
       tx.set(publicRef, publicState);
       result = { responseId, moderation: target, revision: next.revision, publicState };

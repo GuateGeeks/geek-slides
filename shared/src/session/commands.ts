@@ -25,7 +25,7 @@ export const commandSchema = z.discriminatedUnion("command", [
 export type Command = z.infer<typeof commandSchema>;
 
 export type CommandResult =
-  | { ok: true; state: SessionState; recomputeResults: boolean }
+  | { ok: true; state: SessionState; recomputeResults: boolean; recomputeScoreboard: boolean }
   | { ok: false; code: ErrorCode; message: string };
 
 const fail = (code: ErrorCode, message: string): CommandResult => ({ ok: false, code, message });
@@ -47,6 +47,8 @@ function enterSlide(state: SessionState, slide: Slide, nowMs: number): SessionSt
   };
 }
 
+const isScoreboard = (slides: Slide[], id: string | null) => slides.find((s) => s.id === id)?.scoreboard === true;
+
 function isQuiz(state: SessionState, slides: Slide[]): boolean {
   return slides.find((s) => s.id === state.currentSlideId)?.interaction?.type === "quiz";
 }
@@ -54,10 +56,11 @@ function isQuiz(state: SessionState, slides: Slide[]): boolean {
 export function applyCommand(state: SessionState, slides: Slide[], cmd: Command, nowMs: number): CommandResult {
   if (state.status === "ended") return fail("SESSION_ENDED", "La sesión ya finalizó");
 
-  const next = (patch: Partial<SessionState>, recomputeResults: boolean): CommandResult => ({
+  const next = (patch: Partial<SessionState>, recomputeResults: boolean, recomputeScoreboard = false): CommandResult => ({
     ok: true,
     state: { ...state, ...patch, revision: state.revision + 1 },
     recomputeResults,
+    recomputeScoreboard,
   });
 
   if (state.status === "lobby" && cmd.command !== "start" && cmd.command !== "setLiveResults" && cmd.command !== "setAutoApprove" && cmd.command !== "startTimer" && cmd.command !== "stopTimer" && cmd.command !== "end") {
@@ -70,7 +73,7 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
       const first = orderSlides(slides)[0];
       if (!first) return invalid("La presentación no tiene slides");
       const entered = enterSlide({ ...state, status: "live", activityId: null, resultsVisible: false, startedAtMs: nowMs }, first, nowMs);
-      return { ok: true, state: { ...entered, revision: state.revision + 1 }, recomputeResults: false };
+      return { ok: true, state: { ...entered, revision: state.revision + 1 }, recomputeResults: false, recomputeScoreboard: first.scoreboard === true };
     }
     case "navigate": {
       const target = slides.find((s) => s.id === cmd.targetSlideId);
@@ -78,7 +81,7 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
       if (target.id === state.currentSlideId) return invalid("Ya estás en ese slide");
       const expired = state.timerEndsAtMs !== null && state.timerEndsAtMs <= nowMs;
       const entered = enterSlide(expired ? { ...state, timerEndsAtMs: null, timerTotalSec: null } : state, target, nowMs);
-      return { ok: true, state: { ...entered, revision: state.revision + 1 }, recomputeResults: false };
+      return { ok: true, state: { ...entered, revision: state.revision + 1 }, recomputeResults: false, recomputeScoreboard: target.scoreboard === true };
     }
     case "openActivity":
       if (!state.activityId) return invalid("Este slide no tiene actividad");
@@ -97,6 +100,8 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
       if (!state.resultsVisible) return invalid("Los resultados no están publicados");
       return next({ resultsVisible: false }, false);
     case "refreshResults":
+      // En un slide de tabla de puntos no hay resultados de actividad: solo se recalcula la tabla.
+      if (isScoreboard(slides, state.currentSlideId)) return next({}, false, true);
       if (!state.resultsVisible) return invalid("Los resultados no están publicados");
       return next({}, true);
     case "setLiveResults":

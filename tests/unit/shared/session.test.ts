@@ -228,3 +228,31 @@ describe("quiz en la máquina de estados", () => {
     expect(ok(applyCommand(s2, slides, { command: "publishResults" }, t)).phase).toBe("open");
   });
 });
+
+describe("tabla de puntos en la máquina de estados", () => {
+  const withBoard: Slide[] = [
+    ...slides,
+    { id: "slide-sb", h: 99, v: 0, title: "Puntos", content: { type: "markdown", body: "" }, interaction: null, scoreboard: true } as Slide,
+  ];
+  const live = ok(applyCommand(initialSessionState(false, false), withBoard, { command: "start" }, t));
+
+  test("navegar a un slide scoreboard pide recalcular; refreshResults ahí también", () => {
+    const nav = applyCommand(live, withBoard, { command: "navigate", targetSlideId: "slide-sb" }, t);
+    expect(nav).toMatchObject({ ok: true, recomputeScoreboard: true, recomputeResults: false });
+    const refresh = applyCommand(ok(nav), withBoard, { command: "refreshResults" }, t);
+    expect(refresh).toMatchObject({ ok: true, recomputeScoreboard: true, recomputeResults: false });
+    expect(applyCommand(ok(nav), withBoard, { command: "stopTimer" }, t)).toMatchObject({ ok: false });
+    expect(applyCommand(ok(nav), withBoard, { command: "startTimer", seconds: 10 }, t)).toMatchObject({ ok: true, recomputeScoreboard: false });
+  });
+
+  test("fuera de un slide scoreboard no se recalcula y refreshResults sigue exigiendo resultados", () => {
+    expect(applyCommand(live, withBoard, { command: "navigate", targetSlideId: "slide-02" }, t)).toMatchObject({ ok: true, recomputeScoreboard: false });
+    expect(applyCommand(live, withBoard, { command: "refreshResults" }, t)).toMatchObject({ ok: false, code: "INVALID_ARGUMENT" });
+  });
+
+  test("buildPublicState publica el scoreboard recibido (null por defecto)", () => {
+    const sb = { individuals: [{ name: "Ana", points: 3 }], teams: null, maxPoints: 3 };
+    expect(buildPublicState("x", live, withBoard, null, "t").scoreboard).toBeNull();
+    expect(buildPublicState("x", live, withBoard, null, "t", { scoreboard: sb }).scoreboard).toEqual(sb);
+  });
+});

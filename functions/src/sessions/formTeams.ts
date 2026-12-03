@@ -6,6 +6,7 @@ import {
   teamSizes,
   type ActivityResults,
   type PublicState,
+  type Scoreboard,
 } from "@geek-slides/shared";
 import { z } from "zod";
 import { db, Timestamp } from "../lib/admin";
@@ -75,8 +76,9 @@ export async function handleFormTeams(
 
     const next = { ...session.state, teamsFormed: true, revision: session.state.revision + 1 };
     const results = (publicSnap.get("results") as ActivityResults | null | undefined) ?? null;
+    const scoreboard = (publicSnap.get("scoreboard") as Scoreboard | null | undefined) ?? null;
     const now = Timestamp.now();
-    const publicState = buildPublicState(sessionId, next, slides, results, now.toDate().toISOString(), { teams });
+    const publicState = buildPublicState(sessionId, next, slides, results, now.toDate().toISOString(), { teams, scoreboard });
     const result: FormTeamsResult = { revision: next.revision, publicState, teamSizes: sizes };
 
     for (const [uid, teamId] of Object.entries(assignment)) {

@@ -52,3 +52,4 @@ export { initialSessionState } from "./session/types";
 export { orderSlides, neighborSlideId } from "./session/slides";
 export { commandSchema, applyCommand, isActivityOpen, type Command, type CommandResult } from "./session/commands";
 export { buildPublicState, type PublicState } from "./session/public-state";
+export { computeScoreboard, type Scoreboard } from "./session/scoreboard";

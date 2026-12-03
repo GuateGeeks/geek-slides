@@ -2,6 +2,7 @@ import type { ActivityResults, PublicActivity } from "../interactions/types";
 import { toPublicActivity } from "../interactions/registry";
 import type { Layout, Slide } from "../schema/presentation";
 import type { Team } from "../teams";
+import type { Scoreboard } from "./scoreboard";
 import type { ActivityPhase, SessionState, SessionStatus } from "./types";
 
 export interface PublicState {
@@ -28,6 +29,8 @@ export interface PublicState {
   results: ActivityResults | null;
   /** null hasta formar equipos. */
   teams: Team[] | null;
+  /** Solo en un slide `scoreboard`; los clientes toleran que falte. */
+  scoreboard: Scoreboard | null;
   updatedAt: string;
 }
 
@@ -37,7 +40,7 @@ export function buildPublicState(
   slides: Slide[],
   results: ActivityResults | null,
   updatedAtIso: string,
-  extras: { teams?: Team[] | null } = {},
+  extras: { teams?: Team[] | null; scoreboard?: Scoreboard | null } = {},
 ): PublicState {
   const interaction = state.activityId
     ? slides.find((s) => s.id === state.currentSlideId)?.interaction ?? null
@@ -74,6 +77,7 @@ export function buildPublicState(
     activity: interaction ? toPublicActivity(interaction) : null,
     results: state.resultsVisible ? results : null,
     teams: state.teamsFormed ? (extras.teams ?? null) : null,
+    scoreboard: extras.scoreboard ?? null,
     updatedAt: updatedAtIso,
   };
 }

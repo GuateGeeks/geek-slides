@@ -6,6 +6,7 @@ import { handleControlSession, controlSessionSchema } from "../../functions/src/
 import { handleImportPresentation } from "../../functions/src/presentations/importPresentation";
 import { handleCreateSession } from "../../functions/src/sessions/createSession";
 import { handleJoinSession } from "../../functions/src/sessions/joinSession";
+import { handleFormTeams } from "../../functions/src/sessions/formTeams";
 import { anon, clearEmulators, host, loadDemo, rid, startedSession } from "./helpers";
 
 beforeEach(clearEmulators);
@@ -293,5 +294,76 @@ describe("controlSession: comparación antes/después", () => {
     expect(pub.publicState.results).toEqual({
       type: "scale", respondents: 1, distribution: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 1 }, mean: 5,
     });
+  });
+});
+
+describe("controlSession: tabla de puntos", () => {
+  async function scoreSession(withTeams = false) {
+    const file = loadDemo() as any;
+    const quizOf = (base: any, correct: string, points: number) => ({
+      ...base, type: "quiz", resultMode: "quiz",
+      config: { options: [{ id: "a", label: "A" }, { id: "b", label: "B" }], correctOptionId: correct, points },
+    });
+    file.slides[1].interaction = quizOf(file.slides[1].interaction, "b", 10);
+    file.slides[2].interaction = quizOf(file.slides[2].interaction, "a", 20);
+    file.slides[3] = { id: "slide-04", h: 3, v: 0, title: "Puntos", content: { type: "markdown", body: "" }, interaction: null, scoreboard: true };
+    if (withTeams) file.settings = { ...file.settings, teams: [{ id: "t1", name: "Uno", mission: "m" }, { id: "t2", name: "Dos", mission: "m" }] };
+    const imp = await handleImportPresentation(host, { requestId: rid(), presentation: file });
+    const s = await handleCreateSession(host, { requestId: rid(), presentationId: imp.presentationId, versionId: imp.versionId });
+    for (const [uid, alias] of [["alice", "Ali"], ["bob", undefined], ["carol", "Caro"]] as const) {
+      await handleJoinSession(anon(uid), { requestId: rid(), code: s.joinCode, ...(alias ? { alias } : {}) });
+    }
+    const put = async (activityId: string, uid: string, optionId: string) => {
+      const now = Timestamp.now();
+      await db.doc(`sessions/${s.sessionId}/responses/${activityId}__${uid}`).set({
+        activityId, uid, value: { optionIds: [optionId] }, requestId: rid(), createdAt: now, updatedAt: now,
+      });
+    };
+    await put("activity-02", "alice", "b");
+    await put("activity-03", "alice", "a");
+    await put("activity-02", "bob", "b");
+    await put("activity-02", "carol", "a");
+    let rev = 0;
+    const ctl = async (cmd: Cmd) => {
+      const r = await handleControlSession(host, { requestId: rid(), sessionId: s.sessionId, expectedRevision: rev, ...cmd } as never);
+      rev = r.revision;
+      return r;
+    };
+    return { sessionId: s.sessionId, ctl, put };
+  }
+
+  it("calcula al entrar, conserva con otros comandos, recalcula con refreshResults y limpia al salir", async () => {
+    const { sessionId, ctl, put } = await scoreSession();
+    await ctl({ command: "start" });
+    expect((await ctl({ command: "navigate", targetSlideId: "slide-02" })).publicState.scoreboard).toBeNull();
+    const entered = await ctl({ command: "navigate", targetSlideId: "slide-04" });
+    const expected = { individuals: [{ name: "Ali", points: 30 }, { name: "Participante 2", points: 10 }], teams: null, maxPoints: 30 };
+    expect(entered.publicState.scoreboard).toEqual(expected);
+    expect((await publicDoc(sessionId))?.scoreboard).toEqual(expected);
+
+    // Una respuesta nueva no aparece hasta recalcular; otros comandos conservan la tabla anterior.
+    await put("activity-03", "bob", "a");
+    expect((await ctl({ command: "startTimer", seconds: 30 })).publicState.scoreboard).toEqual(expected);
+    const refreshed = await ctl({ command: "refreshResults" });
+    expect(refreshed.publicState.scoreboard).toEqual({
+      individuals: [{ name: "Ali", points: 30 }, { name: "Participante 2", points: 30 }], teams: null, maxPoints: 30,
+    });
+
+    const left = await ctl({ command: "navigate", targetSlideId: "slide-02" });
+    expect(left.publicState.scoreboard).toBeNull();
+    expect((await publicDoc(sessionId))?.scoreboard).toBeNull();
+  });
+
+  it("formTeams conserva la tabla; el siguiente recálculo ya trae promedios por equipo", async () => {
+    const { sessionId, ctl } = await scoreSession(true);
+    await ctl({ command: "start" });
+    const entered = await ctl({ command: "navigate", targetSlideId: "slide-04" });
+    expect(entered.publicState.scoreboard?.teams).toBeNull();
+    const formed = await handleFormTeams(host, { requestId: rid(), sessionId, expectedRevision: entered.revision });
+    expect(formed.publicState.scoreboard).toEqual(entered.publicState.scoreboard);
+    const refreshed = await handleControlSession(host, { requestId: rid(), sessionId, expectedRevision: formed.revision, command: "refreshResults" });
+    const sb = refreshed.publicState.scoreboard!;
+    expect(sb.teams?.reduce((n, t) => n + t.members, 0)).toBe(3);
+    expect(sb.teams?.every((t) => t.average >= 0)).toBe(true);
   });
 });

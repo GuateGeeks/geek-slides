@@ -7,12 +7,14 @@ import {
   type ActivityResults,
   type Command,
   type PublicState,
+  type Scoreboard,
 } from "@geek-slides/shared";
 import { z } from "zod";
 import { db, Timestamp } from "../lib/admin";
 import { fail, makeCallable, type CallContext } from "../lib/callable";
 import { sessionReceiptRef } from "../lib/receipts";
 import { computeResults } from "./results";
+import { readScoreboard } from "./scoreboard";
 import { loadVersion, readSession, sessionDocFromState } from "./sessionStore";
 
 const baseShape = {
@@ -79,8 +81,16 @@ export async function handleControlSession(ctx: CallContext, data: ControlSessio
       }
     }
 
+    // Fuera de un slide `scoreboard` no hay tabla; dentro, se recalcula solo al entrar o con refreshResults.
+    let scoreboard: Scoreboard | null = null;
+    if (slides.find((s) => s.id === next.currentSlideId)?.scoreboard === true) {
+      scoreboard = applied.recomputeScoreboard
+        ? await readScoreboard(tx, sessionId, slides, teams, next.teamsFormed)
+        : ((publicSnap.get("scoreboard") as Scoreboard | null | undefined) ?? null);
+    }
+
     const now = Timestamp.fromMillis(nowMs);
-    const publicState = buildPublicState(sessionId, next, slides, results, now.toDate().toISOString(), { teams });
+    const publicState = buildPublicState(sessionId, next, slides, results, now.toDate().toISOString(), { teams, scoreboard });
     const result: ControlSessionResult = { revision: next.revision, publicState };
 
     tx.update(session.ref, { ...sessionDocFromState(next), updatedAt: now });
