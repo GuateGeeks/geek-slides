@@ -5,3 +5,5 @@ functions/lib
 *.log
 test-results
 playwright-report
+.env*.local
+.firebase
