@@ -561,6 +561,30 @@ describe("ControlPage", () => {
       expect(screen.getByRole("region", { name: "Resultados (privados)" })).toBeTruthy();
     });
 
+    it("escala con compareWith: los resultados privados llevan el baseline de la instantánea publicada", () => {
+      const sc = { id: "sc2", type: "scale", prompt: "¿Confianza ahora?", config: { min: 1, max: 5, step: 1, minLabel: "poca", maxLabel: "mucha", compareWith: "sc1" }, resultMode: "distribution", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null };
+      withSlides([{ id: "s4", h: 3, v: 0, title: "Después", interaction: sc } as unknown as Slide]);
+      records = [{ id: "r1", value: { value: 5 }, moderation: null, updatedAtMs: 1, teamId: null }];
+      const baseline = { respondents: 2, distribution: { "1": 0, "2": 1, "3": 1, "4": 0, "5": 0 }, mean: 2.5 };
+      show({
+        currentSlideId: "s4", activityId: "sc2", activityPhase: "open", resultsVisible: true,
+        activity: { id: "sc2", type: "scale", prompt: sc.prompt, config: sc.config, resultMode: "distribution" } as never,
+        results: { type: "scale", respondents: 1, distribution: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 1 }, mean: 5, baseline } as never,
+      });
+      setup();
+      const priv = screen.getByRole("region", { name: "Resultados (privados)" });
+      expect(within(priv).getByText("Media 5 (antes 2,5)")).toBeTruthy();
+      expect(within(priv).getByText("+2,5")).toBeTruthy();
+      // Sin resultados publicados no hay baseline (como el proyector).
+      cleanup();
+      show({
+        currentSlideId: "s4", activityId: "sc2", activityPhase: "open",
+        activity: { id: "sc2", type: "scale", prompt: sc.prompt, config: sc.config, resultMode: "distribution" } as never,
+      });
+      setup();
+      expect(within(screen.getByRole("region", { name: "Resultados (privados)" })).queryByText(/antes/)).toBeNull();
+    });
+
     it("quiz: indica la respuesta correcta junto a los resultados privados", () => {
       const qz = { id: "q1", type: "quiz", prompt: "¿Qué hace un LLM?", config: { options: [{ id: "a", label: "Busca en internet" }, { id: "b", label: "Predice la siguiente palabra" }], correctOptionId: "b", points: 100 }, resultMode: "quiz", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null };
       withSlides([{ id: "s4", h: 3, v: 0, title: "Quiz", interaction: qz } as unknown as Slide]);

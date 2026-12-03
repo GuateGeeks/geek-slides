@@ -105,7 +105,11 @@ export function ControlPage() {
   const next = nextId ? slides.find((s) => s.id === nextId) ?? null : status === "lobby" ? ordered[0] ?? null : null;
   const interaction = current?.interaction ?? null;
   const moderated = interaction ? isModerated(interaction.type) : false;
-  const privateResults = interaction && state?.activity ? aggregate(interaction, records, teams ? { teams } : undefined) : null;
+  const aggregated = interaction && state?.activity ? aggregate(interaction, records, teams ? { teams } : undefined) : null;
+  // La serie «antes» de una escala solo viene en la instantánea publicada (igual que en el proyector).
+  const snapshot = state?.results ?? null;
+  const privateResults =
+    aggregated?.type === "scale" && snapshot?.type === "scale" && snapshot.baseline ? { ...aggregated, baseline: snapshot.baseline } : aggregated;
   const Results = interaction ? getInteractionUi(interaction.type)?.Results : undefined;
   const correctLabel =
     interaction?.type === "quiz" ? (interaction.config as QuizConfig).options.find((o) => o.id === (interaction.config as QuizConfig).correctOptionId)?.label ?? null : null;
