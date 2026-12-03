@@ -44,7 +44,12 @@ function getPurifier() {
       if (v !== null && !schemeOk(tag, attr, v)) el.removeAttribute(attr);
     }
     if (tag === "IMG" && !el.getAttribute("src")) el.remove();
-    if (tag === "A") el.setAttribute("rel", "noopener noreferrer");
+    // Los enlaces abren en otra pestaña: en el teléfono, un toque no debe sacar a la persona de la sesión.
+    // `target` no está en ALLOWED_ATTR: lo pone solo este gancho, después del saneado, y siempre con «_blank».
+    if (tag === "A") {
+      el.setAttribute("rel", "noopener noreferrer");
+      el.setAttribute("target", "_blank");
+    }
   });
   return purifier;
 }

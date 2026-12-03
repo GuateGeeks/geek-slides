@@ -16,6 +16,19 @@ describe("renderMarkdown", () => {
     expect(out).toContain('href="http://h.test"');
     expect(out).not.toContain("data:");
   });
+  it("los enlaces abren en otra pestaña y no admiten otros destinos", () => {
+    const out = renderMarkdown('[q](https://q.test) <a href="https://x.test" target="_top" onclick="x()">x</a>');
+    const doc = new DOMParser().parseFromString(out, "text/html");
+    const links = [...doc.querySelectorAll("a")];
+    expect(links).toHaveLength(1);
+    expect(links[0]!.getAttribute("target")).toBe("_blank");
+    expect(links[0]!.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(out).not.toMatch(/_top|onclick/);
+  });
+  it("target solo en enlaces", () => {
+    const out = renderMarkdown("![i](https://i.test/x.png) texto");
+    expect(out).not.toContain("target");
+  });
   it("img solo https", () => {
     const out = renderMarkdown("![a](https://i.test/x.png) ![b](http://i.test/y.png) ![c](data:image/png;base64,AAAA)");
     expect(out).toContain('src="https://i.test/x.png"');
