@@ -13,7 +13,7 @@ Esta guía está pensada para quien conduce el taller por primera vez. Adapta el
 | Unirse con QR o código, alias opcional | Teléfono (`/join`) y barra inferior del proyector |
 | Mostrar el slide, las instrucciones y los enlaces de cada momento | Proyector y teléfono |
 | Encuestas: opción múltiple, nube de palabras, escala, plano de puntos | Teléfono → panel → proyector |
-| Tres quiz de 30 segundos con puntos y tabla de puntos | Teléfono → proyector |
+| Tres quiz con puntos (unos 30 segundos cada uno) y tabla de puntos | Teléfono → proyector |
 | Respuestas abiertas moderadas | Teléfono → panel (moderación) → proyector |
 | Formar los ocho equipos al azar y mostrar a cada persona su equipo y su misión | Panel → teléfono |
 | Recibir el enlace del póster de cada equipo y proyectarlo como galería con QR | Teléfono → panel → proyector |
@@ -45,7 +45,7 @@ Gestos que vas a repetir:
 
 - **Siguiente / Anterior** (o las flechas ← →). Saltar a cualquier slide: tócalo en la lista de slides.
 - **La actividad se abre sola** al llegar a su slide. «Cerrar actividad» la detiene; «Publicar resultados» la muestra en el proyector y en los teléfonos. Con «Resultados en vivo en el proyector» encendido (viene así), lo publicado se actualiza solo.
-- **Quiz:** la cuenta atrás de 30 segundos empieza al llegar al slide. Publicar los resultados **cierra** el quiz y cada teléfono ve «¡Correcto!» o «La respuesta era …».
+- **Quiz:** el quiz se abre al llegar al slide, sin límite propio. Lee la pregunta y pulsa **«Iniciar 0:30»** en Cronómetro: la cuenta atrás de 30 segundos aparece en el proyector y en los teléfonos. Publicar los resultados **cierra** el quiz solo y cada teléfono ve «¡Correcto!» o «La respuesta era …». Si vuelves a un quiz ya publicado, entra cerrado (nadie puede responder después de ver la correcta).
 - **Cronómetro:** en los slides con tiempo sugerido verás «Iniciar m:ss»; también hay 1, 2, 5 y 10 minutos y «Detener». **Sigue corriendo aunque cambies de slide** (los bloques de trabajo lo aprovechan).
 
 ## 3. Lista de preparación
@@ -94,7 +94,7 @@ Las notas de cada slide (en el panel) traen el guion, qué pulsar y el plan B. A
 | **10** | **IA en simple (10–20)** | | |
 | 10 | Parte 1 · IA en simple | Separador | Siguiente |
 | 11 | ¿Qué hace un asistente de IA? | Explicación breve | Siguiente |
-| 13 | ¿Verdadero o falso? | Quiz 1 (30 s, 100 puntos) | Esperar la cuenta · Publicar resultados |
+| 13 | ¿Verdadero o falso? | Quiz 1 (100 puntos) | Leer la pregunta · Iniciar 0:30 · Publicar resultados |
 | 15 | ¿Qué mejora más una respuesta? | Quiz 2 | Igual |
 | 17 | Reglas del taller | Participación y privacidad | Siguiente |
 | **20** | **Quick, Draw! (20–35)** | | |
@@ -118,7 +118,7 @@ Las notas de cada slide (en el panel) traen el guion, qué pulsar y el plan B. A
 | 63 | ¿Qué encontraste? | Texto libre | Aprobar 4–6 · Publicar |
 | 66 | Era material de práctica | Revelación | Siguiente |
 | 67 | Antes de creer o compartir | Cuatro pasos para verificar | Siguiente |
-| 68 | Te llegó un correo del banco | Quiz 3 (privacidad) | Esperar la cuenta · Publicar resultados |
+| 68 | Te llegó un correo del banco | Quiz 3 (privacidad) | Leer la pregunta · Iniciar 0:30 · Publicar resultados |
 | **70** | **Pausa (70–80)** | | |
 | 70 | Volvemos en 10 minutos | Pausa | Iniciar 10:00 |
 | **80** | **El reto (80–90)** | | |

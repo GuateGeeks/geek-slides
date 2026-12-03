@@ -166,7 +166,7 @@ Con los emuladores y Vite en marcha (ver [Ejecutar en local](#ejecutar-en-local)
    - **14. A dibujar:** el teléfono muestra las instrucciones y «Abrir Quick, Draw!»; pulsa «Iniciar 6:00» en Cronómetro y luego «Detener».
    - **5. La IA en una palabra:** envía palabras, apruébalas en «Palabras recibidas» y «Publicar resultados».
    - **6. Tu confianza hoy** y **7. ¿Dónde estás tú?** (toca el plano en el teléfono): responde y publica.
-   - **10. ¿Verdadero o falso?:** responde en menos de 30 segundos y publica; cada teléfono dice «¡Correcto!» o «La respuesta era …».
+   - **10. ¿Verdadero o falso?:** pulsa «Iniciar 0:30», responde y publica; cada teléfono dice «¡Correcto!» o «La respuesta era …» y el quiz queda cerrado (también si vuelves a su slide).
    - **34. Formamos equipos:** «Formar equipos» en la tarjeta Equipos.
    - **42. Entreguen su póster:** un teléfono pega un enlace `https`; apruébalo («Abrir» lo muestra antes) y publica la galería.
    - **44. Vota por tu favorita**, **45. Tabla de puntos de los quiz** y **47. Tu confianza ahora** (publica: compara con el inicio).

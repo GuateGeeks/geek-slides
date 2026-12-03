@@ -111,6 +111,12 @@ describe("presentaciones/ia-en-tus-manos.json", () => {
     expect(after?.type === "scale" && after.config.compareWith).toBe("act-enc-confianza-antes");
   });
 
+  it("las reglas no prometen moderación siempre: normalmente se revisa antes de proyectar", () => {
+    const body = slides.find((s) => s.id === "reglas")?.phone?.body ?? "";
+    expect(body).not.toContain("pasa por moderación");
+    expect(body).toMatch(/normalmente/i);
+  });
+
   it("las notas de la tabla de puntos explican el interruptor de alias", () => {
     const notes = slides.find((s) => s.id === "puntos")?.notes ?? "";
     expect(notes).toContain("Mostrar alias en la tabla del proyector");
@@ -135,7 +141,12 @@ describe("presentaciones/ia-en-tus-manos.json", () => {
       expect(it.revealPolicy).toBe("presenter-controlled");
       if (it.type === "quiz") {
         expect(it.config.points, s.id).toBe(100);
-        expect(it.timeLimitSeconds, s.id).toBe(30);
+        // Sin límite propio: los 30 s correrían desde que se entra al slide, antes de terminar de leer la pregunta.
+        // El facilitador inicia el cronómetro sugerido de 30 s desde el panel.
+        expect(it.timeLimitSeconds, s.id).toBeNull();
+        expect(s.timerSeconds, s.id).toBe(30);
+        expect(s.notes, s.id).toContain("Iniciar 0:30");
+        expect(s.notes, s.id).toContain("se cierra solo");
       }
     }
   });
