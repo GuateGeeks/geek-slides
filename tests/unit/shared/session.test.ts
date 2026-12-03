@@ -109,6 +109,29 @@ describe("máquina de estados de sesión", () => {
     expect(shown.results).toEqual(res);
   });
 
+  test("buildPublicState expone slide con valores por defecto", () => {
+    const s2 = ok(applyCommand(ok(start), slides, { command: "navigate", targetSlideId: "slide-02" }, t));
+    const bare = slides.map(({ phone: _p, layout: _l, kicker: _k, ...rest }) => rest as Slide);
+    const plain = buildPublicState("s1", s2, bare, null, "x");
+    expect(plain.slide).toEqual({ title: "Impacto", layout: "content", kicker: null, phone: null });
+    const rich = slides.map((s) =>
+      s.id === "slide-02" ? { ...s, layout: "section" as const, kicker: "Parte 1", phone: { body: "Hola" } } : s,
+    );
+    expect(buildPublicState("s1", s2, rich, null, "x").slide).toEqual({
+      title: "Impacto",
+      layout: "section",
+      kicker: "Parte 1",
+      phone: { body: "Hola", links: [] },
+    });
+    const links = [{ label: "Jugar", url: "https://a.com" }];
+    const onlyLinks = slides.map((s) => (s.id === "slide-02" ? { ...s, phone: { links } } : s));
+    expect(buildPublicState("s1", s2, onlyLinks, null, "x").slide?.phone).toEqual({ body: null, links });
+  });
+
+  test("slide es null en lobby", () => {
+    expect(buildPublicState("s1", s0, slides, null, "x").slide).toBeNull();
+  });
+
   test("commandSchema", () => {
     expect(commandSchema.safeParse({ command: "navigate", targetSlideId: "slide-02" }).success).toBe(true);
     expect(commandSchema.safeParse({ command: "navigate", targetSlideId: "../x" }).success).toBe(false);

@@ -9,6 +9,9 @@
       "h": 0,
       "v": 0,
       "title": "Bienvenida",
+      "layout": "title",
+      "kicker": "Taller",
+      "plannedMinute": 0,
       "content": {
         "type": "markdown",
         "body": "# IA en la educación\nBienvenidos a Geek Slides."
@@ -20,6 +23,11 @@
       "h": 1,
       "v": 0,
       "title": "Impacto",
+      "timerSeconds": 120,
+      "phone": {
+        "body": "Piensa en tu aula antes de votar.",
+        "links": [{ "label": "Quick, Draw!", "url": "https://quickdraw.withgoogle.com/" }]
+      },
       "content": {
         "type": "markdown",
         "body": "# ¿Dónde tendrá mayor impacto la IA?"

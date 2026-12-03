@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { parsePresentation } from "../../../shared/src/index";
 
 const demo = JSON.parse(readFileSync("examples/presentacion-demo.json", "utf8"));
@@ -80,4 +80,76 @@ test("rechaza una escala con más de 100 pasos y acepta exactamente 100", () => 
   if (!r.ok) expect(r.issues.join("\n")).toContain("como máximo 100 pasos");
   scale.config.max = 100;
   expect(parsePresentation(p).ok).toBe(true);
+});
+
+describe("campos nuevos de slide y equipos", () => {
+  const minimal = () => ({
+    schemaVersion: 1,
+    presentationId: "min",
+    versionId: "v1",
+    title: "Mínima",
+    slides: [{ id: "s1", h: 0, v: 0, title: "Uno", content: { type: "markdown", body: "x" }, interaction: null }],
+  });
+  const issues = (p: unknown) => {
+    const r = parsePresentation(p);
+    return r.ok ? [] : r.issues;
+  };
+
+  test("una presentación sin campos nuevos sigue siendo válida", () => {
+    expect(parsePresentation(minimal()).ok).toBe(true);
+  });
+
+  test("acepta los campos opcionales nuevos", () => {
+    const p: any = minimal();
+    Object.assign(p.slides[0], {
+      layout: "section",
+      kicker: "Parte 1",
+      plannedMinute: 35,
+      timerSeconds: 300,
+      phone: { body: "**Hola**", links: [{ label: "Jugar", url: "https://quickdraw.withgoogle.com/" }] },
+    });
+    const r = parsePresentation(p);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.value.slides[0]!.phone?.links?.[0]?.label).toBe("Jugar");
+  });
+
+  test.each(["http://x.com", "javascript:alert(1)"])("rechaza enlaces que no son https (%s)", (url) => {
+    const p: any = minimal();
+    p.slides[0].phone = { links: [{ label: "x", url }] };
+    expect(issues(p).join("\n")).toContain("slides[0].phone.links[0].url");
+  });
+
+  test("rechaza más de 6 enlaces, timerSeconds 4 y plannedMinute 1441", () => {
+    const p: any = minimal();
+    p.slides[0].phone = { links: Array.from({ length: 7 }, (_, i) => ({ label: `l${i}`, url: "https://a.com" })) };
+    expect(issues(p).join("\n")).toContain("slides[0].phone.links");
+    const q: any = minimal();
+    q.slides[0].timerSeconds = 4;
+    expect(issues(q).join("\n")).toContain("slides[0].timerSeconds");
+    const r: any = minimal();
+    r.slides[0].plannedMinute = 1441;
+    expect(issues(r).join("\n")).toContain("slides[0].plannedMinute");
+  });
+
+  test("scoreboard con actividad es inválido", () => {
+    const p: any = structuredClone(demo);
+    p.slides[1].scoreboard = true;
+    expect(issues(p).join("\n")).toContain("slides[1].scoreboard");
+    const q: any = minimal();
+    q.slides[0].scoreboard = true;
+    expect(parsePresentation(q).ok).toBe(true);
+  });
+
+  test("settings.teams: 2–20, ids únicos", () => {
+    const team = (id: string) => ({ id, name: `Equipo ${id}`, mission: "Misión" });
+    const p: any = minimal();
+    p.settings = { teams: [team("a")] };
+    expect(issues(p).join("\n")).toContain("settings.teams");
+    p.settings = { teams: [team("a"), team("a")] };
+    expect(issues(p).join("\n")).toContain("equipo duplicado");
+    p.settings = { teams: [team("a"), team("b")] };
+    expect(parsePresentation(p).ok).toBe(true);
+    p.settings = { teams: Array.from({ length: 21 }, (_, i) => team(`t${i}`)) };
+    expect(issues(p).join("\n")).toContain("settings.teams");
+  });
 });

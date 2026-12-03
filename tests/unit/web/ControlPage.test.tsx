@@ -80,6 +80,7 @@ const base: PublicState = {
   revision: 4,
   resultsVisible: false,
   liveResults: false,
+  slide: null,
   activity: null,
   results: null,
   updatedAt: "x",

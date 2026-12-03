@@ -2,6 +2,7 @@ import { z } from "zod";
 import "../locale";
 import { idSchema } from "../ids";
 import type { Interaction } from "../interactions/types";
+import type { Team } from "../teams";
 
 export type { Interaction };
 
@@ -102,6 +103,31 @@ export const interactionSchema = z.discriminatedUnion(
   { error: "tipo de actividad desconocido" },
 );
 
+export type Layout = "content" | "title" | "section" | "statement";
+
+export type PhoneContent = { body?: string; links?: { label: string; url: string }[] };
+
+const httpsUrl = z
+  .string()
+  .max(500, "no puede superar 500 caracteres")
+  .refine((u) => {
+    try {
+      return new URL(u).protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "la URL debe ser https");
+
+const phoneSchema = z.strictObject({
+  body: z.string().max(2000, "no puede superar 2000 caracteres").optional(),
+  links: z
+    .array(z.strictObject({ label: trimmedText(1, 60), url: httpsUrl }))
+    .max(6, "se permiten como máximo 6 enlaces")
+    .optional(),
+});
+
+const teamSchema = z.strictObject({ id: idSchema, name: trimmedText(1, 40), mission: trimmedText(1, 300) });
+
 const slideSchema = z.strictObject({
   id: idSchema,
   h: z.number().int().min(0),
@@ -110,6 +136,12 @@ const slideSchema = z.strictObject({
   content: z.strictObject({ type: z.literal("markdown"), body: z.string().max(20_000, "no puede superar 20000 caracteres") }),
   notes: z.string().max(10_000, "no puede superar 10000 caracteres").optional(),
   interaction: interactionSchema.nullable(),
+  layout: z.enum(["content", "title", "section", "statement"], { error: "layout desconocido" }).optional(),
+  kicker: trimmedText(0, 80).optional(),
+  plannedMinute: z.number().int("debe ser entero").min(0, "debe estar entre 0 y 1440").max(1440, "debe estar entre 0 y 1440").optional(),
+  timerSeconds: z.number().int("debe ser entero").min(5, "debe estar entre 5 y 7200").max(7200, "debe estar entre 5 y 7200").optional(),
+  phone: phoneSchema.optional(),
+  scoreboard: z.boolean().optional(),
 });
 
 export type Slide = {
@@ -120,6 +152,12 @@ export type Slide = {
   content: { type: "markdown"; body: string };
   notes?: string;
   interaction: Interaction | null;
+  layout?: Layout;
+  kicker?: string;
+  plannedMinute?: number;
+  timerSeconds?: number;
+  phone?: PhoneContent;
+  scoreboard?: boolean;
 };
 
 export type PresentationFile = {
@@ -127,7 +165,7 @@ export type PresentationFile = {
   presentationId: string;
   versionId: string;
   title: string;
-  settings?: { liveResults?: boolean; autoApproveText?: boolean };
+  settings?: { liveResults?: boolean; autoApproveText?: boolean; teams?: Team[] };
   slides: Slide[];
 };
 
@@ -137,10 +175,27 @@ const presentationSchema = z
     presentationId: idSchema,
     versionId: idSchema,
     title: trimmedText(1, 200),
-    settings: z.strictObject({ liveResults: z.boolean().optional(), autoApproveText: z.boolean().optional() }).optional(),
+    settings: z
+      .strictObject({
+        liveResults: z.boolean().optional(),
+        autoApproveText: z.boolean().optional(),
+        teams: z
+          .array(teamSchema)
+          .min(2, "se requieren al menos 2 equipos")
+          .max(20, "se permiten como máximo 20 equipos")
+          .optional(),
+      })
+      .optional(),
     slides: z.array(slideSchema).min(1, "se requiere al menos 1 slide").max(200, "se permiten como máximo 200 slides"),
   })
   .superRefine((p, ctx) => {
+    const teamIds = new Set<string>();
+    p.settings?.teams?.forEach((t, i) => {
+      if (teamIds.has(t.id)) {
+        ctx.addIssue({ code: "custom", path: ["settings", "teams", i, "id"], message: `equipo duplicado "${t.id}"` });
+      }
+      teamIds.add(t.id);
+    });
     const slideIds = new Set<string>();
     const activityIds = new Set<string>();
     const positions = new Set<string>();
@@ -154,6 +209,13 @@ const presentationSchema = z
         ctx.addIssue({ code: "custom", path: ["slides", i], message: `posición repetida (h=${s.h}, v=${s.v})` });
       }
       positions.add(pos);
+      if (s.scoreboard && s.interaction) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["slides", i, "scoreboard"],
+          message: "un slide con scoreboard no puede tener actividad (interaction debe ser null)",
+        });
+      }
       if (s.interaction) {
         if (activityIds.has(s.interaction.id)) {
           ctx.addIssue({

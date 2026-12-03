@@ -1,6 +1,6 @@
 import type { ActivityResults, PublicActivity } from "../interactions/types";
 import { toPublicActivity } from "../interactions/registry";
-import type { Slide } from "../schema/presentation";
+import type { Layout, Slide } from "../schema/presentation";
 import type { ActivityPhase, SessionState, SessionStatus } from "./types";
 
 export interface PublicState {
@@ -15,6 +15,12 @@ export interface PublicState {
   revision: number;
   resultsVisible: boolean;
   liveResults: boolean;
+  slide: {
+    title: string;
+    layout: Layout;
+    kicker: string | null;
+    phone: { body: string | null; links: { label: string; url: string }[] } | null;
+  } | null;
   activity: PublicActivity | null;
   results: ActivityResults | null;
   updatedAt: string;
@@ -30,6 +36,7 @@ export function buildPublicState(
   const interaction = state.activityId
     ? slides.find((s) => s.id === state.currentSlideId)?.interaction ?? null
     : null;
+  const current = state.currentSlideId ? slides.find((s) => s.id === state.currentSlideId) : undefined;
   return {
     sessionId,
     status: state.status,
@@ -42,6 +49,14 @@ export function buildPublicState(
     revision: state.revision,
     resultsVisible: state.resultsVisible,
     liveResults: state.liveResults,
+    slide: current
+      ? {
+          title: current.title,
+          layout: current.layout ?? "content",
+          kicker: current.kicker ?? null,
+          phone: current.phone ? { body: current.phone.body ?? null, links: current.phone.links ?? [] } : null,
+        }
+      : null,
     activity: interaction ? toPublicActivity(interaction) : null,
     results: state.resultsVisible ? results : null,
     updatedAt: updatedAtIso,

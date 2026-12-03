@@ -25,9 +25,12 @@ export {
   parsePresentation,
   MAX_PRESENTATION_BYTES,
   type Slide,
+  type Layout,
+  type PhoneContent,
   type PresentationFile,
   type ParseResult,
 } from "./schema/presentation";
+export type { Team } from "./teams";
 export type { SessionStatus, ActivityPhase, SessionState } from "./session/types";
 export { initialSessionState } from "./session/types";
 export { orderSlides, neighborSlideId } from "./session/slides";
