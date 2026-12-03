@@ -79,6 +79,21 @@ describe("TeamsCard", () => {
     await waitFor(() => expect(screen.getByText("Equipo 1 · Jaguares:").closest("li")!.textContent).toBe("Equipo 1 · Jaguares: 1"));
   });
 
+  it("formados: «Asignar a quienes no tienen equipo» llama a formTeams sin reshuffle y sin confirmación", async () => {
+    const confirm = vi.spyOn(window, "confirm");
+    const publicState = { revision: 8 };
+    callFunction.mockResolvedValueOnce({ revision: 8, publicState, teamSizes: { t1: 3, t2: 3, t3: 1 } });
+    render(<TeamsCard {...props({ teamsFormed: true, teamSizes: { t1: 3, t2: 2 } })} />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "Asignar a quienes no tienen equipo" }));
+    expect(confirm).not.toHaveBeenCalled();
+    expect(callFunction).toHaveBeenCalledWith("formTeams", { sessionId: "S1", expectedRevision: 7 });
+    await waitFor(() => expect(onApplied).toHaveBeenCalledWith(publicState));
+    await waitFor(() => expect(screen.getByText("Equipo 3 · Ceibas:").closest("li")!.textContent).toBe("Equipo 3 · Ceibas: 1"));
+    // «Volver a repartir» se conserva.
+    expect(screen.getByRole("button", { name: "Volver a repartir" })).toBeTruthy();
+  });
+
   it("cada equipo lleva su color además del número y el nombre", () => {
     render(<TeamsCard {...props({ teamsFormed: true, teamSizes: { t1: 1, t2: 1, t3: 1 } })} />);
     const li = screen.getByText("Equipo 2 · Quetzales:").closest("li")!;

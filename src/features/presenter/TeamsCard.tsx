@@ -80,9 +80,15 @@ export function TeamsCard({
               </li>
             ))}
           </ul>
-          <Button variant="secondary" disabled={off} onClick={() => void form(true)} className="justify-self-start">
-            Volver a repartir
-          </Button>
+          {/* Sin reshuffle solo reparte a quienes aún no tienen equipo (p. ej. si `joinSession` no alcanzó a asignar): no mueve a nadie. */}
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={off} onClick={() => void form(false)}>
+              Asignar a quienes no tienen equipo
+            </Button>
+            <Button variant="secondary" disabled={off} onClick={() => void form(true)}>
+              Volver a repartir
+            </Button>
+          </div>
         </>
       ) : (
         <>

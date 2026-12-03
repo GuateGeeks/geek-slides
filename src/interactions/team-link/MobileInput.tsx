@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { TeamLinkConfig } from "@geek-slides/shared";
+import { isHttpsUrl, type TeamLinkConfig } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
 import type { MobileInputProps } from "../registry";
 
@@ -10,6 +10,8 @@ export function MobileInput({ activity, disabled, onSubmit, teams, teamId }: Mob
   const { noteMaxLength } = activity.config as TeamLinkConfig;
   const [url, setUrl] = useState("");
   const [note, setNote] = useState("");
+  // Se avisa en el teléfono, sin llamar al servidor: su rechazo sería un mensaje genérico.
+  const [invalid, setInvalid] = useState(false);
   if (!teams || teams.length === 0 || !teamId) return <p className="text-xl font-bold">Aún no tienes equipo.</p>;
   const cleanUrl = url.trim();
   return (
@@ -17,7 +19,12 @@ export function MobileInput({ activity, disabled, onSubmit, teams, teamId }: Mob
       className="grid gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!disabled && cleanUrl !== "") onSubmit({ url: cleanUrl, note: note.trim() });
+        if (disabled || cleanUrl === "") return;
+        if (!isHttpsUrl(cleanUrl)) {
+          setInvalid(true);
+          return;
+        }
+        onSubmit({ url: cleanUrl, note: note.trim() });
       }}
     >
       <p className="text-xl font-bold">{activity.prompt}</p>
@@ -34,8 +41,18 @@ export function MobileInput({ activity, disabled, onSubmit, teams, teamId }: Mob
           maxLength={500}
           placeholder="https://"
           autoComplete="off"
-          onChange={(e) => setUrl(e.target.value)}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? `tl-${activity.id}-url-error` : undefined}
+          onChange={(e) => {
+            setUrl(e.target.value);
+            setInvalid(false);
+          }}
         />
+        {invalid && (
+          <p id={`tl-${activity.id}-url-error`} role="alert" className="text-sm font-semibold text-red-700 dark-ctx:text-danger">
+            El enlace debe empezar con https://
+          </p>
+        )}
       </div>
       {noteMaxLength > 0 && (
         <div className="grid gap-1">

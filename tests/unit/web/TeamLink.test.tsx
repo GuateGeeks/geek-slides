@@ -44,6 +44,30 @@ describe("team-link MobileInput", () => {
     await u.click(screen.getByRole("button", { name: "Enviar" }));
     expect(onSubmit).toHaveBeenCalledWith({ url: "https://a.co/x", note: "" });
   });
+  it("un enlace que no es https no se envía y dice «El enlace debe empezar con https://»", async () => {
+    const onSubmit = vi.fn();
+    render(<MobileInput activity={act()} disabled={false} onSubmit={onSubmit} teams={teams} teamId="t1" />);
+    const u = userEvent.setup();
+    const url = screen.getByLabelText("Enlace") as HTMLInputElement;
+    await u.type(url, "http://canva.com/p");
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    const error = screen.getByText("El enlace debe empezar con https://");
+    expect(error.getAttribute("role")).toBe("alert");
+    expect(url.getAttribute("aria-invalid")).toBe("true");
+    expect(url.getAttribute("aria-describedby")).toContain(error.id);
+    // Con credenciales tampoco.
+    await u.clear(url);
+    expect(screen.queryByText("El enlace debe empezar con https://")).toBeNull();
+    await u.type(url, "https://a:b@canva.com/p");
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("El enlace debe empezar con https://")).toBeTruthy();
+    await u.clear(url);
+    await u.type(url, "https://canva.com/p");
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(onSubmit).toHaveBeenCalledWith({ url: "https://canva.com/p", note: "" });
+  });
   it("sin equipo: aviso y sin formulario", () => {
     render(<MobileInput activity={act()} disabled={false} onSubmit={vi.fn()} teams={teams} teamId={null} />);
     expect(screen.getByText("Aún no tienes equipo.")).toBeTruthy();
