@@ -72,13 +72,32 @@ describe("TeamGallery", () => {
     expect(cards[1]!.textContent).toContain("Equipo 2 · Maíz");
     expect(cards[1]!.textContent).toContain("<b>nota</b>");
     expect(cards[1]!.querySelector("b")).toBeNull();
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
     const open = screen.getByRole("link", { name: "Abrir la entrega de Maíz (se abre en otra pestaña)" }) as HTMLAnchorElement;
     expect(open.href).toBe("https://canva.com/p");
     expect(open.target).toBe("_blank");
     expect(open.rel).toBe("noopener noreferrer");
-    const text = screen.getByRole("link", { name: "https://canva.com/p" }) as HTMLAnchorElement;
-    expect(text.target).toBe("_blank");
-    expect(text.rel).toBe("noopener noreferrer");
+    // La URL es texto plano seleccionable, no un segundo enlace.
+    const url = screen.getByText("https://canva.com/p");
+    expect(url.closest("a")).toBeNull();
+  });
+  it("con stage: 8 tarjetas, un QR por entrega, sin enlaces ni «Abrir»", () => {
+    const eight = Array.from({ length: 8 }, (_, i) => ({ id: `t${i + 1}`, name: `Eq${i + 1}`, mission: "m" }));
+    const entries = eight.slice(0, 7).map((t) => ({ teamId: t.id, url: `https://canva.com/p${t.id}`, note: t.id === "t1" ? "<b>nota</b>" : "" }));
+    render(<TeamGallery stage activity={act()} teams={eight} results={res(entries)} />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(8);
+    for (const t of eight.slice(0, 7)) {
+      expect(screen.getByRole("img", { name: `Código QR de la entrega de ${t.name}` })).toBeTruthy();
+    }
+    expect(screen.queryByRole("img", { name: "Código QR de la entrega de Eq8" })).toBeNull();
+    expect(screen.getAllByRole("img")).toHaveLength(7);
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    expect(screen.queryByText("Abrir")).toBeNull();
+    expect(screen.getAllByText("canva.com")).toHaveLength(7);
+    expect(screen.getByText("Sin entrega todavía")).toBeTruthy();
+    expect(screen.getByText("<b>nota</b>")).toBeTruthy();
+    expect(screen.getByText("Equipo 8 · Eq8")).toBeTruthy();
   });
   it("sin equipos muestra las entradas con el teamId como nombre", () => {
     render(<TeamGallery activity={act()} results={res([{ teamId: "t9", url: "https://a.co/x", note: "" }])} />);

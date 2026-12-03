@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import type { PublicState, Slide } from "@geek-slides/shared";
 
@@ -274,6 +274,20 @@ describe("ProjectorPage", () => {
       rerender(tree());
       expect(screen.getByRole("complementary", { name: "Resultados" }).getAttribute("data-variant"), c.type).toBe("wide");
     }
+  });
+  it("la galería proyectada recibe stage: sin enlaces, con QR", () => {
+    const entries = [{ teamId: "t1", url: "https://canva.com/p", note: "" }];
+    show({
+      resultsVisible: true,
+      liveResults: false,
+      teams: [{ id: "t1", name: "Jade", mission: "m" }] as never,
+      activity: { ...activity, type: "team-link", config: {} } as never,
+      results: { type: "team-link", respondents: 1, entries } as never,
+    });
+    renderPage();
+    const panel = screen.getByRole("complementary", { name: "Resultados" });
+    expect(within(panel).queryAllByRole("link")).toHaveLength(0);
+    expect(within(panel).getByRole("img", { name: "Código QR de la entrega de Jade" })).toBeTruthy();
   });
   it("en vivo con escala adjunta el baseline de la instantánea y pasa los equipos", () => {
     const sc = { id: "a1", type: "scale" as const, prompt: "¿Cuánto?", config: { min: 1, max: 3, step: 1, minLabel: "poco", maxLabel: "mucho", compareWith: "a0" }, resultMode: "distribution" as const, revealPolicy: "presenter-controlled" as const, allowUpdate: false, timeLimitSeconds: null };

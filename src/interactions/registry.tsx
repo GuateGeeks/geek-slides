@@ -28,8 +28,8 @@ export interface MobileInputProps {
 
 export interface InteractionUi {
   MobileInput?: ComponentType<MobileInputProps>;
-  /** `own`: respuesta del propio participante (solo en el teléfono). */
-  Results?: ComponentType<{ results: ActivityResults; activity: PublicActivity; own?: ResponseValue | null; teams?: Team[] | null }>;
+  /** `own`: respuesta del propio participante (solo en el teléfono). `stage`: se pinta en el proyector (nadie hace clic). */
+  Results?: ComponentType<{ results: ActivityResults; activity: PublicActivity; own?: ResponseValue | null; teams?: Team[] | null; stage?: boolean }>;
   /** Los resultados piden un panel ancho. */
   wide?: boolean;
 }
