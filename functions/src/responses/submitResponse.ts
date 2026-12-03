@@ -1,6 +1,7 @@
 import {
   idSchema,
   isActivityOpen,
+  isModerated,
   nextModeration,
   type Moderation,
   requestIdSchema,
@@ -13,7 +14,7 @@ import { z } from "zod";
 import { db, Timestamp } from "../lib/admin";
 import { fail, makeCallable, type CallContext } from "../lib/callable";
 import { sessionReceiptRef } from "../lib/receipts";
-import { loadVersionSlides, readSession } from "../sessions/sessionStore";
+import { loadVersion, readSession } from "../sessions/sessionStore";
 
 export const submitResponseSchema = z.object({
   requestId: requestIdSchema,
@@ -55,7 +56,7 @@ export async function handleSubmitResponse(ctx: CallContext, data: SubmitRespons
   // Las versiones son inmutables: se leen antes de la transacción.
   const pre = await sessionRef.get();
   if (!pre.exists) fail("FORBIDDEN", "No tienes acceso a esta sesión.");
-  const slides = await loadVersionSlides(pre.get("presentationId"), pre.get("versionId"));
+  const { slides, teams } = await loadVersion(pre.get("presentationId"), pre.get("versionId"));
 
   return db.runTransaction(async (tx): Promise<SubmitResponseResult> => {
     // Todas las lecturas primero.
@@ -83,12 +84,13 @@ export async function handleSubmitResponse(ctx: CallContext, data: SubmitRespons
     if (!(SUPPORTED_RESPONSE_TYPES as readonly string[]).includes(interaction.type)) {
       fail("INVALID_ARGUMENT", "Este tipo de actividad aún no admite respuestas.");
     }
-    const parsed = validateResponse(interaction, value);
+    const teamId = (member.get("teamId") as string | null | undefined) ?? null;
+    const parsed = validateResponse(interaction, value, { teams: teams ?? undefined, teamId });
     if (!parsed.ok) fail("INVALID_ARGUMENT", `Respuesta no válida: ${parsed.issues.join("; ")}`);
     const normalized = parsed.value;
 
     const now = Timestamp.now();
-    const isText = interaction.type === "free-text";
+    const moderated = isModerated(interaction.type);
     const moderationFor = (textChanged: boolean) =>
       nextModeration((previous.get("moderation") as Moderation | undefined) ?? null, state.autoApproveText, textChanged);
     let stored: FirebaseFirestore.DocumentData;
@@ -103,7 +105,8 @@ export async function handleSubmitResponse(ctx: CallContext, data: SubmitRespons
           value: normalized,
           requestId,
           updatedAt: now,
-          ...(isText ? { moderation: moderationFor(true) } : {}),
+          teamId,
+          ...(moderated ? { moderation: moderationFor(true) } : {}),
         };
         tx.set(responseRef, stored);
       }
@@ -115,7 +118,8 @@ export async function handleSubmitResponse(ctx: CallContext, data: SubmitRespons
         requestId,
         createdAt: now,
         updatedAt: now,
-        ...(isText ? { moderation: moderationFor(true), moderatedAt: null } : {}),
+        teamId,
+        ...(moderated ? { moderation: moderationFor(true), moderatedAt: null } : {}),
       };
       tx.set(responseRef, stored);
     }

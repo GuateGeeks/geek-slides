@@ -1,3 +1,5 @@
+import type { Team } from "../teams";
+
 export interface MultipleChoiceConfig {
   options: { id: string; label: string }[];
   multiple: boolean;
@@ -40,6 +42,15 @@ export interface ResponseRecord<V extends ResponseValue = ResponseValue> {
   value: V;
   moderation: Moderation | null;
   updatedAtMs: number;
+  /** Equipo del miembro al enviar; null o ausente si no tenía. */
+  teamId?: string | null;
+}
+
+/** Contexto opcional de validación y agregación: equipos de la presentación, equipo de quien envía y respuestas de referencia. */
+export interface InteractionContext {
+  teams?: Team[];
+  teamId?: string | null;
+  baseline?: ResponseRecord[];
 }
 
 export type ActivityResults =
@@ -56,6 +67,6 @@ export type ValidationResult<T> = { ok: true; value: T } | { ok: false; issues: 
 
 export interface InteractionModule<C, R extends ResponseValue, A extends ActivityResults> {
   type: Interaction["type"];
-  validateResponse(config: C, value: unknown): ValidationResult<R>;
-  aggregate(config: C, records: ResponseRecord<R>[]): A;
+  validateResponse(config: C, value: unknown, ctx: InteractionContext): ValidationResult<R>;
+  aggregate(config: C, records: ResponseRecord<R>[], ctx: InteractionContext): A;
 }

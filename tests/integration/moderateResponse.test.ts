@@ -3,6 +3,7 @@ import { Timestamp, db } from "../../functions/src/lib/admin";
 import { handleControlSession } from "../../functions/src/sessions/controlSession";
 import { handleModerateResponse } from "../../functions/src/responses/moderateResponse";
 import { sessionReceiptRef } from "../../functions/src/lib/receipts";
+import { recordFromDoc } from "../../functions/src/sessions/results";
 import { handleImportPresentation } from "../../functions/src/presentations/importPresentation";
 import { handleCreateSession } from "../../functions/src/sessions/createSession";
 import { handleJoinSession } from "../../functions/src/sessions/joinSession";
@@ -121,6 +122,28 @@ describe("moderateResponse", () => {
     expect(texts).toEqual(["hola mundo"]);
     expect(JSON.stringify(r.publicState)).not.toContain("texto de B");
     expect(JSON.stringify(await pub())).not.toContain("texto de B");
+  });
+  it("solo modera tipos moderados aunque la respuesta traiga moderación", async () => {
+    const { sessionId, mod } = await setup();
+    const now = Timestamp.now();
+    await db.doc(`sessions/${sessionId}/responses/activity-04__alice`).set({
+      activityId: "activity-04", uid: "alice", value: { value: 3 }, moderation: "pending", moderatedAt: null,
+      requestId: rid(), createdAt: now, updatedAt: now,
+    });
+    await expect(mod("approve", { responseId: "activity-04__alice" })).rejects.toMatchObject({
+      code: "INVALID_ARGUMENT", message: "La respuesta no se puede moderar.",
+    });
+  });
+
+  it("con equipo en la respuesta, republica igual y recordFromDoc expone teamId (null si falta)", async () => {
+    const { sessionId, ctl, mod } = await setup();
+    const ref = db.doc(`sessions/${sessionId}/responses/activity-03__alice`);
+    expect(recordFromDoc(await ref.get()).teamId).toBeNull();
+    await ref.update({ teamId: "t2" });
+    expect(recordFromDoc(await ref.get()).teamId).toBe("t2");
+    await ctl({ command: "publishResults" });
+    const r = await mod("approve");
+    expect(r.publicState!.results).toMatchObject({ type: "free-text", approvedCount: 1, items: [{ text: "hola mundo" }] });
   });
 });
 

@@ -7,7 +7,7 @@ import { AppError } from "../../lib/errors";
 import { groupTexts, type TextRecord } from "./textGroups";
 
 type Decision = "approve" | "hide";
-/** Moderación de texto libre: las decisiones se aplican en el servidor y la lista se actualiza con el snapshot en vivo. */
+/** Moderación de respuestas con texto (tipos moderados): las decisiones se aplican en el servidor y la lista se actualiza con el snapshot en vivo. */
 export function ModerationPanel({
   sessionId,
   records,

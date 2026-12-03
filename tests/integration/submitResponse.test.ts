@@ -207,6 +207,20 @@ describe("submitResponse", () => {
       expect(d).not.toHaveProperty("moderatedAt");
     });
 
+    it("la respuesta guarda el equipo del miembro", async () => {
+      const { sessionId, send } = await textSetup(false);
+      const member = (uid: string) => db.doc(`sessions/${sessionId}/members/${uid}`);
+      await member("bob").update({ teamId: "t2" });
+      await sendText(send, "bob", "con equipo");
+      await sendText(send, "alice", "sin equipo");
+      expect((await at(sessionId, "bob").get()).get("teamId")).toBe("t2");
+      expect((await at(sessionId, "alice").get()).data()).toMatchObject({ teamId: null });
+      // Al actualizar la respuesta se guarda el equipo actual del miembro.
+      await member("alice").update({ teamId: "t1" });
+      await sendText(send, "alice", "ya con equipo");
+      expect((await at(sessionId, "alice").get()).data()).toMatchObject({ teamId: "t1", value: { text: "ya con equipo" } });
+    });
+
     it("escala: 4 se acepta y 2.5 es INVALID_ARGUMENT", async () => {
       const { sessionId, send, ctl } = await setup();
       await ctl({ command: "navigate", targetSlideId: "slide-04" });

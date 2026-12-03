@@ -28,6 +28,7 @@ export function useResponses(
               value: data.value as ResponseValue,
               moderation: (data.moderation as Moderation | undefined) ?? null,
               updatedAtMs: (data.updatedAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? 0,
+              teamId: (data.teamId as string | null | undefined) ?? null,
             };
           }),
           error: null,

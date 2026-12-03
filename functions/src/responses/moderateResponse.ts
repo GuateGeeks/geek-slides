@@ -2,6 +2,7 @@ import {
   aggregate,
   buildPublicState,
   idSchema,
+  isModerated,
   requestIdSchema,
   type ActivityResults,
   type Moderation,
@@ -12,7 +13,7 @@ import { db, Timestamp } from "../lib/admin";
 import { fail, makeCallable, type CallContext } from "../lib/callable";
 import { sessionReceiptRef } from "../lib/receipts";
 import { recordFromDoc } from "../sessions/results";
-import { loadVersionSlides, readSession, sessionDocFromState } from "../sessions/sessionStore";
+import { loadVersion, readSession, sessionDocFromState } from "../sessions/sessionStore";
 
 const RESPONSE_ID = /^[A-Za-z0-9_-]{1,64}__[A-Za-z0-9_-]{1,128}$/;
 
@@ -53,9 +54,9 @@ export async function handleModerateResponse(
   // Las versiones son inmutables: se leen antes de la transacción.
   const pre = await sessionRef.get();
   if (!pre.exists || pre.get("hostId") !== ctx.uid) fail("FORBIDDEN", "No tienes acceso a esta sesión.");
-  const slides = await loadVersionSlides(pre.get("presentationId"), pre.get("versionId"));
+  const { slides, teams } = await loadVersion(pre.get("presentationId"), pre.get("versionId"));
   const interaction = slides.find((s) => s.interaction?.id === preActivityId)?.interaction ?? null;
-  if (!interaction || interaction.type !== "free-text") fail("INVALID_ARGUMENT", "La respuesta no se puede moderar.");
+  if (!interaction || !isModerated(interaction.type)) fail("INVALID_ARGUMENT", "La respuesta no se puede moderar.");
 
   return db.runTransaction(async (tx): Promise<ModerateResponseResult> => {
     // Todas las lecturas primero.
@@ -88,7 +89,7 @@ export async function handleModerateResponse(
       // La escritura aún no es visible: se sustituye el registro en memoria.
       const snap = await tx.get(sessionRef.collection("responses").where("activityId", "==", activityId));
       const records = snap.docs.map((d) => (d.id === responseId ? { ...recordFromDoc(d), moderation: target } : recordFromDoc(d)));
-      results = aggregate(interaction, records);
+      results = aggregate(interaction, records, { teams: teams ?? undefined });
     }
 
     tx.update(responseRef, { moderation: target, moderatedAt: now });

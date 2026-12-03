@@ -126,4 +126,15 @@ describe("ModerationPanel", () => {
     expect(screen.getByRole("heading", { name: "Pendientes (0)" })).toBeTruthy();
     expect(screen.queryByText("sin estado")).toBeNull();
   });
+
+  it("muestra el texto moderable de cada respuesta (con equipo) e ignora valores sin texto", () => {
+    setup([
+      { ...rec("t", "con equipo", "pending", 2), teamId: "t2" },
+      { id: "v", value: { value: 3 }, moderation: "pending", updatedAtMs: 3 },
+      { id: "o", value: { optionIds: ["a"] }, moderation: "approved", updatedAtMs: 4 },
+    ]);
+    expect(screen.getByRole("heading", { name: "Pendientes (1)" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Aprobados (0)" })).toBeTruthy();
+    expect(screen.getByText("con equipo")).toBeTruthy();
+  });
 });

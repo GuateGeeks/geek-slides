@@ -1,4 +1,4 @@
-import type { Slide, SessionState } from "@geek-slides/shared";
+import type { Slide, SessionState, Team } from "@geek-slides/shared";
 import type { Transaction } from "firebase-admin/firestore";
 import { db, Timestamp } from "../lib/admin";
 import { fail } from "../lib/callable";
@@ -50,16 +50,27 @@ export async function readSession(tx: Transaction, sessionId: string): Promise<S
   return { ref, data, state: sessionStateFromDoc(data) };
 }
 
-const slidesCache = new Map<string, Slide[]>();
+export interface VersionData {
+  slides: Slide[];
+  teams: Team[] | null;
+}
+
+const versionCache = new Map<string, VersionData>();
 
 /** Las versiones son inmutables, así que se cachean por presentationId/versionId. */
-export async function loadVersionSlides(presentationId: string, versionId: string): Promise<Slide[]> {
+export async function loadVersion(presentationId: string, versionId: string): Promise<VersionData> {
   const cacheKey = `${presentationId}/${versionId}`;
-  const hit = slidesCache.get(cacheKey);
+  const hit = versionCache.get(cacheKey);
   if (hit) return hit;
   const snap = await db.doc(`presentations/${presentationId}/versions/${versionId}`).get();
   if (!snap.exists) fail("INVALID_ARGUMENT", "La versión no existe.");
-  const slides = snap.get("slides") as Slide[];
-  slidesCache.set(cacheKey, slides);
-  return slides;
+  const settings = snap.get("settings") as { teams?: Team[] } | undefined;
+  const version: VersionData = { slides: snap.get("slides") as Slide[], teams: settings?.teams ?? null };
+  versionCache.set(cacheKey, version);
+  return version;
+}
+
+/** Envoltorio de `loadVersion` para quien solo necesita las slides. */
+export async function loadVersionSlides(presentationId: string, versionId: string): Promise<Slide[]> {
+  return (await loadVersion(presentationId, versionId)).slides;
 }

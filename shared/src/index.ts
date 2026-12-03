@@ -8,11 +8,19 @@ export type {
   Interaction,
   ResponseValue,
   ResponseRecord,
+  InteractionContext,
   Moderation,
   ActivityResults,
   PublicActivity,
 } from "./interactions/types";
-export { publicTextId, nextModeration, FREE_TEXT_PUBLIC_LIMIT } from "./interactions/moderation";
+export {
+  publicTextId,
+  nextModeration,
+  FREE_TEXT_PUBLIC_LIMIT,
+  MODERATED_TYPES,
+  isModerated,
+  moderationText,
+} from "./interactions/moderation";
 export {
   validateResponse,
   sameResponse,

@@ -1,4 +1,17 @@
-import type { Moderation } from "./types";
+import type { Interaction, Moderation, ResponseValue } from "./types";
+
+/** Tipos cuyas respuestas pasan por moderación; solo las `approved` cuentan en resultados. */
+export const MODERATED_TYPES: readonly Interaction["type"][] = ["free-text"];
+
+export function isModerated(type: string): boolean {
+  return (MODERATED_TYPES as readonly string[]).includes(type);
+}
+
+/** Texto que el presentador revisa al moderar; null si el valor no tiene texto moderable. */
+export function moderationText(value: ResponseValue): string | null {
+  if ("text" in value) return value.text;
+  return null;
+}
 
 /** Máximo de textos aprobados que se publican. */
 export const FREE_TEXT_PUBLIC_LIMIT = 30;

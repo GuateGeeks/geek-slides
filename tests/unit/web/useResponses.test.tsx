@@ -20,6 +20,18 @@ import { useResponses } from "../../../src/features/presenter/useResponses";
 afterEach(cleanup);
 
 describe("useResponses", () => {
+  it("mapea teamId del documento (null si falta)", () => {
+    const { result } = renderHook(() => useResponses("s1", "t1"));
+    act(() => subs.get("t1")!({ docs: [
+      { id: "t1__u", data: () => ({ value: { value: 3 }, teamId: "t2", updatedAt: { toMillis: () => 5 } }) },
+      { id: "t1__v", data: () => ({ value: { value: 4 } }) },
+    ] }));
+    expect(result.current.records).toEqual([
+      { id: "t1__u", value: { value: 3 }, moderation: null, updatedAtMs: 5, teamId: "t2" },
+      { id: "t1__v", value: { value: 4 }, moderation: null, updatedAtMs: 0, teamId: null },
+    ]);
+  });
+
   it("no devuelve las respuestas de la actividad anterior al cambiar de actividad", () => {
     const { result, rerender } = renderHook(({ id }) => useResponses("s1", id), { initialProps: { id: "a1" } });
     act(() => subs.get("a1")!({ docs: [{ id: "a1__u", data: () => ({ value: { text: "hola" }, moderation: "approved", updatedAt: { toMillis: () => 5 } }) }] }));

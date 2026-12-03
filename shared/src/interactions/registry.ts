@@ -2,7 +2,15 @@ import type { ParseResult } from "../schema/presentation";
 import { freeText } from "./free-text";
 import { multipleChoice } from "./multiple-choice";
 import { scale } from "./scale";
-import type { ActivityResults, Interaction, InteractionModule, PublicActivity, ResponseRecord, ResponseValue } from "./types";
+import type {
+  ActivityResults,
+  Interaction,
+  InteractionContext,
+  InteractionModule,
+  PublicActivity,
+  ResponseRecord,
+  ResponseValue,
+} from "./types";
 
 // Módulos con tipos concretos; el registro los trata de forma uniforme.
 type AnyModule = InteractionModule<any, any, ActivityResults>;
@@ -22,16 +30,20 @@ function moduleFor(interaction: Interaction): AnyModule | undefined {
   return Object.hasOwn(registry, interaction.type) ? registry[interaction.type] : undefined;
 }
 
-export function validateResponse(interaction: Interaction, value: unknown): ParseResult<ResponseValue> {
+export function validateResponse(
+  interaction: Interaction,
+  value: unknown,
+  ctx?: InteractionContext,
+): ParseResult<ResponseValue> {
   const m = moduleFor(interaction);
   if (!m) return { ok: false, issues: [UNKNOWN] };
-  return m.validateResponse(interaction.config, value);
+  return m.validateResponse(interaction.config, value, ctx ?? {});
 }
 
-export function aggregate(interaction: Interaction, records: ResponseRecord[]): ActivityResults {
+export function aggregate(interaction: Interaction, records: ResponseRecord[], ctx?: InteractionContext): ActivityResults {
   const m = moduleFor(interaction);
   if (!m) throw new Error(UNKNOWN);
-  return m.aggregate(interaction.config, records);
+  return m.aggregate(interaction.config, records, ctx ?? {});
 }
 
 export function sameResponse(a: ResponseValue, b: ResponseValue): boolean {

@@ -1,4 +1,4 @@
-import type { Moderation, ResponseRecord } from "@geek-slides/shared";
+import { moderationText, type Moderation, type ResponseRecord } from "@geek-slides/shared";
 
 export interface TextRecord {
   id: string;
@@ -7,11 +7,13 @@ export interface TextRecord {
   updatedAtMs: number;
 }
 
-/** Textos moderables (más recientes primero); ignora respuestas sin moderación o sin texto. */
+/** Textos moderables (más recientes primero); ignora respuestas sin moderación o sin texto moderable. */
 export function toTextRecords(records: ResponseRecord[]): TextRecord[] {
   const out: TextRecord[] = [];
   for (const r of records) {
-    if (r.moderation && "text" in r.value) out.push({ id: r.id, text: r.value.text, moderation: r.moderation, updatedAtMs: r.updatedAtMs });
+    if (!r.moderation) continue;
+    const text = moderationText(r.value);
+    if (text !== null) out.push({ id: r.id, text, moderation: r.moderation, updatedAtMs: r.updatedAtMs });
   }
   return out.sort((a, b) => b.updatedAtMs - a.updatedAtMs);
 }

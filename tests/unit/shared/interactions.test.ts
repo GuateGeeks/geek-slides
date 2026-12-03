@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import {
   aggregate,
+  isModerated,
+  MODERATED_TYPES,
+  moderationText,
   nextModeration,
   publicTextId,
   sameResponse,
@@ -10,6 +13,7 @@ import {
   validateResponse,
   type ActivityResults,
   type Interaction,
+  type InteractionContext,
   type Moderation,
   type ResponseRecord,
   type ResponseValue,
@@ -126,4 +130,36 @@ test("toPublicActivity", () => {
   expect(Object.keys(toPublicActivity(mc)).sort()).toEqual(
     ["allowUpdate", "config", "id", "prompt", "resultMode", "revealPolicy", "timeLimitSeconds", "type"]);
   expect(SUPPORTED_RESPONSE_TYPES).toEqual(["multiple-choice", "free-text", "scale"]);
+});
+
+test("isModerated y moderationText", () => {
+  expect(MODERATED_TYPES).toEqual(["free-text"]);
+  expect(isModerated("free-text")).toBe(true);
+  expect(isModerated("scale")).toBe(false);
+  expect(isModerated("multiple-choice")).toBe(false);
+  expect(isModerated("desconocido")).toBe(false);
+  expect(moderationText({ text: "hola" })).toBe("hola");
+  expect(moderationText({ value: 3 })).toBeNull();
+  expect(moderationText({ optionIds: ["a"] })).toBeNull();
+});
+
+test("aggregate y validateResponse aceptan contexto sin cambiar resultados existentes", () => {
+  const team = { id: "t1", name: "Equipo 1", mission: "m" };
+  const ctxs: InteractionContext[] = [
+    {},
+    { teams: [team], teamId: "t1", baseline: [rec("b__0", { value: 1 }, null, 0)] },
+  ];
+  const withTeam = (rs: ResponseRecord[]) => rs.map((r) => ({ ...r, teamId: "t1" }));
+  const cases: [Interaction, unknown[], ResponseRecord[]][] = [
+    [mc, [{ optionIds: ["a"] }, { optionIds: ["z"] }], mcRecs({ optionIds: ["a"] }, { optionIds: ["c"] })],
+    [ft, [{ text: " hola " }, { text: "  " }], [rec("x__1", { text: "a" }, "approved", 1), rec("x__2", { text: "b" }, "pending", 2)]],
+    [sc, [{ value: 3 }, { value: 2.5 }], scRecs(1, 5, 3)],
+  ];
+  for (const [it, values, recs] of cases) {
+    for (const ctx of ctxs) {
+      for (const v of values) expect(validateResponse(it, v, ctx)).toEqual(validateResponse(it, v));
+      expect(aggregate(it, recs, ctx)).toEqual(aggregate(it, recs));
+      expect(aggregate(it, withTeam(recs), ctx)).toEqual(aggregate(it, recs));
+    }
+  }
 });
