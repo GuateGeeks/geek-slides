@@ -129,7 +129,7 @@ test("nextModeration", () => {
 test("toPublicActivity", () => {
   expect(Object.keys(toPublicActivity(mc)).sort()).toEqual(
     ["allowUpdate", "config", "id", "prompt", "resultMode", "revealPolicy", "timeLimitSeconds", "type"]);
-  expect(SUPPORTED_RESPONSE_TYPES).toEqual(["multiple-choice", "free-text", "scale", "word-cloud", "quiz"]);
+  expect(SUPPORTED_RESPONSE_TYPES).toEqual(["multiple-choice", "free-text", "scale", "word-cloud", "quiz", "pin"]);
 });
 
 test("isModerated y moderationText", () => {
@@ -250,5 +250,47 @@ describe("quiz", () => {
   test("sameResponse y SUPPORTED_RESPONSE_TYPES", () => {
     expect(SUPPORTED_RESPONSE_TYPES).toContain("quiz");
     expect(sameResponse({ optionIds: ["a"] }, { optionIds: ["a"] })).toBe(true);
+  });
+});
+
+describe("pin", () => {
+  const pin = {
+    id: "p1", type: "pin", prompt: "¿Dónde estás?", revealPolicy: "presenter-controlled", allowUpdate: true, timeLimitSeconds: null,
+    config: { xMinLabel: "Poco", xMaxLabel: "Mucho", yMinLabel: "Fácil", yMaxLabel: "Difícil", imageUrl: null },
+    resultMode: "scatter",
+  } as Interaction;
+  const prec = (id: string, x: number, y: number, updatedAtMs: number): ResponseRecord =>
+    ({ id, value: { x, y }, moderation: null, updatedAtMs });
+
+  test("valida rango y redondea a 3 decimales", () => {
+    expect(validateResponse(pin, { x: 0.12345, y: 1 })).toEqual({ ok: true, value: { x: 0.123, y: 1 } });
+    expect(validateResponse(pin, { x: 0, y: 0 })).toEqual({ ok: true, value: { x: 0, y: 0 } });
+    for (const bad of [{ x: -0.1, y: 1 }, { x: 0.5, y: 1.2 }, { x: NaN, y: 0.5 }, { x: 0.5, y: Infinity },
+      { x: "0.5", y: 0.5 }, { x: 0.5 }, { x: 0.5, y: 0.5, z: 1 }, null]) {
+      expect(validateResponse(pin, bad).ok).toBe(false);
+    }
+  });
+  test("agrega puntos en orden de updatedAtMs y cuenta todos los participantes", () => {
+    expect(aggregate(pin, [prec("b", 0.2, 0.2, 20), prec("a", 0.1, 0.1, 10)])).toEqual({
+      type: "pin", respondents: 2, points: [[0.1, 0.1], [0.2, 0.2]],
+    });
+  });
+  test("agrega puntos (máx. 300, los más recientes)", () => {
+    const records = Array.from({ length: 350 }, (_, i) => prec(`r${i}`, 0.5, i / 1000, 1000 - i));
+    const r = aggregate(pin, records) as Extract<ActivityResults, { type: "pin" }>;
+    expect(r.respondents).toBe(350);
+    expect(r.points).toHaveLength(300);
+    // updatedAtMs 1000-i: los más recientes son i = 0..299; en orden ascendente empiezan por i = 299.
+    expect(r.points[0]).toEqual([0.5, 0.299]);
+    expect(r.points[299]).toEqual([0.5, 0]);
+  });
+  test("sameResponse compara ambos números y el pin no se modera", () => {
+    expect(sameResponse({ x: 0.5, y: 0.5 }, { x: 0.5, y: 0.5 })).toBe(true);
+    expect(sameResponse({ x: 0.5, y: 0.5 }, { x: 0.5, y: 0.6 })).toBe(false);
+    expect(isModerated("pin")).toBe(false);
+    expect(SUPPORTED_RESPONSE_TYPES).toContain("pin");
+  });
+  test("toPublicActivity conserva la configuración completa", () => {
+    expect(toPublicActivity(pin).config).toEqual(pin.config);
   });
 });

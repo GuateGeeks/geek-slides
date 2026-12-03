@@ -7,6 +7,7 @@ export type {
   ScaleConfig,
   WordCloudConfig,
   QuizConfig,
+  PinConfig,
   PublicQuizConfig,
   Interaction,
   ResponseValue,

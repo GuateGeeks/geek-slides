@@ -11,6 +11,17 @@ export const MAX_PRESENTATION_BYTES = 1_000_000;
 const trimmedText = (min: number, max: number) =>
   z.string().min(min, `debe tener al menos ${min} carácter(es)`).max(max, `no puede superar ${max} caracteres`);
 
+const httpsUrl = z
+  .string()
+  .max(500, "no puede superar 500 caracteres")
+  .refine((u) => {
+    try {
+      return new URL(u).protocol === "https:";
+    } catch {
+      return false;
+    }
+  }, "la URL debe ser https");
+
 const multipleChoiceConfigSchema = z
   .strictObject({
     options: z
@@ -88,6 +99,14 @@ const quizConfigSchema = z
     }
   });
 
+const pinConfigSchema = z.strictObject({
+  xMinLabel: trimmedText(0, 40),
+  xMaxLabel: trimmedText(0, 40),
+  yMinLabel: trimmedText(0, 40),
+  yMaxLabel: trimmedText(0, 40),
+  imageUrl: httpsUrl.nullable(),
+});
+
 const scaleConfigSchema = z
   .strictObject({
     min: z.number(),
@@ -138,6 +157,7 @@ export const interactionSchema = z.discriminatedUnion(
     z.strictObject({ ...base, type: z.literal("scale"), config: scaleConfigSchema, resultMode: mode("distribution") }),
     z.strictObject({ ...base, type: z.literal("word-cloud"), config: wordCloudConfigSchema, resultMode: mode("word-cloud") }),
     z.strictObject({ ...base, type: z.literal("quiz"), config: quizConfigSchema, resultMode: mode("quiz") }),
+    z.strictObject({ ...base, type: z.literal("pin"), config: pinConfigSchema, resultMode: mode("scatter") }),
   ],
   { error: "tipo de actividad desconocido" },
 );
@@ -145,17 +165,6 @@ export const interactionSchema = z.discriminatedUnion(
 export type Layout = "content" | "title" | "section" | "statement";
 
 export type PhoneContent = { body?: string; links?: { label: string; url: string }[] };
-
-const httpsUrl = z
-  .string()
-  .max(500, "no puede superar 500 caracteres")
-  .refine((u) => {
-    try {
-      return new URL(u).protocol === "https:";
-    } catch {
-      return false;
-    }
-  }, "la URL debe ser https");
 
 const phoneSchema = z.strictObject({
   body: z.string().max(2000, "no puede superar 2000 caracteres").optional(),

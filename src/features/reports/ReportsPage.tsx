@@ -18,6 +18,7 @@ const TYPE_LABEL: Record<Interaction["type"], string> = {
   scale: "Escala",
   "word-cloud": "Nube de palabras",
   quiz: "Quiz",
+  pin: "Pin en plano",
 };
 const STATUS_LABEL = { lobby: "En espera", live: "En vivo", ended: "Finalizada" } as const;
 

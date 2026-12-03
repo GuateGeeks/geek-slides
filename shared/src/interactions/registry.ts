@@ -2,6 +2,7 @@ import type { ParseResult } from "../schema/presentation";
 import { freeText } from "./free-text";
 import { quiz } from "./quiz";
 import { multipleChoice } from "./multiple-choice";
+import { pin } from "./pin";
 import { scale } from "./scale";
 import { wordCloud } from "./word-cloud";
 import type {
@@ -23,10 +24,11 @@ const registry: Record<Interaction["type"], AnyModule> = {
   scale,
   "word-cloud": wordCloud,
   quiz,
+  pin,
 };
 
 /** Tipos que aceptan envíos en esta entrega. */
-export const SUPPORTED_RESPONSE_TYPES = ["multiple-choice", "free-text", "scale", "word-cloud", "quiz"] as const;
+export const SUPPORTED_RESPONSE_TYPES = ["multiple-choice", "free-text", "scale", "word-cloud", "quiz", "pin"] as const;
 
 const UNKNOWN = "tipo de actividad desconocido";
 
@@ -59,6 +61,7 @@ export function sameResponse(a: ResponseValue, b: ResponseValue): boolean {
     return a.words.length === b.words.length && a.words.every((w, i) => w === b.words[i]);
   }
   if ("value" in a && "value" in b) return a.value === b.value;
+  if ("x" in a && "x" in b) return a.x === b.x && a.y === b.y;
   return false;
 }
 

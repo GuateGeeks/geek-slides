@@ -207,3 +207,30 @@ describe("quiz en el esquema", () => {
     expect(withQuiz({ options, correctOptionId: "a", points: 100 }, "bar-chart").ok).toBe(false);
   });
 });
+
+describe("pin en el esquema", () => {
+  const labels = { xMinLabel: "a", xMaxLabel: "b", yMinLabel: "c", yMaxLabel: "d" };
+  const withPin = (config: unknown, resultMode = "scatter") => {
+    const p = structuredClone(demo) as any;
+    p.slides[2].interaction = { ...p.slides[2].interaction, type: "pin", config, resultMode };
+    return parsePresentation(p);
+  };
+  test("acepta etiquetas vacías y imageUrl https o null", () => {
+    expect(withPin({ ...labels, imageUrl: null }).ok).toBe(true);
+    expect(withPin({ xMinLabel: "", xMaxLabel: "", yMinLabel: "", yMaxLabel: "", imageUrl: "https://example.com/mapa.png" }).ok).toBe(true);
+  });
+  test("imageUrl debe ser https o null", () => {
+    expect(withPin({ ...labels, imageUrl: "http://example.com/a.png" }).ok).toBe(false);
+    expect(withPin({ ...labels, imageUrl: "javascript:alert(1)" }).ok).toBe(false);
+    expect(withPin({ ...labels, imageUrl: "no es url" }).ok).toBe(false);
+    expect(withPin({ ...labels, imageUrl: "https://example.com/" + "a".repeat(500) }).ok).toBe(false);
+    expect(withPin(labels).ok).toBe(false);
+  });
+  test.each([
+    [{ ...labels, xMinLabel: "x".repeat(41), imageUrl: null }],
+    [{ ...labels, imageUrl: null, extra: 1 }],
+  ])("rechaza %j", (config) => expect(withPin(config).ok).toBe(false));
+  test("rechaza resultMode incompatible", () => {
+    expect(withPin({ ...labels, imageUrl: null }, "bar-chart").ok).toBe(false);
+  });
+});

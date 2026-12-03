@@ -33,6 +33,14 @@ export interface ScaleConfig {
   maxLabel: string;
 }
 
+export interface PinConfig {
+  xMinLabel: string;
+  xMaxLabel: string;
+  yMinLabel: string;
+  yMaxLabel: string;
+  imageUrl: string | null;
+}
+
 interface InteractionBase {
   id: string;
   prompt: string;
@@ -46,9 +54,10 @@ export type Interaction =
   | (InteractionBase & { type: "free-text"; config: FreeTextConfig; resultMode: "moderated-list" })
   | (InteractionBase & { type: "scale"; config: ScaleConfig; resultMode: "distribution" })
   | (InteractionBase & { type: "word-cloud"; config: WordCloudConfig; resultMode: "word-cloud" })
-  | (InteractionBase & { type: "quiz"; config: QuizConfig; resultMode: "quiz" });
+  | (InteractionBase & { type: "quiz"; config: QuizConfig; resultMode: "quiz" })
+  | (InteractionBase & { type: "pin"; config: PinConfig; resultMode: "scatter" });
 
-export type ResponseValue = { optionIds: string[] } | { text: string } | { value: number } | { words: string[] };
+export type ResponseValue = { optionIds: string[] } | { text: string } | { value: number } | { words: string[] } | { x: number; y: number };
 
 export type Moderation = "pending" | "approved" | "hidden";
 
@@ -74,7 +83,8 @@ export type ActivityResults =
   | { type: "free-text"; respondents: number; approvedCount: number; items: { id: string; text: string }[] }
   | { type: "scale"; respondents: number; distribution: Record<string, number>; mean: number | null }
   | { type: "word-cloud"; respondents: number; approvedCount: number; words: { text: string; count: number }[] }
-  | { type: "quiz"; respondents: number; counts: Record<string, number>; correctOptionId: string; correctCount: number };
+  | { type: "quiz"; respondents: number; counts: Record<string, number>; correctOptionId: string; correctCount: number }
+  | { type: "pin"; respondents: number; points: [number, number][] };
 
 type PublicKeys = "id" | "type" | "prompt" | "config" | "resultMode" | "revealPolicy" | "allowUpdate" | "timeLimitSeconds";
 
