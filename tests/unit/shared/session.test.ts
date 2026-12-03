@@ -227,6 +227,31 @@ describe("quiz en la máquina de estados", () => {
     const s2 = ok(applyCommand(live, slides, { command: "navigate", targetSlideId: "slide-02" }, t));
     expect(ok(applyCommand(s2, slides, { command: "publishResults" }, t)).phase).toBe("open");
   });
+  test("publicar un quiz lo recuerda como revelado, sin duplicados; otros tipos no", () => {
+    expect(initialSessionState(false, false).revealedActivityIds).toEqual([]);
+    expect(atQuiz.revealedActivityIds).toEqual([]);
+    const published = ok(applyCommand(atQuiz, quizSlides, { command: "publishResults" }, t));
+    expect(published.revealedActivityIds).toEqual(["activity-02"]);
+    const hidden = ok(applyCommand(published, quizSlides, { command: "hideResults" }, t));
+    const again = ok(applyCommand(hidden, quizSlides, { command: "publishResults" }, t));
+    expect(again.revealedActivityIds).toEqual(["activity-02"]);
+    const s2 = ok(applyCommand(live, slides, { command: "navigate", targetSlideId: "slide-02" }, t));
+    expect(ok(applyCommand(s2, slides, { command: "publishResults" }, t)).revealedActivityIds).toEqual([]);
+  });
+  test("volver a un quiz revelado entra cerrado y con resultados ocultos; openActivity explícito sigue posible", () => {
+    const published = ok(applyCommand(atQuiz, quizSlides, { command: "publishResults" }, t));
+    const away = ok(applyCommand(published, quizSlides, { command: "navigate", targetSlideId: "slide-03" }, t));
+    const back = ok(applyCommand(away, quizSlides, { command: "navigate", targetSlideId: "slide-02" }, 2 * t));
+    expect(back).toMatchObject({ activityId: "activity-02", phase: "closed", resultsVisible: false, openedAtMs: null });
+    expect(isActivityOpen(back, quizSlides[1]!.interaction!, 2 * t)).toBe(false);
+    expect(buildPublicState("x", back, quizSlides, null, "t")).toMatchObject({ activityPhase: "closed", activityEndsAtMs: null });
+    expect(JSON.stringify(buildPublicState("x", back, quizSlides, null, "t"))).not.toContain("revealedActivityIds");
+    expect(applyCommand(back, quizSlides, { command: "openActivity" }, 3 * t)).toMatchObject({ ok: true, state: { phase: "open" } });
+  });
+  test("un quiz sin revelar sigue abriéndose al volver", () => {
+    const away = ok(applyCommand(atQuiz, quizSlides, { command: "navigate", targetSlideId: "slide-03" }, t));
+    expect(ok(applyCommand(away, quizSlides, { command: "navigate", targetSlideId: "slide-02" }, t)).phase).toBe("open");
+  });
 });
 
 describe("tabla de puntos en la máquina de estados", () => {

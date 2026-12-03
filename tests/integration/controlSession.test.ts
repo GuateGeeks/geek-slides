@@ -210,7 +210,7 @@ describe("controlSession", () => {
 
   it("una sesión antigua sin campos de cronómetro se lee con null; el doc guarda números", () => {
     const old = sessionStateFromDoc({ status: "live", h: 0, v: 0, phase: "none", revision: 3, resultsVisible: false, liveResults: false });
-    expect(old).toMatchObject({ timerEndsAtMs: null, timerTotalSec: null, startedAtMs: null, teamsFormed: false });
+    expect(old).toMatchObject({ timerEndsAtMs: null, timerTotalSec: null, startedAtMs: null, teamsFormed: false, revealedActivityIds: [] });
     const doc = sessionDocFromState({ ...old, timerEndsAtMs: 5_000, timerTotalSec: 60, startedAtMs: 1_000 });
     expect(doc).toMatchObject({ timerEndsAtMs: 5_000, timerTotalSec: 60, startedAtMs: 1_000, teamsFormed: false });
   });

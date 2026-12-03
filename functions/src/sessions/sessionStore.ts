@@ -33,6 +33,7 @@ export function sessionStateFromDoc(data: FirebaseFirestore.DocumentData): Sessi
     timerTotalSec: data.timerTotalSec ?? null,
     startedAtMs: data.startedAtMs ?? null,
     teamsFormed: data.teamsFormed ?? false,
+    revealedActivityIds: (data.revealedActivityIds as string[] | undefined) ?? [],
   };
 }
 

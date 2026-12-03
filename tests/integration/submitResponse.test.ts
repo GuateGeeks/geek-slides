@@ -354,3 +354,28 @@ describe("voto y entrega por equipo", () => {
     });
   });
 });
+
+describe("quiz revelado", () => {
+  it("publicar → navegar → volver: quien no respondió no puede enviar (ACTIVITY_CLOSED)", async () => {
+    const file = loadDemo() as any;
+    file.slides[1].interaction = {
+      ...file.slides[1].interaction, type: "quiz", resultMode: "quiz",
+      config: { options: [{ id: "a", label: "A" }, { id: "b", label: "B" }], correctOptionId: "b", points: 100 },
+    };
+    const imp = await handleImportPresentation(host, { requestId: rid(), presentation: file });
+    const s = await handleCreateSession(host, { requestId: rid(), presentationId: imp.presentationId, versionId: imp.versionId });
+    for (const uid of ["alice", "bob"]) await handleJoinSession(anon(uid), { requestId: rid(), code: s.joinCode });
+    const { ctl, send } = makeHelpers(s.sessionId);
+    await ctl({ command: "start" });
+    await ctl({ command: "navigate", targetSlideId: "slide-02" });
+    await send("alice", { optionIds: ["a"] });
+    await ctl({ command: "publishResults" });
+    await ctl({ command: "navigate", targetSlideId: "slide-03" });
+    const back = await ctl({ command: "navigate", targetSlideId: "slide-02" });
+    expect(back.publicState).toMatchObject({ activityId: "activity-02", activityPhase: "closed", resultsVisible: false });
+    expect(JSON.stringify(back.publicState)).not.toContain("revealedActivityIds");
+    expect((await db.doc(`sessions/${s.sessionId}`).get()).get("revealedActivityIds")).toEqual(["activity-02"]);
+    await expect(send("bob", { optionIds: ["b"] })).rejects.toMatchObject({ code: "ACTIVITY_CLOSED" });
+    expect((await db.doc(`sessions/${s.sessionId}/responses/activity-02__bob`).get()).exists).toBe(false);
+  });
+});

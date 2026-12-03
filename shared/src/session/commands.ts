@@ -31,9 +31,13 @@ export type CommandResult =
 const fail = (code: ErrorCode, message: string): CommandResult => ({ ok: false, code, message });
 const invalid = (message: string) => fail("INVALID_ARGUMENT", message);
 
-/** Estado resultante de ubicarse en un slide: abre su actividad (si tiene) y oculta resultados si cambia. */
+/**
+ * Estado resultante de ubicarse en un slide: abre su actividad (si tiene) y oculta resultados si cambia.
+ * Un quiz con la respuesta ya revelada entra cerrado: nadie puede responder después de ver la correcta.
+ */
 function enterSlide(state: SessionState, slide: Slide, nowMs: number): SessionState {
   const activityId = slide.interaction?.id ?? null;
+  const opens = activityId !== null && !(slide.interaction?.type === "quiz" && state.revealedActivityIds.includes(activityId));
   return {
     ...state,
     currentSlideId: slide.id,
@@ -41,8 +45,8 @@ function enterSlide(state: SessionState, slide: Slide, nowMs: number): SessionSt
     v: slide.v,
     fragmentIndex: -1,
     activityId,
-    phase: activityId ? "open" : "none",
-    openedAtMs: activityId ? nowMs : null,
+    phase: activityId ? (opens ? "open" : "closed") : "none",
+    openedAtMs: opens ? nowMs : null,
     resultsVisible: activityId !== null && activityId === state.activityId ? state.resultsVisible : false,
   };
 }
@@ -94,8 +98,14 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
     case "publishResults":
       if (!state.activityId) return invalid("Este slide no tiene actividad");
       if (state.resultsVisible) return invalid("Los resultados ya están publicados");
-      // Publicar un quiz lo cierra: así nadie responde después de ver la correcta.
-      return next(isQuiz(state, slides) ? { resultsVisible: true, phase: "closed" } : { resultsVisible: true }, true);
+      // Publicar un quiz lo cierra y lo recuerda: así nadie responde después de ver la correcta, ni al volver a su slide.
+      if (isQuiz(state, slides)) {
+        const revealedActivityIds = state.revealedActivityIds.includes(state.activityId)
+          ? state.revealedActivityIds
+          : [...state.revealedActivityIds, state.activityId];
+        return next({ resultsVisible: true, phase: "closed", revealedActivityIds }, true);
+      }
+      return next({ resultsVisible: true }, true);
     case "hideResults":
       if (!state.resultsVisible) return invalid("Los resultados no están publicados");
       return next({ resultsVisible: false }, false);
