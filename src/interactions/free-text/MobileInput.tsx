@@ -20,15 +20,15 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
       </label>
       <textarea
         id={`txt-${activity.id}`}
-        className="min-h-32 w-full rounded-lg border border-slate-400 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-400"
+        className="min-h-36 w-full rounded-lg border-2 border-line bg-ink px-4 py-3 text-lg text-fg focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary"
         value={text}
         maxLength={maxLength}
         onChange={(e) => setText(e.target.value)}
       />
-      <p className="text-sm text-slate-700">
+      <p className="numerals text-right text-sm text-muted">
         {text.length}/{maxLength}
       </p>
-      <Button type="submit" disabled={disabled || !valid}>
+      <Button type="submit" size="lg" disabled={disabled || !valid}>
         Enviar
       </Button>
     </form>

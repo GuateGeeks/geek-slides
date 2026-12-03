@@ -24,7 +24,8 @@ let hookValue: { state: PublicState | null; connection: "connecting" | "live" | 
 vi.mock("../../../src/features/sessions/usePublicState", () => ({ usePublicState: () => hookValue }));
 let own: unknown = null;
 let ownTeamId: string | null = null;
-vi.mock("../../../src/features/participant/useOwnMember", () => ({ useOwnMember: () => ({ teamId: ownTeamId }) }));
+let ownAlias: string | null = null;
+vi.mock("../../../src/features/participant/useOwnMember", () => ({ useOwnMember: () => ({ teamId: ownTeamId, alias: ownAlias }) }));
 vi.mock("../../../src/features/participant/useOwnResponse", () => ({ useOwnResponse: () => own }));
 const stopPresence = vi.fn();
 const startPresence = vi.fn(() => stopPresence);
@@ -92,6 +93,7 @@ function setup() {
   );
   return { u: userEvent.setup(), view };
 }
+const missionSummary = () => screen.getByText("Tu misión").closest("summary")!;
 const show = (state: PublicState | null, connection: "connecting" | "live" | "offline" = "live") => {
   hookValue = { state, connection, error: null, retry };
 };
@@ -104,6 +106,7 @@ describe("ParticipantPage", () => {
     rejectWith = null;
     own = null;
     ownTeamId = null;
+    ownAlias = null;
     show(null);
   });
   afterEach(cleanup);
@@ -111,7 +114,184 @@ describe("ParticipantPage", () => {
   it("lobby", () => {
     show({ ...base, status: "lobby" });
     setup();
+    expect(screen.getByRole("heading", { name: "¡Ya estás dentro!" })).toBeTruthy();
     expect(screen.getByText("Esperando a que empiece la presentación")).toBeTruthy();
+    expect(screen.queryByText(/Entraste como/)).toBeNull();
+    expect(screen.queryByRole("timer")).toBeNull();
+  });
+
+  it("lobby con alias y cronómetro: «Entraste como» y «Empezamos en»", () => {
+    ownAlias = "Ana";
+    show({ ...base, status: "lobby", timer: { endsAtMs: Date.now() + 300_000, totalSec: 300 } });
+    setup();
+    expect(screen.getByText("Ana")).toBeTruthy();
+    expect(screen.getByText(/Entraste como/).textContent).toBe("Entraste como Ana");
+    expect(screen.getByRole("timer").textContent).toContain("Empezamos en");
+  });
+
+  it("muestra título, instrucciones y enlaces del slide", () => {
+    show({
+      ...base,
+      slide: {
+        title: "Dibuja con la IA",
+        layout: "content",
+        kicker: "Reto 1",
+        phone: {
+          body: "Abre **Quick, Draw!** y dibuja:\n\n- un gato\n- una casa\n\n```\nActúa como un tutor\n```",
+          links: [
+            { label: "Quick, Draw!", url: "https://quickdraw.withgoogle.com/" },
+            { label: "Raro", url: "javascript:alert(1)" },
+          ],
+        },
+      },
+    });
+    setup();
+    expect(screen.getByRole("heading", { level: 1, name: "Dibuja con la IA" })).toBeTruthy();
+    expect(screen.getByText("Reto 1")).toBeTruthy();
+    expect(screen.getByText("Quick, Draw!", { selector: "strong" })).toBeTruthy();
+    expect(screen.getByText("un gato", { selector: "li" })).toBeTruthy();
+    expect(screen.getByText("Actúa como un tutor", { selector: "pre code" })).toBeTruthy();
+    const link = screen.getByRole("link", { name: "Quick, Draw! (se abre en otra pestaña)" });
+    expect(link.getAttribute("href")).toBe("https://quickdraw.withgoogle.com/");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.textContent).toBe("Quick, Draw! ↗");
+    expect(link.querySelector('[aria-hidden="true"]')?.textContent).toBe("↗");
+    // Solo https: el enlace «Raro» no se pinta.
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.queryByText(/Raro/)).toBeNull();
+    // Hay contenido para el teléfono: no se manda a mirar la pantalla.
+    expect(screen.queryByText("Mira la pantalla principal")).toBeNull();
+  });
+
+  it("slide sin phone: «Mira la pantalla principal» bajo el título", () => {
+    show({ ...base, slide: { title: "Bienvenida", layout: "title", kicker: null, phone: null } });
+    setup();
+    const title = screen.getByRole("heading", { level: 1, name: "Bienvenida" });
+    const hint = screen.getByText("Mira la pantalla principal");
+    expect(title.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("estado público antiguo sin slide muestra «Mira la pantalla principal» (Review Focus 1)", () => {
+    const old = { ...base } as Partial<PublicState>;
+    delete old.slide;
+    delete old.timer;
+    delete old.activityEndsAtMs;
+    delete old.teams;
+    delete old.scoreboard;
+    ownTeamId = "t1";
+    show(old as PublicState);
+    const { view } = setup();
+    expect(screen.getByText("Mira la pantalla principal")).toBeTruthy();
+    expect(screen.queryByRole("timer")).toBeNull();
+    expect(screen.queryByText("Tu misión")).toBeNull();
+    // Con actividad abierta, el estado antiguo también pinta la entrada.
+    show({ ...(old as PublicState), activityId: "a1", activityPhase: "open", activity: mc() });
+    view.rerender(
+      <MemoryRouter initialEntries={["/s/S1"]}>
+        <Routes>
+          <Route path="/s/:sessionId" element={<ParticipantPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("group", { name: "¿Cuál prefieres?" })).toBeTruthy();
+  });
+
+  it("muestra equipo y misión cuando hay equipos", async () => {
+    const teams = [
+      { id: "t1", name: "Jade", mission: "Dibujar un gato" },
+      { id: "t2", name: "Maíz", mission: "Escribir un poema" },
+    ];
+    ownTeamId = "t2";
+    show({ ...base, teams });
+    const { u, view } = setup();
+    expect(screen.getByText("Equipo 2 · Maíz")).toBeTruthy();
+    const details = missionSummary().closest("details")!;
+    expect(details.open).toBe(true);
+    expect(screen.getByText("Escribir un poema")).toBeTruthy();
+    expect(screen.queryByText("Dibujar un gato")).toBeNull();
+    // Se recuerda el cierre aunque cambie la actividad.
+    await u.click(missionSummary());
+    await waitFor(() => expect(details.open).toBe(false));
+    show(open({ teams, revision: 2 }));
+    view.rerender(
+      <MemoryRouter initialEntries={["/s/S1"]}>
+        <Routes>
+          <Route path="/s/:sessionId" element={<ParticipantPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect((missionSummary().closest("details") as HTMLDetailsElement).open).toBe(false);
+  });
+
+  it("sin equipo propio en state.teams no hay insignia ni misión", () => {
+    ownTeamId = "t9";
+    show({ ...base, teams: [{ id: "t1", name: "Jade", mission: "m" }] });
+    setup();
+    expect(screen.queryByText(/Equipo 1/)).toBeNull();
+    expect(screen.queryByText("Tu misión")).toBeNull();
+  });
+
+  it("muestra el cronómetro", () => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+    show({ ...base, timer: { endsAtMs: 1_065_000, totalSec: 120 } });
+    const { view } = setup();
+    expect(screen.getByRole("timer").textContent).toBe("1:05");
+    // Sin timer, usa la cuenta atrás de la actividad.
+    show(open({ activityEndsAtMs: 1_030_000 }));
+    view.rerender(
+      <MemoryRouter initialEntries={["/s/S1"]}>
+        <Routes>
+          <Route path="/s/:sessionId" element={<ParticipantPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("timer").textContent).toBe("0:30");
+    now.mockRestore();
+  });
+
+  it("phone.body con HTML peligroso se sanea", () => {
+    show({
+      ...base,
+      slide: {
+        title: "T",
+        layout: "content",
+        kicker: null,
+        phone: { body: 'Hola <img src="x" onerror="alert(1)"><script>alert(2)</script>\n\n<div onclick="alert(3)">mundo</div>', links: [] },
+      },
+    });
+    const { view } = setup();
+    expect(view.container.querySelector("script")).toBeNull();
+    expect(view.container.querySelector("img")).toBeNull();
+    const handlers = [...view.container.querySelectorAll("*")].flatMap((el) => el.getAttributeNames().filter((n) => n.startsWith("on")));
+    expect(handlers).toEqual([]);
+    expect(screen.getByText(/mundo/)).toBeTruthy();
+  });
+
+  it("pasa la respuesta propia a los resultados del quiz", () => {
+    own = { optionIds: ["o1"] };
+    show(
+      open({
+        activityPhase: "closed",
+        activity: { ...mc(), type: "quiz", config: { options: [{ id: "o1", label: "Rojo" }, { id: "o2", label: "Azul" }] }, resultMode: "bar-chart" } as never,
+        resultsVisible: true,
+        results: { type: "quiz", respondents: 2, counts: { o1: 1, o2: 1 }, correctOptionId: "o1", correctCount: 1 } as never,
+      }),
+    );
+    setup();
+    expect(screen.getByText("¡Correcto!")).toBeTruthy();
+  });
+
+  it("confirmación con icono y role=status", async () => {
+    show(open());
+    callFunction.mockResolvedValue({ activityId: "a1" });
+    const { u } = setup();
+    await u.click(screen.getByRole("radio", { name: "Rojo" }));
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    const msg = await screen.findByText("Respuesta recibida");
+    const status = msg.closest('[role="status"]')!;
+    expect(status).toBeTruthy();
+    expect(status.querySelector('[aria-hidden="true"]')?.textContent).toBe("✓");
   });
 
   it("slide sin actividad", () => {

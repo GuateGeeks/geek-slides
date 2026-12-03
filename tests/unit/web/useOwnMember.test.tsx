@@ -23,16 +23,16 @@ afterEach(() => {
 });
 
 describe("useOwnMember", () => {
-  it("lee teamId del propio documento de miembro (null mientras carga o si falta)", () => {
+  it("lee teamId y alias del propio documento de miembro (null mientras carga o si falta)", () => {
     const { result } = renderHook(() => useOwnMember("s1", "u1"));
-    expect(result.current).toEqual({ teamId: null });
+    expect(result.current).toEqual({ teamId: null, alias: null });
     const sub = subs.get("sessions/s1/members/u1")!;
     act(() => sub.ok(snap({ alias: null, role: "participant" })));
-    expect(result.current).toEqual({ teamId: null });
-    act(() => sub.ok(snap({ alias: null, role: "participant", teamId: "t3" })));
-    expect(result.current).toEqual({ teamId: "t3" });
+    expect(result.current).toEqual({ teamId: null, alias: null });
+    act(() => sub.ok(snap({ alias: "Ana", role: "participant", teamId: "t3" })));
+    expect(result.current).toEqual({ teamId: "t3", alias: "Ana" });
     act(() => sub.fail(new Error("permission-denied")));
-    expect(result.current).toEqual({ teamId: null });
+    expect(result.current).toEqual({ teamId: null, alias: null });
   });
 
   it("sin uid no se suscribe y devuelve teamId null; al cambiar de uid se reinicia", () => {
@@ -40,12 +40,12 @@ describe("useOwnMember", () => {
       initialProps: { uid: null as string | null },
     });
     expect(subs.size).toBe(0);
-    expect(result.current).toEqual({ teamId: null });
+    expect(result.current).toEqual({ teamId: null, alias: null });
     rerender({ uid: "u1" });
-    act(() => subs.get("sessions/s1/members/u1")!.ok(snap({ teamId: "t1" })));
-    expect(result.current.teamId).toBe("t1");
+    act(() => subs.get("sessions/s1/members/u1")!.ok(snap({ teamId: "t1", alias: "Ana" })));
+    expect(result.current).toEqual({ teamId: "t1", alias: "Ana" });
     rerender({ uid: "u2" });
     expect(subs.has("sessions/s1/members/u1")).toBe(false);
-    expect(result.current.teamId).toBeNull();
+    expect(result.current).toEqual({ teamId: null, alias: null });
   });
 });

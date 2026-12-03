@@ -23,12 +23,12 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
         {config.options.map((o) => (
           <label
             key={o.id}
-            className="flex min-h-11 items-center gap-3 rounded-lg border border-slate-400 bg-white px-3 py-2 has-[:checked]:border-indigo-700 has-[:checked]:bg-indigo-50"
+            className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 border-line bg-ink px-4 py-3 text-lg text-fg has-[:checked]:border-primary has-[:checked]:bg-primary/15 has-[:checked]:font-semibold has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-secondary"
           >
             <input
               type={single ? "radio" : "checkbox"}
               name={`opt-${activity.id}`}
-              className="size-5"
+              className="size-6 shrink-0 accent-primary"
               checked={selected.includes(o.id)}
               onChange={() => toggle(o.id)}
             />
@@ -36,7 +36,7 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
           </label>
         ))}
       </fieldset>
-      <Button type="submit" disabled={disabled || !valid}>
+      <Button type="submit" size="lg" disabled={disabled || !valid}>
         Enviar
       </Button>
     </form>

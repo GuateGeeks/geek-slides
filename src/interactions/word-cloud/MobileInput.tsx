@@ -4,7 +4,7 @@ import { Button } from "../../components/Button";
 import type { MobileInputProps } from "../registry";
 
 const FIELD =
-  "min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary";
+  "min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary dark-ctx:min-h-12 dark-ctx:border-2 dark-ctx:border-line dark-ctx:bg-ink dark-ctx:text-lg dark-ctx:text-fg dark-ctx:placeholder:text-muted dark-ctx:focus-visible:border-primary dark-ctx:focus-visible:ring-secondary";
 
 export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) {
   const { maxWords, maxWordLength } = activity.config as WordCloudConfig;
@@ -43,7 +43,7 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
             autoComplete="off"
             onChange={(e) => set(i, e.target.value)}
           />
-          <p className="text-sm text-slate-600 dark-ctx:text-muted">
+          <p className="numerals text-sm text-slate-600 dark-ctx:text-muted">
             {w.length}/{maxWordLength}
           </p>
         </div>

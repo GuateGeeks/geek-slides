@@ -2,17 +2,29 @@ import { useEffect, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "../../lib/firebase";
 
-/** Documento de miembro propio: el equipo asignado (null mientras carga, sin equipo o si la lectura falla). */
-export function useOwnMember(sessionId: string, uid: string | null): { teamId: string | null } {
-  const [teamId, setTeamId] = useState<string | null>(null);
+export interface OwnMember {
+  teamId: string | null;
+  alias: string | null;
+}
+
+const EMPTY: OwnMember = { teamId: null, alias: null };
+
+/** Documento de miembro propio: equipo asignado y alias (null mientras carga, si faltan o si la lectura falla). */
+export function useOwnMember(sessionId: string, uid: string | null): OwnMember {
+  const [member, setMember] = useState<OwnMember>(EMPTY);
   useEffect(() => {
-    setTeamId(null);
+    setMember(EMPTY);
     if (!uid) return;
     return onSnapshot(
       doc(db, "sessions", sessionId, "members", uid),
-      (snap) => setTeamId(snap.exists() ? ((snap.data()?.teamId as string | undefined) ?? null) : null),
-      () => setTeamId(null),
+      (snap) => {
+        const data = snap.exists() ? snap.data() : undefined;
+        const teamId = typeof data?.teamId === "string" ? data.teamId : null;
+        const alias = typeof data?.alias === "string" && data.alias !== "" ? data.alias : null;
+        setMember({ teamId, alias });
+      },
+      () => setMember(EMPTY),
     );
   }, [sessionId, uid]);
-  return { teamId };
+  return member;
 }

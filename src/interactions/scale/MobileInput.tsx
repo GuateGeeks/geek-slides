@@ -31,7 +31,7 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
           <input
             id={labelId}
             type="range"
-            className="h-11 w-full"
+            className="h-11 w-full accent-primary"
             min={config.min}
             max={config.max}
             step={config.step}
@@ -50,11 +50,11 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
               setValue((cur) => cur ?? v);
             }}
           />
-          <p className="flex justify-between text-sm text-slate-700">
+          <p className="flex justify-between gap-4 text-sm text-muted">
             <span id={`${labelId}-min`}>{config.minLabel}</span>
             <span id={`${labelId}-max`}>{config.maxLabel}</span>
           </p>
-          <p className="text-lg font-semibold">{value === null ? "Elige un valor" : `Valor: ${fmt(value)}`}</p>
+          <p className="numerals text-lg font-semibold">{value === null ? "Elige un valor" : `Valor: ${fmt(value)}`}</p>
         </div>
       ) : (
         <fieldset className="grid gap-3">
@@ -63,7 +63,7 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
             {values.map((v) => (
               <label
                 key={v}
-                className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-400 bg-white px-3 py-2 has-[:checked]:border-indigo-700 has-[:checked]:bg-indigo-50 has-[:checked]:font-bold has-[:checked]:underline has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-indigo-400"
+                className="numerals flex min-h-14 min-w-14 cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-line bg-ink px-3 py-2 text-xl text-fg has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:font-bold has-[:checked]:text-ink has-[:checked]:underline has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-secondary"
               >
                 <input
                   type="radio"
@@ -76,13 +76,13 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
               </label>
             ))}
           </div>
-          <p className="flex justify-between text-sm text-slate-700">
+          <p className="flex justify-between gap-4 text-sm text-muted">
             <span>{config.minLabel}</span>
             <span>{config.maxLabel}</span>
           </p>
         </fieldset>
       )}
-      <Button type="submit" disabled={disabled || value === null}>
+      <Button type="submit" size="lg" disabled={disabled || value === null}>
         Enviar
       </Button>
     </form>

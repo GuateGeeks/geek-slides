@@ -7,7 +7,7 @@ import { AppError } from "../../lib/errors";
 import { ensureAnonymous } from "../auth/signIn";
 
 const inputCls =
-  "min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-400";
+  "min-h-14 w-full rounded-xl border-2 border-line bg-surface px-4 py-3 text-lg text-fg placeholder:text-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary";
 
 export function JoinPage() {
   const [params] = useSearchParams();
@@ -37,13 +37,19 @@ export function JoinPage() {
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4">
-      <h1 className="text-2xl font-bold">Unirme a una sesión</h1>
+    <form onSubmit={submit} className="mx-auto grid max-w-md gap-6 pt-2">
+      <div className="grid gap-2">
+        <p className="font-display text-5xl leading-none font-extrabold tracking-tight">
+          Geek Slides
+        </p>
+        <h1 className="text-xl font-semibold">Unirme a una sesión</h1>
+        <p className="text-muted">Escribe el código que aparece en la pantalla principal.</p>
+      </div>
       <ErrorBanner message={error} />
-      <label className="grid gap-1 font-medium">
+      <label className="grid gap-2 font-semibold">
         Código de sesión
         <input
-          className={`${inputCls} text-xl uppercase tracking-widest`}
+          className={`${inputCls} border-b-4 border-b-primary text-center font-display text-4xl font-bold tracking-[0.3em] uppercase`}
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           autoCapitalize="characters"
@@ -53,12 +59,14 @@ export function JoinPage() {
           required
         />
       </label>
-      <label className="grid gap-1 font-medium">
+      <label className="grid gap-2 font-semibold">
         Alias (opcional)
         <input className={inputCls} value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} autoComplete="off" />
       </label>
-      <p className="text-sm text-slate-700">Guardamos tu alias opcional y tus respuestas hasta 30 días después de la sesión.</p>
-      <Button type="submit" disabled={pending || code.trim() === ""}>
+      <p className="text-sm leading-relaxed text-muted">
+        Guardamos tu alias opcional y tus respuestas hasta 30 días después de la sesión. Si das un alias, puede aparecer en la tabla de puntos.
+      </p>
+      <Button type="submit" size="lg" disabled={pending || code.trim() === ""}>
         Unirme
       </Button>
     </form>

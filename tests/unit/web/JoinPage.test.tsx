@@ -39,7 +39,7 @@ describe("JoinPage", () => {
   it("prellena el código desde ?code= en mayúsculas y muestra el aviso", () => {
     setup("/join?code=abc123");
     expect((screen.getByLabelText("Código de sesión") as HTMLInputElement).value).toBe("ABC123");
-    expect(screen.getByText("Guardamos tu alias opcional y tus respuestas hasta 30 días después de la sesión.")).toBeTruthy();
+    expect(screen.getByText("Guardamos tu alias opcional y tus respuestas hasta 30 días después de la sesión. Si das un alias, puede aparecer en la tabla de puntos.")).toBeTruthy();
   });
 
   it("al unirse navega a /s/{sessionId}", async () => {
