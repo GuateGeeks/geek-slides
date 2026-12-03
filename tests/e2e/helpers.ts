@@ -1,10 +1,11 @@
 import { expect, type BrowserContext, type Page } from "@playwright/test";
 
-export async function joinAs(context: BrowserContext, code: string, alias: string): Promise<Page> {
+/** Se une a la sesión desde un teléfono; sin `alias` deja el campo vacío (entra como «Participante N»). */
+export async function joinAs(context: BrowserContext, code: string, alias?: string): Promise<Page> {
   const page = await context.newPage();
   await page.goto("/join");
   await page.getByLabel("Código de sesión").fill(code);
-  await page.getByLabel("Alias (opcional)").fill(alias);
+  if (alias !== undefined) await page.getByLabel("Alias (opcional)").fill(alias);
   await page.getByRole("button", { name: "Unirme" }).click();
   await expect(page).toHaveURL(/\/s\//);
   return page;

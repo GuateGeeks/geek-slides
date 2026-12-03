@@ -1,10 +1,12 @@
-# Geek Slides — Entregas 1 y 2
+# Geek Slides — Entregas 1, 2 y 3
 
 Presentaciones interactivas: el presentador importa un JSON, abre una sesión con código y QR, los participantes se unen desde el móvil, el panel navega, el proyector (Reveal.js) lo sigue, y las actividades (opción múltiple, texto libre moderado y escala) muestran resultados publicados o en vivo. Todo corre contra la **Firebase Emulator Suite** (proyecto `demo-geek-slides`); no se usa ningún recurso real.
 
 La Entrega 2 añade texto libre moderado, escala, reportes con exportación CSV/JSON, la lista «Mis sesiones» y retención de 30 días con borrado manual y programado.
 
-Documentos: diseños aprobados en `docs/superpowers/specs/2026-11-30-geek-slides-entrega-1-design.md` y `...-entrega-2-design.md`, planes en `docs/superpowers/plans/`.
+La Entrega 3 convierte la app en la herramienta del taller «IA en tus manos»: cinco tipos de actividad nuevos, cronómetro, equipos con misión, tabla de puntos, gráficas nuevas, tema visual nuevo y la charla completa en JSON (ver [Entrega 3](#entrega-3)). **La Entrega 3 no está desplegada:** el sitio publicado sigue con la versión anterior hasta que se despliegue esta rama.
+
+Documentos: diseños aprobados en `docs/superpowers/specs/2026-11-30-geek-slides-entrega-1-design.md`, `...-entrega-2-design.md` y `2026-12-02-geek-slides-entrega-3-design.md`, planes en `docs/superpowers/plans/`.
 
 ## Requisitos
 
@@ -101,11 +103,76 @@ En el teléfono, hasta 11 valores se muestran como botones; con más, un desliza
 
 Decisiones adicionales: moderar con la misma decisión no actualiza `updatedAt`; un teléfono abierto cuando se borra la sesión recibe `permission-denied` en el estado público (las reglas dependen del documento borrado) y, si ya había leído el estado, lo interpreta como «La sesión ya no existe». Para el panel, el proyector y `/reports`, la regla de lectura de `sessions/{sid}` permite `get` a cualquier usuario autenticado cuando el documento no existe (los ids son aleatorios y no se revela nada), así que muestran «La sesión ya no existe». La tarea de retención registra (solo id y código) y omite las sesiones cuyo borrado falla, sin abortar la corrida. «Mis sesiones» muestra las 50 más recientes.
 
-## La charla
+## Entrega 3
 
-[`presentaciones/ia-en-tus-manos.json`](presentaciones/ia-en-tus-manos.json) es la presentación completa de «IA en tus manos: de consumidor a creador» (GuateGeeks): 180 minutos, 40 personas, ocho equipos, con minuto planificado, cronómetro, instrucciones para el teléfono y notas para quien facilita en cada slide. La guía para conducirla (agenda, moderación, hoja del jurado, contingencias, lista de preparación y lo que sigue por definir) está en [`docs/charla/guia-del-facilitador.md`](docs/charla/guia-del-facilitador.md).
+> **Nada de esta entrega está desplegado todavía.** El sitio publicado (proyecto `geek-slides`, alias `prod` de `.firebaserc`) sigue con la versión anterior hasta que el responsable despliegue esta rama. Todo lo de esta sección se probó solo contra los emuladores.
 
-Para usarla: en `/presentations`, «Importar presentación (JSON)» y elige `presentaciones/ia-en-tus-manos.json`; luego «Crear sesión». Los datos que aún no existen (red Wi-Fi, kit digital, reconocimientos, jurado) van como `[POR DEFINIR: …]`: complétalos en el JSON y vuelve a importarlo (se guarda como versión nueva). `tests/unit/shared/charla.test.ts` comprueba que el archivo es válido y que respeta la agenda.
+### Qué se agregó
+
+- **Tema visual nuevo** (provisional, sin marca de GuateGeeks): proyector y teléfono en fondo oscuro de alto contraste; panel y reportes claros con los mismos colores. Las tipografías (Bricolage Grotesque y Atkinson Hyperlegible Next) van dentro del paquete: el proyector no necesita internet para verse bien. Los colores están en `src/styles/theme.css`.
+- **Proyector:** sala de espera con título, QR grande, dirección, código y «N conectados»; en vivo, el slide según su `layout` y una barra inferior con dirección, código, QR pequeño y «N respuestas» mientras hay una actividad abierta. Los resultados salen en un panel lateral (barras, dona, escala, voto) o casi a pantalla completa (nube, plano de pines, galería de entregas, tabla de puntos).
+- **Teléfono:** el título del slide, las instrucciones para el teléfono y botones a herramientas externas que se abren en otra pestaña (también los enlaces escritos dentro de las instrucciones); debajo, la actividad. Arriba, el equipo de la persona y el cronómetro; la tarjeta «Tu misión» cuando hay equipos.
+- **Cronómetro:** el presentador lo lanza con la duración sugerida del slide o con 1, 2, 5 o 10 minutos, y lo ven proyector y teléfonos. Se pone ámbar con 2 minutos o menos, rojo con 10 segundos y dice «¡Tiempo!». Sigue corriendo al cambiar de slide. Las actividades con `timeLimitSeconds` muestran su propia cuenta atrás.
+- **Cinco tipos de actividad nuevos:** nube de palabras (moderada; «Ágil», «agil» y « AGIL » cuentan como una), quiz con respuesta correcta y puntos (la respuesta correcta no llega a ningún teléfono hasta publicar, y publicar cierra el quiz), pin sobre un plano, voto entre equipos (por defecto no se puede votar por el equipo propio) y entrega de un enlace por equipo (moderada; el proyector la muestra como galería con un QR por equipo).
+- **Gráficas nuevas:** dona para opción múltiple (`resultMode: "donut"`) y comparación antes/después en escalas (`compareWith`): dos series, la media de cada una marcada bajo el eje y la diferencia con signo.
+- **Equipos:** el presentador pulsa «Formar equipos» y el servidor reparte al azar y parejo a las personas conectadas; cada teléfono muestra su equipo (color, número y nombre) y su misión, y el proyector avisa «Equipos formados: mira tu teléfono». Quien entra después cae en el equipo más pequeño.
+- **Tabla de puntos:** un slide con `scoreboard: true` muestra los 5 mejores puntajes del quiz (alias o «Participante N») y el promedio por equipo.
+- **Panel:** lista de todos los slides para saltar a cualquiera (con minuto planificado y tipo de actividad), reloj de ritmo («Vas en 37 min · plan 35»), cronómetro, tarjeta de equipos, atajos ← → y moderación para los tres tipos con texto (texto libre, nube y entregas, con el enlace de cada entrega para abrirlo antes de aprobar).
+- **Reportes:** etiquetas y resultados de todos los tipos; el CSV agrega al final la columna `equipo` (nombre del equipo o vacío) y el JSON incluye `teams` y `teamId` por respuesta.
+
+Compatibilidad: solo se agregaron campos **opcionales** (`schemaVersion` sigue en 1). Las presentaciones y sesiones creadas antes abren sin migrar nada.
+
+### Campos nuevos del JSON
+
+Todos opcionales. Por slide:
+
+| Campo | Valores | Para qué |
+|---|---|---|
+| `layout` | `"content"` (por defecto), `"title"`, `"section"`, `"statement"` | Portada, separador de sección, una frase enorme o título + Markdown |
+| `kicker` | texto ≤ 80 | Etiqueta pequeña sobre el título (proyector, teléfono y lista del panel) |
+| `plannedMinute` | entero 0–1440 | Minuto planificado de inicio: lo usan la lista de slides y el reloj de ritmo |
+| `timerSeconds` | entero 5–7200 | Duración sugerida del cronómetro («Iniciar m:ss» en el panel) |
+| `phone` | `{ body?: string ≤ 2000 (Markdown), links?: [{ label 1–60, url https ≤ 500 }] ≤ 6 }` | Instrucciones y botones de enlace en el teléfono |
+| `scoreboard` | `true` | Slide de tabla de puntos; exige `interaction: null` |
+
+En `settings`: `teams: [{ id, name 1–40, mission 1–300 }]` (2–20 equipos, ids únicos). Lo exigen `team-vote` y `team-link`.
+
+Tipos de actividad nuevos (y cambios en los existentes):
+
+| `type` | `config` | `resultMode` | Respuesta |
+|---|---|---|---|
+| `word-cloud` | `{ maxWords: 1–5, maxWordLength: 1–40 }` | `"word-cloud"` | `{ words: string[] }` |
+| `quiz` | `{ options: [{ id, label }] (2–6), correctOptionId, points: 10–1000 }` | `"quiz"` | `{ optionIds: [id] }` (exactamente una) |
+| `pin` | `{ xMinLabel, xMaxLabel, yMinLabel, yMaxLabel (0–40 c/u), imageUrl: https \| null }` | `"scatter"` | `{ x, y }` entre 0 y 1 |
+| `team-vote` | `{ allowOwnTeam: boolean }` | `"bar-chart"` | `{ teamId }` |
+| `team-link` | `{ noteMaxLength: 0–300 }` | `"gallery"` | `{ url: https ≤ 500, note }` |
+| `multiple-choice` | sin cambios | `"bar-chart"` o **`"donut"`** (nuevo) | sin cambios |
+| `scale` | + `compareWith?: string`: id de una escala **anterior** con el mismo `min`/`max`/`step` | `"distribution"` | sin cambios |
+
+### La charla
+
+[`presentaciones/ia-en-tus-manos.json`](presentaciones/ia-en-tus-manos.json) es la presentación completa de «IA en tus manos: de consumidor a creador» (GuateGeeks): 52 slides, 180 minutos, 40 personas, ocho equipos, con minuto planificado, cronómetro, instrucciones para el teléfono y notas para quien facilita en cada slide; usa todos los tipos de actividad, `liveResults: true` y aprobación manual de textos (`autoApproveText: false`). La guía para conducirla (agenda, moderación, hoja del jurado, contingencias, lista de preparación y lo que sigue por definir) está en [`docs/charla/guia-del-facilitador.md`](docs/charla/guia-del-facilitador.md).
+
+Los datos que aún no existen (red Wi-Fi, kit digital, reconocimientos, jurado) van como `[POR DEFINIR: …]`: complétalos en el JSON y vuelve a importarlo (se guarda como versión nueva). `tests/unit/shared/charla.test.ts` comprueba que el archivo es válido y que respeta la agenda.
+
+### Ensayo local con la charla
+
+Con los emuladores y Vite en marcha (ver [Ejecutar en local](#ejecutar-en-local)):
+
+1. En http://localhost:5173/presentations inicia sesión (popup del emulador), pulsa «Importar presentación (JSON)», elige `presentaciones/ia-en-tus-manos.json` y luego «Crear sesión: IA en tus manos: de consumidor a creador».
+2. «Abrir proyector»: la sala de espera muestra el QR, el código y «N conectados».
+3. Únete desde dos o tres teléfonos o ventanas de incógnito distintas (`/join`, código y alias opcional). Cada una ve «¡Ya estás dentro!».
+4. «Iniciar» y salta con la lista **Slides** del panel a lo que quieras probar:
+   - **14. A dibujar:** el teléfono muestra las instrucciones y «Abrir Quick, Draw!»; pulsa «Iniciar 6:00» en Cronómetro y luego «Detener».
+   - **5. La IA en una palabra:** envía palabras, apruébalas en «Palabras recibidas» y «Publicar resultados».
+   - **6. Tu confianza hoy** y **7. ¿Dónde estás tú?** (toca el plano en el teléfono): responde y publica.
+   - **10. ¿Verdadero o falso?:** responde en menos de 30 segundos y publica; cada teléfono dice «¡Correcto!» o «La respuesta era …».
+   - **34. Formamos equipos:** «Formar equipos» en la tarjeta Equipos.
+   - **42. Entreguen su póster:** un teléfono pega un enlace `https`; apruébalo («Abrir» lo muestra antes) y publica la galería.
+   - **44. Vota por tu favorita**, **45. Tabla de puntos de los quiz** y **47. Tu confianza ahora** (publica: compara con el inicio).
+5. «Finalizar» → «Ver reporte» → «Descargar CSV» y, si fue solo un ensayo, «Borrar sesión».
+
+`tests/e2e/taller.spec.ts` hace este mismo recorrido de forma automática con tres teléfonos.
 
 ## Scripts
 
@@ -150,7 +217,9 @@ Reinicia `npm run dev`. El QR del proyector apuntará a esa URL. El teléfono de
 
 ## Despliegue futuro (NO ejecutado)
 
-No se ha desplegado nada. Pasos previstos: crear un proyecto real de Firebase; activar el plan **Blaze** (Functions de 2.ª gen); habilitar **Google** como proveedor en Authentication y añadir los dominios autorizados; sustituir los valores `demo-*` de `.env`; `firebase deploy` (reglas, índices, Functions, Hosting). Nunca se ha ejecutado `firebase deploy` ni `firebase login`.
+> Nota (Entrega 3): el responsable configuró aparte el proyecto de producción `geek-slides` (alias `prod`) y el sitio publicado sigue con la versión **anterior** a la Entrega 3. Desde este repositorio nunca se ha ejecutado `firebase deploy`; desplegar esta rama queda pendiente de que el responsable lo indique.
+
+Texto original de las Entregas 1 y 2: no se ha desplegado nada. Pasos previstos: crear un proyecto real de Firebase; activar el plan **Blaze** (Functions de 2.ª gen); habilitar **Google** como proveedor en Authentication y añadir los dominios autorizados; sustituir los valores `demo-*` de `.env`; `firebase deploy` (reglas, índices, Functions, Hosting). Nunca se ha ejecutado `firebase deploy` ni `firebase login`.
 
 ## Decisiones y diferencias respecto a la especificación
 
@@ -174,7 +243,7 @@ Decisiones adicionales y limitaciones conocidas:
 - Con `liveResults` apagado el proyector muestra la **instantánea publicada**, no las respuestas posteriores. Apagar el interruptor con resultados visibles **recalcula** esa instantánea en ese momento (así las barras no retroceden a números viejos); encenderlo conserva la instantánea almacenada hasta que llegan respuestas.
 - **Escala:** máximo 100 pasos entre `min` y `max` (la importación lo rechaza).
 - **Móviles por HTTP en la LAN:** los `requestId` no usan `crypto.randomUUID()` (solo existe en HTTPS/localhost) sino `crypto.getRandomValues`, así que funcionan en `http://192.168.x.x:5173`.
-- La caducidad por `timeLimitSeconds` la aplica el servidor al recibir respuestas; los clientes no muestran temporizador en esta entrega.
+- La caducidad por `timeLimitSeconds` la aplica el servidor al recibir respuestas; desde la Entrega 3 el proyector y el teléfono muestran además la cuenta atrás.
 - **Sin script de semilla:** la importación por la interfaz y la prueba e2e cubren ese uso.
 
 ## Pasos manuales pendientes (NO realizados)
@@ -187,14 +256,16 @@ Decisiones adicionales y limitaciones conocidas:
 
 ## Resultados de validación
 
-Fecha: 2026-11-30 (WSL2, Node 22.23.4, Playwright 1.65.1, Chromium). Salida real, resumida (Entrega 2):
+Fecha: 2026-12-03, rama `entrega-3` (WSL2, Node 22.23.4, Playwright 1.65.1, Chromium). Salida real, resumida, de `npm run typecheck && npm run test:unit && npm run test:emu && METADATA_SERVER_DETECTION=none npm run test:e2e && npm run build` (todos con código de salida 0):
 
 | Comando | Resultado |
 |---|---|
 | `npm run typecheck` | sin errores (código de salida 0) |
-| `npm run test:unit` | Test Files 30 passed (30); Tests 212 passed (212) |
-| `npm run test:emu` | Test Files 10 passed (10); Tests 96 passed (96) |
-| `METADATA_SERVER_DETECTION=none npm run test:e2e` | `✓ entrega2.spec.ts › entrega 2: moderación, escala, reporte CSV y borrado (25.9s)` y `✓ flujo.spec.ts › flujo completo… (9.8s)`; 2 passed (2.9m, incluye compilar Functions y arrancar emuladores) |
-| `npm run build` | typecheck OK y `✓ built in 1.06s`; avisos: chunk > 500 kB (`index-*.js` 1,175.40 kB, gzip 356.76 kB) y dos `INEFFECTIVE_DYNAMIC_IMPORT` en `src/lib/callFunction.ts` |
+| `npm run test:unit` | Test Files 48 passed (48); Tests 489 passed (489) |
+| `npm run test:emu` | Test Files 11 passed (11); Tests 124 passed (124) (el emulador de Storage imprime avisos de Java sobre `sun.misc.Unsafe`, ajenos a las pruebas) |
+| `METADATA_SERVER_DETECTION=none npm run test:e2e` | `✓ entrega2.spec.ts › entrega 2: moderación, escala, reporte CSV y borrado (27.6s)`, `✓ flujo.spec.ts › flujo completo… (11.9s)` y `✓ taller.spec.ts › taller completo con la charla… (19.1s)`; 3 passed (3.3m, incluye compilar Functions y arrancar emuladores) |
+| `npm run build` | typecheck OK y `✓ built in 897ms`; avisos: chunk > 500 kB (`index-*.js` 1,318.86 kB, gzip 401.62 kB) y dos `INEFFECTIVE_DYNAMIC_IMPORT` en `src/lib/callFunction.ts` (los mismos de la Entrega 2) |
 
-Notas: `test:e2e` usó `METADATA_SERVER_DETECTION=none`. El e2e de la Entrega 2 destapó dos fallos reales corregidos con pruebas unitarias: `useResponses` devolvía por un render las respuestas de la actividad anterior (la agregación de escala fallaba con `toFixed` sobre `undefined` al pasar de texto libre a escala) y `usePublicState` interpretaba la denegación de reglas tras borrar la sesión como `FORBIDDEN` (el teléfono redirigía a `/join` en vez de mostrar «La sesión ya no existe»).
+`tests/e2e/taller.spec.ts` recorre la charla real con el presentador, el proyector y tres teléfonos: sala de espera, enlaces del teléfono, cronómetro, nube de palabras moderada, escala, pin, quiz, equipos, entrega con galería, voto, tabla de puntos, comparación antes/después, reporte y CSV. Ese recorrido destapó un defecto que ninguna otra prueba veía, corregido con su prueba unitaria: en el panel lateral del proyector la comparación antes/después se desbordaba (la quinta barra quedaba cortada y el pie con «Media X (antes Y)» fuera de la vista). En la misma tarea los enlaces escritos en el Markdown pasaron a abrir en otra pestaña y la marca de la media del histograma dejó de tapar los conteos.
+
+Resultados de la Entrega 2 (2026-11-30): 212 unit, 96 emu, 2 e2e. Su e2e destapó dos fallos reales corregidos con pruebas unitarias: `useResponses` devolvía por un render las respuestas de la actividad anterior (la agregación de escala fallaba con `toFixed` sobre `undefined` al pasar de texto libre a escala) y `usePublicState` interpretaba la denegación de reglas tras borrar la sesión como `FORBIDDEN` (el teléfono redirigía a `/join` en vez de mostrar «La sesión ya no existe»).
