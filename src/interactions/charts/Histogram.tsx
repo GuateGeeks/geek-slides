@@ -18,6 +18,33 @@ export function signedDiff(now: number, before: number): string {
   return `${d > 0 ? "+" : "−"}${fmt(Math.abs(d))}`;
 }
 
+/**
+ * Marca de una media: triángulo que apunta al valor en el eje, un trazo corto (discontinuo para «antes»)
+ * y la etiqueta hacia el centro para no salirse por los bordes.
+ */
+function MeanMark({ kind, at, label }: { kind: "ahora" | "antes"; at: number; label: string }) {
+  const toLeft = at > 50;
+  return (
+    <div className="relative h-[1.8em]">
+      <span
+        className={`absolute top-0 size-[0.8em] -translate-x-1/2 bg-current [clip-path:polygon(50%_0,100%_100%,0_100%)] ${kind === "antes" ? "opacity-60" : ""}`}
+        style={{ left: `${at}%` }}
+      />
+      <span
+        data-mean={kind}
+        className={`absolute top-[0.8em] h-[0.9em] -translate-x-1/2 border-l-2 border-current ${kind === "antes" ? "border-dashed" : ""}`}
+        style={{ left: `${at}%` }}
+      />
+      <span
+        className="absolute top-[0.55em] whitespace-nowrap leading-none"
+        style={toLeft ? { right: `calc(${100 - at}% + 0.6em)` } : { left: `calc(${at}% + 0.6em)` }}
+      >
+        {label}
+      </span>
+    </div>
+  );
+}
+
 const PLOT_H = 10; // em de alto del área de barras (160 px con letra de 16 px; crece con el contexto)
 const MANY = 12; // sobre este número de barras los conteos pasan a solo lectores de pantalla
 
@@ -45,7 +72,7 @@ export function Histogram({
   const many = bars.length > MANY;
   const barArea = PLOT_H - 2.25; // deja sitio al texto del conteo (dos líneas con «Ahora/Antes»)
   const h = (n: number) => `${(n / peak) * barArea}em`;
-  const markerX = (v: number) => `${(((v - (min ?? 0)) / (step ?? 1) + 0.5) / bars.length) * 100}%`;
+  const markerPct = (v: number) => (((v - (min ?? 0)) / (step ?? 1) + 0.5) / bars.length) * 100;
   const canMark = min !== undefined && step !== undefined && step > 0;
 
   return (
@@ -62,48 +89,45 @@ export function Histogram({
           </span>
         </div>
       ) : null}
-      <div className="relative">
-        <ul className="flex items-end gap-[0.25em] border-b border-current/40" style={{ height: `${PLOT_H + (many ? 0 : 1.25)}em` }}>
-          {bars.map((b) => (
-            <li key={b.label} className="flex h-full min-w-0 flex-1 flex-col justify-end">
-              <div className="flex items-end justify-center gap-[0.125em]" style={{ height: `${PLOT_H}em` }}>
-                {compare ? (
-                  <div className="flex h-full min-w-0 flex-1 flex-col justify-end">
-                    <span className={many ? "sr-only" : "numerals text-center text-[0.75em]"}>
-                      Antes {b.baseline ?? 0} · {pctOf(b.baseline ?? 0, baseTotal)} %
-                    </span>
-                    <div
-                      aria-hidden="true"
-                      className="rounded-t border border-b-0 border-current/40 motion-safe:transition-[height] motion-safe:duration-500"
-                      style={{ height: h(b.baseline ?? 0), background: hatch(BEFORE_COLOR) }}
-                    />
-                  </div>
-                ) : null}
+      <ul className="flex items-end gap-[0.25em] border-b border-current/40" style={{ height: `${PLOT_H + (many ? 0 : 1.25)}em` }}>
+        {bars.map((b) => (
+          <li key={b.label} className="flex h-full min-w-0 flex-1 flex-col justify-end">
+            <div className="flex items-end justify-center gap-[0.125em]" style={{ height: `${PLOT_H}em` }}>
+              {compare ? (
                 <div className="flex h-full min-w-0 flex-1 flex-col justify-end">
                   <span className={many ? "sr-only" : "numerals text-center text-[0.75em]"}>
-                    {compare ? "Ahora " : ""}
-                    {b.count} · {pctOf(b.count, total)} %
+                    Antes {b.baseline ?? 0} · {pctOf(b.baseline ?? 0, baseTotal)} %
                   </span>
                   <div
                     aria-hidden="true"
-                    className="rounded-t border border-b-0 border-current/60 motion-safe:transition-[height] motion-safe:duration-500"
-                    style={{ height: h(b.count), background: NOW_COLOR }}
+                    className="rounded-t border border-b-0 border-current/40 motion-safe:transition-[height] motion-safe:duration-500"
+                    style={{ height: h(b.baseline ?? 0), background: hatch(BEFORE_COLOR) }}
                   />
                 </div>
+              ) : null}
+              <div className="flex h-full min-w-0 flex-1 flex-col justify-end">
+                <span className={many ? "sr-only" : "numerals text-center text-[0.75em]"}>
+                  {compare ? "Ahora " : ""}
+                  {b.count} · {pctOf(b.count, total)} %
+                </span>
+                <div
+                  aria-hidden="true"
+                  className="rounded-t border border-b-0 border-current/60 motion-safe:transition-[height] motion-safe:duration-500"
+                  style={{ height: h(b.count), background: NOW_COLOR }}
+                />
               </div>
-              <span className="numerals mt-[0.25em] text-center text-[0.875em] font-medium">{b.label}</span>
-            </li>
-          ))}
-        </ul>
-        {canMark ? (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0" style={{ height: `${PLOT_H}em` }}>
-            {baselineMean != null ? (
-              <span data-mean="antes" className="absolute inset-y-0 border-l-2 border-dashed border-current" style={{ left: markerX(baselineMean) }} />
-            ) : null}
-            {mean != null ? <span data-mean="ahora" className="absolute inset-y-0 border-l-2 border-current" style={{ left: markerX(mean) }} /> : null}
-          </div>
-        ) : null}
-      </div>
+            </div>
+            <span className="numerals mt-[0.25em] text-center text-[0.875em] font-medium">{b.label}</span>
+          </li>
+        ))}
+      </ul>
+      {canMark && (mean != null || baselineMean != null) ? (
+        // Bajo las etiquetas del eje, en su propia franja: la marca nunca pasa sobre los conteos de las barras.
+        <div data-mean-track="" aria-hidden="true" className="grid gap-[0.2em] text-[0.875em] font-semibold">
+          {mean != null ? <MeanMark kind="ahora" at={markerPct(mean)} label="Media" /> : null}
+          {baselineMean != null ? <MeanMark kind="antes" at={markerPct(baselineMean)} label="Media antes" /> : null}
+        </div>
+      ) : null}
       {compare ? (
         <div className="flex flex-wrap items-baseline gap-[0.75em]">
           <p className="font-semibold">

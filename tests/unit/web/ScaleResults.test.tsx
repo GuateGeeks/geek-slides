@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { ScaleResults } from "../../../src/interactions/scale/ScaleResults";
 
 const activity = (min: number, max: number, step: number) =>
@@ -80,5 +80,28 @@ describe("ScaleResults", () => {
     expect(container.querySelectorAll("li div.border-current\\/60").length).toBe(5);
     expect(container.querySelector("[data-mean=ahora]")?.className).toContain("border-current");
     expect(container.querySelector("[data-mean=antes]")?.className).toContain("border-dashed");
+  });
+  it("la marca de la media va bajo el eje con su etiqueta y no cruza los conteos", () => {
+    // Media 3 con la barra 3 vacía: su etiqueta «0 · 0 %» queda justo sobre el eje, donde antes pasaba la línea.
+    const { container } = render(
+      <ScaleResults activity={activity(1, 5, 1)} results={{ type: "scale", respondents: 2, distribution: { "1": 0, "2": 1, "3": 0, "4": 1, "5": 0 }, mean: 3 }} />,
+    );
+    const bars = container.querySelector("ul")!;
+    const mark = container.querySelector("[data-mean=ahora]")!;
+    const track = mark.closest<HTMLElement>("[data-mean-track]");
+    expect(track).not.toBeNull();
+    // Fuera del área de barras: después de la lista y en el flujo normal, no superpuesta a ella.
+    expect(bars.contains(track)).toBe(false);
+    expect(bars.compareDocumentPosition(track!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(track!.className).not.toMatch(/\babsolute\b/);
+    expect(within(track!).getByText("Media")).toBeTruthy();
+  });
+  it("en la comparación cada media lleva su etiqueta bajo el eje", () => {
+    const { container } = render(<ScaleResults activity={activity(1, 5, 1)} results={baselineResults} />);
+    const track = container.querySelector<HTMLElement>("[data-mean-track]")!;
+    expect(track.querySelector("[data-mean=ahora]")).not.toBeNull();
+    expect(track.querySelector("[data-mean=antes]")).not.toBeNull();
+    expect(within(track).getByText("Media")).toBeTruthy();
+    expect(within(track).getByText("Media antes")).toBeTruthy();
   });
 });
