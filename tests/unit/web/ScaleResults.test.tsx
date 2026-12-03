@@ -56,7 +56,8 @@ describe("ScaleResults", () => {
     const { rerender } = render(<ScaleResults activity={activity(1, 5, 1)} results={{ ...baselineResults, mean: 2.7, baseline: { ...baselineResults.baseline, mean: 3.1 } }} />);
     expect(screen.getByText("\u22120,4")).toBeTruthy();
     rerender(<ScaleResults activity={activity(1, 5, 1)} results={{ ...baselineResults, mean: 3.1 }} />);
-    expect(screen.getByText("0")).toBeTruthy();
+    // La diferencia nula va sin signo, junto a la línea de medias (los conteos visibles de las barras también son «0»).
+    expect(screen.getByText("Media 3,1 (antes 3,1)").nextElementSibling?.textContent).toBe("0");
   });
   it("con baseline conserva una fila por valor con conteo ahora y antes", () => {
     render(<ScaleResults activity={activity(1, 5, 1)} results={baselineResults} />);
@@ -104,4 +105,29 @@ describe("ScaleResults", () => {
     expect(within(track).getByText("Media")).toBeTruthy();
     expect(within(track).getByText("Media antes")).toBeTruthy();
   });
+  // Texto visible: sin lo que solo leen los lectores de pantalla.
+  const visibleText = (el: Element) => {
+    const copy = el.cloneNode(true) as Element;
+    copy.querySelectorAll(".sr-only").forEach((n) => n.remove());
+    return copy.textContent ?? "";
+  };
+  it("en la comparación cada columna muestra a la vista solo su conteo (cabe en columnas estrechas)", () => {
+    render(<ScaleResults activity={activity(1, 5, 1)} results={baselineResults} />);
+    const items = screen.getAllByRole("listitem");
+    // Barra 2: antes 1, ahora 0. «Antes/Ahora» y el porcentaje siguen para lectores de pantalla.
+    expect(items[1]?.textContent).toContain("Antes 1 · 50 %");
+    expect(items[1]?.textContent).toContain("Ahora 0 · 0 %");
+    expect(visibleText(items[1]!)).not.toMatch(/Antes|Ahora|%/);
+    expect(visibleText(items[1]!)).toMatch(/^10\s*2$/);
+  });
+  it("las dos medias comparten una franja cuando sus etiquetas caben", () => {
+    const { container } = render(<ScaleResults activity={activity(1, 5, 1)} results={baselineResults} />);
+    expect(container.querySelectorAll("[data-mean-track] > *")).toHaveLength(1);
+  });
+  it("si las etiquetas de las dos medias chocarían, cada una va en su franja", () => {
+    const close = { ...baselineResults, mean: 1.2, baseline: { ...baselineResults.baseline, mean: 1 } };
+    const { container } = render(<ScaleResults activity={activity(1, 5, 1)} results={close} />);
+    expect(container.querySelectorAll("[data-mean-track] > *")).toHaveLength(2);
+  });
 });
+

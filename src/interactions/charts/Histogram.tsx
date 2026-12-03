@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { BEFORE_COLOR, NOW_COLOR } from "./palette";
 
 export interface HistogramBar {
@@ -18,34 +19,67 @@ export function signedDiff(now: number, before: number): string {
   return `${d > 0 ? "+" : "−"}${fmt(Math.abs(d))}`;
 }
 
+type Side = "left" | "right";
+
+interface Mark {
+  kind: "ahora" | "antes";
+  /** Posición en % del ancho del gráfico. */
+  at: number;
+  label: string;
+  /** Ancho que ocupa la etiqueta, en % de un gráfico estrecho (18 em, el del teléfono): estimación conservadora. */
+  room: number;
+}
+
+const towardCenter = (at: number): Side => (at > 50 ? "left" : "right");
+
 /**
- * Marca de una media: triángulo que apunta al valor en el eje, un trazo corto (discontinuo para «antes»)
- * y la etiqueta hacia el centro para no salirse por los bordes.
+ * Lado de la etiqueta de cada media si caben en una sola franja (hacia fuera del par, o hacia dentro junto a un borde);
+ * null si chocarían, y entonces va una franja por media.
  */
-function MeanMark({ kind, at, label }: { kind: "ahora" | "antes"; at: number; label: string }) {
-  const toLeft = at > 50;
+function sharedSides(marks: Mark[]): Side[] | null {
+  if (marks.length === 1) return [towardCenter(marks[0]!.at)];
+  const [a, b] = marks as [Mark, Mark];
+  const [l, r] = a.at <= b.at ? [a, b] : [b, a];
+  const sideL: Side = l.at >= l.room ? "left" : "right";
+  const sideR: Side = 100 - r.at >= r.room ? "right" : "left";
+  const between = (sideL === "right" ? l.room : 0) + (sideR === "left" ? r.room : 0);
+  if (between > 0 && r.at - l.at < between) return null;
+  return a === l ? [sideL, sideR] : [sideR, sideL];
+}
+
+/**
+ * Franja de marcas bajo el eje: triángulo que apunta al valor, trazo corto (discontinuo para «antes») y etiqueta.
+ * Nunca pasa sobre los conteos de las barras.
+ */
+function MeanRow({ marks, sides }: { marks: Mark[]; sides: Side[] }) {
   return (
-    <div className="relative h-[1.8em]">
-      <span
-        className={`absolute top-0 size-[0.8em] -translate-x-1/2 bg-current [clip-path:polygon(50%_0,100%_100%,0_100%)] ${kind === "antes" ? "opacity-60" : ""}`}
-        style={{ left: `${at}%` }}
-      />
-      <span
-        data-mean={kind}
-        className={`absolute top-[0.8em] h-[0.9em] -translate-x-1/2 border-l-2 border-current ${kind === "antes" ? "border-dashed" : ""}`}
-        style={{ left: `${at}%` }}
-      />
-      <span
-        className="absolute top-[0.55em] whitespace-nowrap leading-none"
-        style={toLeft ? { right: `calc(${100 - at}% + 0.6em)` } : { left: `calc(${at}% + 0.6em)` }}
-      >
-        {label}
-      </span>
+    <div className="relative h-[1.5em]">
+      {marks.map((m, i) => (
+        <Fragment key={m.kind}>
+          <span
+            className={`absolute top-0 size-[0.75em] -translate-x-1/2 bg-current [clip-path:polygon(50%_0,100%_100%,0_100%)] ${m.kind === "antes" ? "opacity-60" : ""}`}
+            style={{ left: `${m.at}%` }}
+          />
+          <span
+            data-mean={m.kind}
+            className={`absolute top-[0.75em] h-[0.6em] -translate-x-1/2 border-l-2 border-current ${m.kind === "antes" ? "border-dashed" : ""}`}
+            style={{ left: `${m.at}%` }}
+          />
+          <span
+            className="absolute top-[0.3em] whitespace-nowrap leading-none"
+            style={sides[i] === "left" ? { right: `calc(${100 - m.at}% + 0.6em)` } : { left: `calc(${m.at}% + 0.6em)` }}
+          >
+            {m.label}
+          </span>
+        </Fragment>
+      ))}
     </div>
   );
 }
 
 const PLOT_H = 10; // em de alto del área de barras (160 px con letra de 16 px; crece con el contexto)
+// Con «antes» el gráfico es más bajo: así la comparación, con su franja de medias y su pie, cabe en el panel del proyector.
+const PLOT_H_COMPARE = 8.5;
 const MANY = 12; // sobre este número de barras los conteos pasan a solo lectores de pantalla
 
 /**
@@ -70,10 +104,16 @@ export function Histogram({
   const baseTotal = bars.reduce((a, b) => a + (b.baseline ?? 0), 0);
   const peak = Math.max(1, ...bars.map((b) => Math.max(b.count, b.baseline ?? 0)));
   const many = bars.length > MANY;
-  const barArea = PLOT_H - 2.25; // deja sitio al texto del conteo (dos líneas con «Ahora/Antes»)
+  const plotH = compare ? PLOT_H_COMPARE : PLOT_H;
+  // Deja sitio al texto del conteo: «n · p %» puede ocupar dos líneas; en la comparación solo se ve el número.
+  const barArea = plotH - (compare ? 1.25 : 2.25);
   const h = (n: number) => `${(n / peak) * barArea}em`;
   const markerPct = (v: number) => (((v - (min ?? 0)) / (step ?? 1) + 0.5) / bars.length) * 100;
   const canMark = min !== undefined && step !== undefined && step > 0;
+  const marks: Mark[] = [];
+  if (canMark && mean != null) marks.push({ kind: "ahora", at: markerPct(mean), label: "Media", room: 20 });
+  if (canMark && baselineMean != null) marks.push({ kind: "antes", at: markerPct(baselineMean), label: "Media antes", room: 32 });
+  const shared = marks.length > 0 ? sharedSides(marks) : null;
 
   return (
     <div className="grid gap-[0.75em]">
@@ -89,14 +129,18 @@ export function Histogram({
           </span>
         </div>
       ) : null}
-      <ul className="flex items-end gap-[0.25em] border-b border-current/40" style={{ height: `${PLOT_H + (many ? 0 : 1.25)}em` }}>
+      <ul className="flex items-end gap-[0.25em] border-b border-current/40" style={{ height: `${plotH + (many ? 0 : 1.25)}em` }}>
         {bars.map((b) => (
           <li key={b.label} className="flex h-full min-w-0 flex-1 flex-col justify-end">
-            <div className="flex items-end justify-center gap-[0.125em]" style={{ height: `${PLOT_H}em` }}>
+            <div className="flex items-end justify-center gap-[0.125em]" style={{ height: `${plotH}em` }}>
               {compare ? (
                 <div className="flex h-full min-w-0 flex-1 flex-col justify-end">
+                  {/* Dos columnas por valor: a la vista solo el conteo, para que quepa; la serie la dicen la trama y la leyenda. */}
                   <span className={many ? "sr-only" : "numerals text-center text-[0.75em]"}>
-                    Antes {b.baseline ?? 0} · {pctOf(b.baseline ?? 0, baseTotal)} %
+                    <span className="sr-only">
+                      Antes {b.baseline ?? 0} · {pctOf(b.baseline ?? 0, baseTotal)} %
+                    </span>
+                    <span aria-hidden="true">{b.baseline ?? 0}</span>
                   </span>
                   <div
                     aria-hidden="true"
@@ -107,8 +151,16 @@ export function Histogram({
               ) : null}
               <div className="flex h-full min-w-0 flex-1 flex-col justify-end">
                 <span className={many ? "sr-only" : "numerals text-center text-[0.75em]"}>
-                  {compare ? "Ahora " : ""}
-                  {b.count} · {pctOf(b.count, total)} %
+                  {compare ? (
+                    <>
+                      <span className="sr-only">
+                        Ahora {b.count} · {pctOf(b.count, total)} %
+                      </span>
+                      <span aria-hidden="true">{b.count}</span>
+                    </>
+                  ) : (
+                    `${b.count} · ${pctOf(b.count, total)} %`
+                  )}
                 </span>
                 <div
                   aria-hidden="true"
@@ -121,11 +173,10 @@ export function Histogram({
           </li>
         ))}
       </ul>
-      {canMark && (mean != null || baselineMean != null) ? (
+      {marks.length > 0 ? (
         // Bajo las etiquetas del eje, en su propia franja: la marca nunca pasa sobre los conteos de las barras.
-        <div data-mean-track="" aria-hidden="true" className="grid gap-[0.2em] text-[0.875em] font-semibold">
-          {mean != null ? <MeanMark kind="ahora" at={markerPct(mean)} label="Media" /> : null}
-          {baselineMean != null ? <MeanMark kind="antes" at={markerPct(baselineMean)} label="Media antes" /> : null}
+        <div data-mean-track="" aria-hidden="true" className="-mt-[0.4em] grid gap-[0.15em] text-[0.875em] font-semibold">
+          {shared ? <MeanRow marks={marks} sides={shared} /> : marks.map((m) => <MeanRow key={m.kind} marks={[m]} sides={[towardCenter(m.at)]} />)}
         </div>
       ) : null}
       {compare ? (
