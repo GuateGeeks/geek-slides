@@ -13,25 +13,26 @@ export function TeamVoteResults({ results, teams }: { results: ActivityResults; 
   const counts = rows.map((r) => results.counts[r.id] ?? 0);
   const top = Math.max(...counts);
   const leaderId = top > 0 && counts.filter((c) => c === top).length === 1 ? rows[counts.indexOf(top)]?.id : undefined;
+  // Tamaños en em: crecen con el contexto (grandes en el proyector).
   return (
-    <ul className="grid gap-3">
+    <ul className="grid gap-[0.75em]">
       {rows.map((r) => {
         const count = results.counts[r.id] ?? 0;
         const pct = Math.round((count / results.respondents) * 100);
         return (
           <li key={r.id}>
-            <div className="flex justify-between gap-2 font-medium">
-              <span className="flex flex-wrap items-center gap-2">
+            <div className="flex items-baseline justify-between gap-[0.5em] font-medium">
+              <span className="flex min-w-0 flex-wrap items-center gap-[0.5em]">
                 {r.label}
-                {r.id === leaderId ? <span className="rounded border border-current px-1.5 py-0.5 text-sm font-semibold">{LEADER}</span> : null}
+                {r.id === leaderId ? <span className="rounded border border-current px-[0.4em] py-[0.1em] text-[0.75em] font-semibold">{LEADER}</span> : null}
               </span>
-              <span>
+              <span className="numerals shrink-0 font-semibold">
                 {count} · {pct} %
               </span>
             </div>
-            <div aria-hidden="true" className="mt-1 h-4 overflow-hidden rounded border border-current/40">
+            <div aria-hidden="true" data-track="" className="mt-[0.3em] h-[0.75em] overflow-hidden rounded-full border border-current/60 bg-current/10">
               <div
-                className="h-full border-r-2 border-current motion-safe:transition-[width] motion-safe:duration-500"
+                className={`h-full rounded-full motion-safe:transition-[width] motion-safe:duration-500 ${pct > 0 && pct < 100 ? "border-r-2 border-current" : ""}`}
                 style={{ width: `${pct}%`, backgroundColor: r.color }}
               />
             </div>

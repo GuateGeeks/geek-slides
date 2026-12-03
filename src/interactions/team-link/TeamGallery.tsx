@@ -15,11 +15,11 @@ export function TeamGallery({ results, teams }: { results: ActivityResults; acti
       : results.entries.map((e, i) => ({ id: e.teamId, name: e.teamId, label: e.teamId, color: teamColor(i).bg, entry: e as Entry | undefined }));
   if (cards.length === 0) return <p>Sin entrega todavía</p>;
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15em),1fr))] gap-[1em]">
       {cards.map((c) => (
-        <li key={c.id} className="grid content-start gap-2 rounded-2xl border border-current/40 p-4">
-          <p className="flex items-center gap-2 font-display text-lg font-bold">
-            <span aria-hidden="true" className="inline-block size-4 shrink-0 rounded-full border border-current" style={{ backgroundColor: c.color }} />
+        <li key={c.id} className="grid content-start gap-[0.5em] rounded-[1em] border border-current/40 p-[1em]">
+          <p className="flex items-center gap-[0.5em] font-display text-[1.125em] font-bold">
+            <span aria-hidden="true" className="inline-block size-[0.9em] shrink-0 rounded-full border border-current" style={{ backgroundColor: c.color }} />
             {c.label}
           </p>
           {c.entry ? (

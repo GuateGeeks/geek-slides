@@ -22,6 +22,15 @@
   }
 }
 
+/*
+ * Numerales (contadores, porcentajes, puntajes): Atkinson dibuja el cero con barra y en cifras grandes
+ * se lee como «Ø». Se usan los de Bricolage, de ancho fijo para que no bailen al cambiar.
+ */
+@utility numerals {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Variante para componentes dentro de un ancestro .theme-dark. */
 @custom-variant dark-ctx (&:where(.theme-dark, .theme-dark *));
 

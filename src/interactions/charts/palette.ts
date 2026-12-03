@@ -31,3 +31,13 @@ export const seriesColor = (i: number): string => CATEGORICAL_PALETTE[i % CATEGO
 /** Series de comparación antes/después: «Ahora» sólido, «Antes» con trama. */
 export const NOW_COLOR = primary;
 export const BEFORE_COLOR = secondary;
+
+/**
+ * Tonos para TEXTO sobre fondo oscuro (tinta o superficie): todos ≥ 4.5:1 sobre #141b34.
+ * Se excluye el secundario (violeta, 3.9:1). Sobre fondo claro ninguno llega a 4.5:1:
+ * ahí el texto se queda en `currentColor` (el componente solo aplica el tono con `dark-ctx:`).
+ */
+export const TEXT_ON_DARK_PALETTE: readonly string[] = CATEGORICAL_PALETTE.filter((c) => c !== secondary);
+
+/** Tono de texto `i` sobre fondo oscuro; se repite pasado el último. */
+export const textColorOnDark = (i: number): string => TEXT_ON_DARK_PALETTE[i % TEXT_ON_DARK_PALETTE.length]!;

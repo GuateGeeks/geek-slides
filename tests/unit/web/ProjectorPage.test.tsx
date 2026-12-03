@@ -216,7 +216,7 @@ describe("ProjectorPage", () => {
     show({ resultsVisible: true, liveResults: false, results: published as never });
     renderPage();
     const cls = screen.getByRole("complementary", { name: "Resultados" }).className;
-    expect(cls).toContain("max-h-[calc(100%-3rem)]");
+    expect(cls).toContain("max-h-full");
     expect(cls).toContain("min-h-0");
     expect(cls).toContain("overflow-y-auto");
   });
@@ -365,5 +365,50 @@ describe("ProjectorPage", () => {
     renderPage();
     expect(screen.getByText("texto aprobado")).toBeTruthy();
     expect(screen.queryByText("texto pendiente")).toBeNull();
+  });
+  it("el cronómetro es un chip propio fuera de la tarjeta de resultados (lateral y ancho)", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(1_000_000);
+    show({ resultsVisible: true, liveResults: false, results: published as never, timer: { endsAtMs: 1_000_000 + 60_000, totalSec: 60 } });
+    const { rerender } = renderPage();
+    const chip = document.querySelector("[data-clock-chip]")!;
+    expect(chip.contains(screen.getByRole("timer"))).toBe(true);
+    expect(screen.getByRole("timer").closest("aside")).toBeNull();
+
+    show({
+      resultsVisible: true,
+      liveResults: false,
+      timer: { endsAtMs: 1_000_000 + 60_000, totalSec: 60 },
+      activity: { ...activity, type: "word-cloud", config: {} } as never,
+      results: { type: "word-cloud", respondents: 1, approvedCount: 1, words: [{ text: "ia", count: 1 }] } as never,
+    });
+    rerender(tree());
+    expect(screen.getByRole("complementary", { name: "Resultados" }).getAttribute("data-variant")).toBe("wide");
+    expect(screen.getByRole("timer").closest("aside")).toBeNull();
+    expect(document.querySelector("[data-clock-chip]")!.contains(screen.getByRole("timer"))).toBe(true);
+  });
+  it("los paneles fijan un tamaño base grande que escala con la pantalla y el ancho amplía la nube", () => {
+    show({ resultsVisible: true, liveResults: false, results: published as never });
+    const { rerender } = renderPage();
+    expect(screen.getByRole("complementary", { name: "Resultados" }).className).toMatch(/text-\[clamp\([^)]*vw[^)]*\)\]/);
+    show({
+      resultsVisible: true,
+      liveResults: false,
+      activity: { ...activity, type: "word-cloud", config: {} } as never,
+      results: { type: "word-cloud", respondents: 1, approvedCount: 1, words: [{ text: "ia", count: 1 }] } as never,
+    });
+    rerender(tree());
+    const wide = screen.getByRole("complementary", { name: "Resultados" });
+    expect(wide.className).toMatch(/text-\[clamp\([^)]*vw[^)]*\)\]/);
+    expect(wide.style.getPropertyValue("--cloud-max")).not.toBe("");
+  });
+  it("contadores de la barra y de la sala de espera usan numerales", () => {
+    records = [rec("r1", { optionIds: ["o1"] }), rec("r2", { optionIds: ["o2"] })];
+    const { rerender } = renderPage();
+    expect(screen.getByText("2 respuestas").className).toContain("numerals");
+    connected = 3;
+    show(lobby);
+    rerender(tree());
+    expect(screen.getByText("3 conectados").className).toContain("numerals");
   });
 });

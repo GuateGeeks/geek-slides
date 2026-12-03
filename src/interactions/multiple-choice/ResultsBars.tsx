@@ -27,27 +27,30 @@ export function ResultsBars({ results, activity }: { results: ActivityResults; a
     );
   }
 
+  // Tamaños en em: crecen con el contexto (grandes en el proyector, como siempre en teléfono y panel).
+  // Relleno de la paleta con contorno currentColor (≥ 3:1 sobre fondo claro y oscuro); pista currentColor atenuada.
   return (
-    <ul className="grid gap-3">
-      {options.map((o) => {
+    <ul className="grid gap-[0.75em]">
+      {options.map((o, i) => {
         const count = results.counts[o.id] ?? 0;
         const pct = Math.round((count / results.respondents) * 100);
         const leader = o.id === leaderId;
         return (
           <li key={o.id}>
-            <div className="flex justify-between gap-2 font-medium">
-              <span className="flex flex-wrap items-center gap-2">
+            <div className="flex items-baseline justify-between gap-[0.5em] font-medium">
+              <span className="flex min-w-0 flex-wrap items-center gap-[0.5em]">
                 {o.label}
-                {leader ? <span className="rounded bg-current/10 px-1.5 py-0.5 text-sm font-semibold">{LEADER}</span> : null}
+                {leader ? <span className="rounded border border-current/60 px-[0.4em] py-[0.1em] text-[0.75em] font-semibold">{LEADER}</span> : null}
               </span>
-              <span>
+              <span className="numerals shrink-0 font-semibold">
                 {count} · {pct} %
               </span>
             </div>
-            <div aria-hidden="true" className="mt-1 h-3 overflow-hidden rounded bg-slate-200">
+            <div aria-hidden="true" data-track="" className="mt-[0.3em] h-[0.75em] overflow-hidden rounded-full border border-current/60 bg-current/10">
               <div
-                className={`h-full bg-indigo-700 motion-safe:transition-[width] motion-safe:duration-500 ${leader ? "ring-2 ring-inset ring-indigo-300" : ""}`}
-                style={{ width: `${pct}%` }}
+                data-bar=""
+                className={`h-full rounded-full motion-safe:transition-[width] motion-safe:duration-500 ${pct > 0 && pct < 100 ? "border-r-2 border-current" : ""}`}
+                style={{ width: `${pct}%`, backgroundColor: seriesColor(i) }}
               />
             </div>
           </li>

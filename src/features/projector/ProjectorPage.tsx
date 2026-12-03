@@ -10,6 +10,7 @@ import { useResponses } from "../presenter/useResponses";
 import { usePublicState } from "../sessions/usePublicState";
 import { useSessionDoc } from "../sessions/useSessionDoc";
 import { useVersion } from "../sessions/useVersion";
+import { ClockChip } from "./ClockChip";
 import { JoinBar } from "./JoinBar";
 import { Lobby } from "./Lobby";
 import { ResultsPanel, ScoreboardPanel } from "./ResultsPanel";
@@ -128,9 +129,9 @@ export function ProjectorPage() {
 
   let panel: ReactNode = null;
   if (scoreboard) {
-    panel = <ScoreboardPanel title={state.slide?.title ?? current?.title ?? "Tabla de puntos"} scoreboard={scoreboard} teams={teams} timer={clock} />;
+    panel = <ScoreboardPanel title={state.slide?.title ?? current?.title ?? "Tabla de puntos"} scoreboard={scoreboard} teams={teams} clock={clock} />;
   } else if (results && state.activity) {
-    panel = <ResultsPanel activity={state.activity} results={results} teams={teams} timer={clock} />;
+    panel = <ResultsPanel activity={state.activity} results={results} teams={teams} clock={clock} />;
   }
 
   return (
@@ -144,7 +145,7 @@ export function ProjectorPage() {
       <div className="relative flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1 px-[2vw]">{version && <RevealDeck slides={slides} h={state.horizontalIndex} v={state.verticalIndex} />}</div>
         {panel}
-        {clock && !panel ? <div className="absolute right-8 top-6 z-20 rounded-2xl border border-line bg-surface px-6 py-2">{clock}</div> : null}
+        {clock && !panel ? <ClockChip className="absolute right-6 top-6 z-20">{clock}</ClockChip> : null}
       </div>
       {session ? <JoinBar url={url} code={session.joinCode} responses={state.activityId && state.activityPhase === "open" && !responsesError ? records.length : null} /> : null}
     </div>

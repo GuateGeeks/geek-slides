@@ -17,22 +17,22 @@ export function PinResults({ results, activity }: { results: ActivityResults; ac
     ["Abajo a la izquierda", quadrants.dl],
   ];
   return (
-    <div className="mx-auto grid w-full max-w-xl gap-3">
+    <div className="mx-auto grid w-full max-w-[max(36rem,16em)] gap-[0.75em]">
       <Plane config={activity.config as PinConfig}>
         {results.points.map(([x, y], i) => (
           <span
             key={i}
             data-pin-point=""
             aria-hidden="true"
-            className="absolute size-4 -translate-x-1/2 translate-y-1/2 rounded-full bg-secondary/60 ring-1 ring-current"
+            className="absolute size-[max(1rem,0.55em)] -translate-x-1/2 translate-y-1/2 rounded-full bg-secondary/60 ring-1 ring-current"
             style={{ left: pct(x), bottom: pct(y) }}
           />
         ))}
       </Plane>
-      <p className="font-semibold">
+      <p className="numerals font-semibold">
         {results.respondents} {results.respondents === 1 ? "respuesta" : "respuestas"}
       </p>
-      <ul aria-label="Resumen por cuadrantes" className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
+      <ul aria-label="Resumen por cuadrantes" className="numerals grid grid-cols-2 gap-x-[1em] gap-y-[0.25em] text-[0.875em]">
         {summary.map(([label, n]) => (
           <li key={label}>
             {label}: {n}

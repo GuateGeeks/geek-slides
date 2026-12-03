@@ -1,27 +1,52 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { ActivityResults, PublicActivity, Scoreboard as ScoreboardData, Team } from "@geek-slides/shared";
 import { getInteractionUi } from "../../interactions/registry";
+import { ClockChip } from "./ClockChip";
 import { Scoreboard } from "./Scoreboard";
 
 type Variant = "side" | "wide";
 
+// Dónde va el panel (con el chip del cronómetro encima, sin solaparse).
 const FRAME: Record<Variant, string> = {
   // Columna a la derecha del mazo: el slide se reduce, no queda tapado.
-  side: "relative mt-6 mr-6 w-[min(46rem,42vw)] shrink-0 self-start max-h-[calc(100%-3rem)] min-h-0 overflow-y-auto p-8 text-[1.75rem]",
+  side: "flex min-h-0 w-[min(56rem,46vw)] shrink-0 flex-col gap-4 py-6 pr-6",
   // Casi toda la pantalla, sobre el mazo.
-  wide: "absolute inset-6 z-10 flex min-h-0 flex-col overflow-y-auto px-12 py-10 text-3xl",
+  wide: "absolute inset-6 z-10 flex min-h-0 flex-col gap-4",
 };
 
-function Panel({ variant, title, timer, children }: { variant: Variant; title: string; timer: ReactNode; children: ReactNode }) {
+// Tamaño base que escala con la pantalla: los componentes de resultados dimensionan en em,
+// así que aquí se ven grandes y en el teléfono y el panel conservan su tamaño.
+const CARD: Record<Variant, string> = {
+  side: "max-h-full min-h-0 overflow-y-auto px-[0.8em] py-[0.7em]",
+  wide: "flex min-h-0 flex-1 flex-col overflow-y-auto px-[1.1em] py-[0.8em]",
+};
+const FONT: Record<Variant | "dense", string> = {
+  side: "text-[clamp(1.5rem,2.2vw,3rem)]",
+  wide: "text-[clamp(1.75rem,2.4vw,3.25rem)]",
+  // Tipos con tarjetas de texto largo (enlace y nota): base algo menor para que quepan sin desplazarse.
+  dense: "text-[clamp(1.25rem,1.6vw,2.25rem)]",
+};
+
+const DENSE_TYPES = new Set(["team-link"]);
+
+// En el panel ancho la nube abarca más rango de tamaños (ver WordCloud).
+const WIDE_STYLE = { "--cloud-max": 5.5 } as CSSProperties;
+
+function Panel({ variant, title, clock, dense = false, children }: { variant: Variant; title: string; clock: ReactNode; dense?: boolean; children: ReactNode }) {
   return (
-    <aside aria-label="Resultados" data-variant={variant} className={`rounded-3xl border border-line bg-surface text-fg ${FRAME[variant]}`}>
-      <header className={variant === "wide" ? "mb-8 flex items-start justify-between gap-8" : "mb-6 flex flex-col-reverse gap-4"}>
-        <h2 className={`font-display font-bold leading-tight text-balance ${variant === "wide" ? "text-5xl" : "text-3xl"}`}>{title}</h2>
-        {timer ? <div className="shrink-0 self-end">{timer}</div> : null}
-      </header>
-      {/* En el panel ancho el contenido queda centrado en vertical, sin cortarse si desborda. */}
-      {variant === "wide" ? <div className="grid flex-1 [align-content:safe_center]">{children}</div> : children}
-    </aside>
+    <div className={FRAME[variant]}>
+      {clock ? <ClockChip className="self-end">{clock}</ClockChip> : null}
+      <aside
+        aria-label="Resultados"
+        data-variant={variant}
+        className={`rounded-3xl border border-line bg-surface text-fg ${CARD[variant]} ${FONT[dense ? "dense" : variant]}`}
+        style={variant === "wide" ? WIDE_STYLE : undefined}
+      >
+        <h2 className="mb-[0.6em] font-display text-[1.15em] font-bold leading-tight text-balance">{title}</h2>
+        {/* En el panel ancho el contenido queda centrado en vertical, sin cortarse si desborda. */}
+        {variant === "wide" ? <div className="grid flex-1 [align-content:safe_center]">{children}</div> : children}
+      </aside>
+    </div>
   );
 }
 
@@ -30,27 +55,27 @@ export function ResultsPanel({
   activity,
   results,
   teams,
-  timer,
+  clock,
 }: {
   activity: PublicActivity;
   results: ActivityResults;
   teams: Team[] | null;
-  timer: ReactNode;
+  clock: ReactNode;
 }) {
   const ui = getInteractionUi(activity.type);
   const Results = ui?.Results;
   if (!Results) return null;
   return (
-    <Panel variant={ui.wide ? "wide" : "side"} title={activity.prompt} timer={timer}>
+    <Panel variant={ui.wide ? "wide" : "side"} title={activity.prompt} clock={clock} dense={DENSE_TYPES.has(activity.type)}>
       <Results results={results} activity={activity} teams={teams} />
     </Panel>
   );
 }
 
 /** Tabla de puntos del quiz: siempre en panel ancho, con el título del slide. */
-export function ScoreboardPanel({ title, scoreboard, teams, timer }: { title: string; scoreboard: ScoreboardData; teams: Team[] | null; timer: ReactNode }) {
+export function ScoreboardPanel({ title, scoreboard, teams, clock }: { title: string; scoreboard: ScoreboardData; teams: Team[] | null; clock: ReactNode }) {
   return (
-    <Panel variant="wide" title={title} timer={timer}>
+    <Panel variant="wide" title={title} clock={clock}>
       <Scoreboard scoreboard={scoreboard} teams={teams} />
     </Panel>
   );

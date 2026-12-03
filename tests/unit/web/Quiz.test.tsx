@@ -60,4 +60,15 @@ describe("QuizResults", () => {
     render(<QuizResults activity={activity} results={res({ a: 0, b: 0 }, 0, 0)} />);
     expect(screen.getByText("Sin respuestas todavía")).toBeTruthy();
   });
+  it("barras del tema: la correcta en primario, las demás en currentColor atenuado; numerales y «Correcta» sin mayúsculas forzadas", () => {
+    const { container } = render(<QuizResults activity={activity} results={res({ a: 1, b: 3 }, 4, 3)} />);
+    const tracks = [...container.querySelectorAll<HTMLElement>("[data-track]")];
+    const bars = [...container.querySelectorAll<HTMLElement>("[data-bar]")];
+    expect(tracks.every((t) => t.className.includes("bg-current/10") && t.className.includes("h-[0.75em]"))).toBe(true);
+    expect(bars[1]!.className).toContain("bg-primary");
+    expect(bars[0]!.className).toContain("bg-current/40");
+    expect(container.innerHTML).not.toMatch(/slate|indigo|uppercase/);
+    expect(screen.getByText("3 · 75 %").className).toContain("numerals");
+    expect(screen.getByText("3 de 4 acertaron").className).toContain("numerals");
+  });
 });

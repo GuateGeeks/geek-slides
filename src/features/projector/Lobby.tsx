@@ -42,7 +42,7 @@ export function Lobby({ sessionId, title, url, code, timer }: Props) {
         </div>
         <p className="flex items-center gap-3 text-[clamp(1.25rem,1.8vw,2rem)] text-muted">
           <span aria-hidden="true" className="inline-block size-3 rounded-full bg-primary" />
-          <span className="font-semibold tabular-nums text-fg">{`${connected} ${connected === 1 ? "conectado" : "conectados"}`}</span>
+          <span className="numerals font-semibold text-fg">{`${connected} ${connected === 1 ? "conectado" : "conectados"}`}</span>
         </p>
       </div>
       <div className="rounded-3xl bg-white p-4">

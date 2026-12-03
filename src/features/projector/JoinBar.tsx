@@ -19,7 +19,7 @@ export function JoinBar({ url, code, responses }: { url: string; code: string; r
         <span className="font-display font-extrabold tracking-wide text-primary">{code}</span>
       </p>
       {responses !== null ? (
-        <p className="shrink-0 rounded-full border border-line px-5 py-1 font-display text-[clamp(1.25rem,1.8vw,2.25rem)] font-bold tabular-nums text-fg">
+        <p className="shrink-0 rounded-full border border-line px-5 py-1 numerals text-[clamp(1.25rem,1.8vw,2.25rem)] font-bold text-fg">
           {`${responses} ${responses === 1 ? "respuesta" : "respuestas"}`}
         </p>
       ) : null}

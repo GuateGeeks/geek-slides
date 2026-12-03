@@ -18,7 +18,7 @@ export function signedDiff(now: number, before: number): string {
   return `${d > 0 ? "+" : "−"}${fmt(Math.abs(d))}`;
 }
 
-const PLOT_H = 160; // px de alto del área de barras
+const PLOT_H = 10; // em de alto del área de barras (160 px con letra de 16 px; crece con el contexto)
 const MANY = 12; // sobre este número de barras los conteos pasan a solo lectores de pantalla
 
 /**
@@ -43,33 +43,33 @@ export function Histogram({
   const baseTotal = bars.reduce((a, b) => a + (b.baseline ?? 0), 0);
   const peak = Math.max(1, ...bars.map((b) => Math.max(b.count, b.baseline ?? 0)));
   const many = bars.length > MANY;
-  const barArea = PLOT_H - 36; // deja sitio al texto del conteo (dos líneas con «Ahora/Antes»)
-  const h = (n: number) => `${(n / peak) * barArea}px`;
+  const barArea = PLOT_H - 2.25; // deja sitio al texto del conteo (dos líneas con «Ahora/Antes»)
+  const h = (n: number) => `${(n / peak) * barArea}em`;
   const markerX = (v: number) => `${(((v - (min ?? 0)) / (step ?? 1) + 0.5) / bars.length) * 100}%`;
   const canMark = min !== undefined && step !== undefined && step > 0;
 
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-[0.75em]">
       {compare ? (
-        <div className="flex flex-wrap gap-4 text-sm font-medium">
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-3 w-3 rounded-sm border border-current/40" style={{ background: hatch(BEFORE_COLOR) }} />
+        <div className="flex flex-wrap gap-[1em] text-[0.875em] font-medium">
+          <span className="inline-flex items-center gap-[0.4em]">
+            <span aria-hidden="true" className="size-[0.85em] rounded-sm border border-current/40" style={{ background: hatch(BEFORE_COLOR) }} />
             Antes
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-3 w-3 rounded-sm border border-current/60" style={{ background: NOW_COLOR }} />
+          <span className="inline-flex items-center gap-[0.4em]">
+            <span aria-hidden="true" className="size-[0.85em] rounded-sm border border-current/60" style={{ background: NOW_COLOR }} />
             Ahora
           </span>
         </div>
       ) : null}
       <div className="relative">
-        <ul className="flex items-end gap-1 border-b border-current/40" style={{ height: PLOT_H + (many ? 0 : 20) }}>
+        <ul className="flex items-end gap-[0.25em] border-b border-current/40" style={{ height: `${PLOT_H + (many ? 0 : 1.25)}em` }}>
           {bars.map((b) => (
             <li key={b.label} className="flex h-full min-w-0 flex-1 flex-col justify-end">
-              <div className="flex items-end justify-center gap-0.5" style={{ height: PLOT_H }}>
+              <div className="flex items-end justify-center gap-[0.125em]" style={{ height: `${PLOT_H}em` }}>
                 {compare ? (
                   <div className="flex h-full min-w-0 flex-1 flex-col justify-end">
-                    <span className={many ? "sr-only" : "text-center text-xs tabular-nums"}>
+                    <span className={many ? "sr-only" : "numerals text-center text-[0.75em]"}>
                       Antes {b.baseline ?? 0} · {pctOf(b.baseline ?? 0, baseTotal)} %
                     </span>
                     <div
@@ -80,7 +80,7 @@ export function Histogram({
                   </div>
                 ) : null}
                 <div className="flex h-full min-w-0 flex-1 flex-col justify-end">
-                  <span className={many ? "sr-only" : "text-center text-xs tabular-nums"}>
+                  <span className={many ? "sr-only" : "numerals text-center text-[0.75em]"}>
                     {compare ? "Ahora " : ""}
                     {b.count} · {pctOf(b.count, total)} %
                   </span>
@@ -91,12 +91,12 @@ export function Histogram({
                   />
                 </div>
               </div>
-              <span className="mt-1 text-center text-sm font-medium">{b.label}</span>
+              <span className="numerals mt-[0.25em] text-center text-[0.875em] font-medium">{b.label}</span>
             </li>
           ))}
         </ul>
         {canMark ? (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0" style={{ height: PLOT_H }}>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0" style={{ height: `${PLOT_H}em` }}>
             {baselineMean != null ? (
               <span data-mean="antes" className="absolute inset-y-0 border-l-2 border-dashed border-current" style={{ left: markerX(baselineMean) }} />
             ) : null}
@@ -105,12 +105,12 @@ export function Histogram({
         ) : null}
       </div>
       {compare ? (
-        <div className="flex flex-wrap items-baseline gap-3">
+        <div className="flex flex-wrap items-baseline gap-[0.75em]">
           <p className="font-semibold">
             {mean == null ? "Sin respuestas ahora" : `Media ${fmt(mean)}`}
             {baselineMean == null ? " (antes sin respuestas)" : ` (antes ${fmt(baselineMean)})`}
           </p>
-          {mean != null && baselineMean != null ? <span className="text-lg font-bold tabular-nums">{signedDiff(mean, baselineMean)}</span> : null}
+          {mean != null && baselineMean != null ? <span className="numerals text-[1.125em] font-bold">{signedDiff(mean, baselineMean)}</span> : null}
         </div>
       ) : null}
     </div>

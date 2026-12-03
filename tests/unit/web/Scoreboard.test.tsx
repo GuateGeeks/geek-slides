@@ -82,4 +82,9 @@ describe("Scoreboard", () => {
     expect(cls).toContain("motion-safe:transition");
     expect(cls.split(" ").filter((c) => c.startsWith("transition") || c.startsWith("duration"))).toHaveLength(0);
   });
+  it("puestos y puntos usan numerales", () => {
+    render(<Scoreboard scoreboard={board} teams={teams} />);
+    expect(screen.getAllByText("15 pts").every((e) => e.className.includes("numerals"))).toBe(true);
+    expect(screen.getByText("10,5 pts").className).toContain("numerals");
+  });
 });

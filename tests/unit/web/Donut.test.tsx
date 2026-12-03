@@ -47,4 +47,9 @@ describe("paleta categórica", () => {
     expect(CATEGORICAL_PALETTE.length).toBeGreaterThanOrEqual(6);
     expect(new Set(CATEGORICAL_PALETTE).size).toBe(CATEGORICAL_PALETTE.length);
   });
+  it("los conteos de la leyenda y el total usan numerales", () => {
+    const { container } = render(<Donut segments={segments} total={4} />);
+    expect(screen.getByText("3 · 75 %").className).toContain("numerals");
+    expect(container.querySelector("svg text")!.getAttribute("class")).toContain("numerals");
+  });
 });

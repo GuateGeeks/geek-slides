@@ -35,4 +35,9 @@ describe("TextList", () => {
     const { container } = render(<TextList activity={activity} results={{ type: "scale", respondents: 0, distribution: {}, mean: null } as never} />);
     expect(container.innerHTML).toBe("");
   });
+  it("tarjetas heredan el color del contexto (sirven sobre fondo oscuro) y el contador usa numerales", () => {
+    const { container } = render(<TextList activity={activity} results={res([{ id: "1", text: "hola" }], 1, 1)} />);
+    expect(container.innerHTML).not.toMatch(/bg-white|slate/);
+    expect(screen.getByText("1 aprobado de 1 respuesta").className).toContain("numerals");
+  });
 });

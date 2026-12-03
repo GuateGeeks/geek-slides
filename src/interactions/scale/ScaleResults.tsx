@@ -12,7 +12,7 @@ export function ScaleResults({ results, activity }: { results: ActivityResults; 
   const config = activity.config as ScaleConfig;
   const base = results.baseline;
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-[0.75em]">
       <Histogram
         bars={scaleValues(config).map((v) => ({
           label: fmt(v),
@@ -24,7 +24,7 @@ export function ScaleResults({ results, activity }: { results: ActivityResults; 
         min={config.min}
         step={config.step}
       />
-      <p className="font-semibold">
+      <p className="numerals font-semibold">
         {results.respondents} {results.respondents === 1 ? "respuesta" : "respuestas"} · media {results.mean === null ? "sin respuestas" : fmt(results.mean)}
       </p>
     </div>

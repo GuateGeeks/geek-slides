@@ -20,8 +20,8 @@ export function Donut({ segments, total }: { segments: DonutSegment[]; total: nu
   const ariaLabel = segments.map((s) => `${s.label}: ${s.value} (${pctOf(s.value, total)} %)`).join(", ");
   let offset = 0;
   return (
-    <div className="flex flex-wrap items-center gap-6">
-      <svg role="img" aria-label={ariaLabel} viewBox="0 0 120 120" className="h-44 w-44 shrink-0">
+    <div className="flex flex-wrap items-center gap-[1.5em]">
+      <svg role="img" aria-label={ariaLabel} viewBox="0 0 120 120" className="size-[11em] shrink-0">
         <g transform="rotate(-90 60 60)" fill="none" strokeWidth="20">
           <circle cx="60" cy="60" r={R} stroke="currentColor" strokeOpacity="0.12" />
           {drawn.map((s, i) => {
@@ -47,17 +47,17 @@ export function Donut({ segments, total }: { segments: DonutSegment[]; total: nu
             return el;
           })}
         </g>
-        <text x="60" y="60" textAnchor="middle" dominantBaseline="central" fill="currentColor" fontSize="22" fontWeight="700">
+        <text x="60" y="60" textAnchor="middle" dominantBaseline="central" fill="currentColor" fontSize="22" fontWeight="700" className="numerals">
           {total}
         </text>
       </svg>
-      <ul className="grid gap-2">
+      <ul className="grid gap-[0.5em]">
         {segments.map((s, i) => (
-          <li key={i} className="flex items-center gap-2 font-medium">
-            <span aria-hidden="true" className="inline-block h-3 w-3 shrink-0 rounded-sm border border-current/30" style={{ background: s.color }} />
+          <li key={i} className="flex items-center gap-[0.5em] font-medium">
+            <span aria-hidden="true" className="inline-block size-[0.75em] shrink-0 rounded-sm border border-current/60" style={{ background: s.color }} />
             <span>{s.label}</span>
-            {s.badge ? <span className="rounded bg-current/10 px-1.5 py-0.5 text-sm font-semibold">{s.badge}</span> : null}
-            <span className="ml-auto pl-3 tabular-nums">
+            {s.badge ? <span className="rounded border border-current/60 px-[0.4em] py-[0.1em] text-[0.75em] font-semibold">{s.badge}</span> : null}
+            <span className="numerals ml-auto pl-[0.75em]">
               {s.value} · {pctOf(s.value, total)} %
             </span>
           </li>

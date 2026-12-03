@@ -89,4 +89,11 @@ describe("TeamVoteResults", () => {
     const { container } = render(<TeamVoteResults activity={act(false)} teams={teams} results={{ type: "pin", respondents: 0, points: [] } as never} />);
     expect(container.innerHTML).toBe("");
   });
+  it("barras con alto en em, pista atenuada y numerales", () => {
+    const { container } = render(<TeamVoteResults activity={act(false)} teams={teams} results={results({ t1: 0, t2: 3, t3: 1 }, 4)} />);
+    const tracks = [...container.querySelectorAll<HTMLElement>("[data-track]")];
+    expect(tracks).toHaveLength(3);
+    expect(tracks.every((t) => t.className.includes("h-[0.75em]") && t.className.includes("bg-current/10"))).toBe(true);
+    expect(screen.getByText("3 · 75 %").className).toContain("numerals");
+  });
 });
