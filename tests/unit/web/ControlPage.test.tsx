@@ -40,6 +40,18 @@ vi.mock("../../../src/features/sessions/useVersion", () => ({ useVersion: () => 
 let records: unknown[] = [];
 vi.mock("../../../src/features/presenter/useResponses", () => ({ useResponses: () => ({ records, error: responsesError, retry: retryResponses }) }));
 vi.mock("../../../src/features/presenter/usePresenceCount", () => ({ usePresenceCount: () => 2 }));
+let members: unknown[] = [];
+let quizResponses: unknown[] = [];
+const membersHook = vi.fn();
+vi.mock("../../../src/features/presenter/useMembers", () => ({
+  useMembers: (...a: unknown[]) => {
+    membersHook(...a);
+    return { members, error: null, loaded: true, retry: () => undefined };
+  },
+}));
+vi.mock("../../../src/features/presenter/useQuizResponses", () => ({
+  useQuizResponses: () => ({ responses: quizResponses, error: null, loaded: true, retry: () => undefined }),
+}));
 
 import { ControlPage } from "../../../src/features/presenter/ControlPage";
 import { AppError, messageFor } from "../../../src/lib/errors";
@@ -111,6 +123,9 @@ describe("ControlPage", () => {
     callFunction.mockResolvedValue({ revision: 5 });
     rejectWith = null;
     records = [];
+    members = [];
+    quizResponses = [];
+    membersHook.mockReset();
     responsesError = null;
     retrySession.mockReset();
     retryVersion.mockReset();
@@ -566,6 +581,63 @@ describe("ControlPage", () => {
       show();
       setup();
       expect(screen.queryByRole("button", { name: "Actualizar tabla" })).toBeNull();
+    });
+
+    describe("alias en la tabla de puntos", () => {
+      const qz = { id: "q1", type: "quiz", prompt: "¿?", config: { options: [{ id: "a", label: "A" }, { id: "b", label: "B" }], correctOptionId: "b", points: 100 }, resultMode: "quiz", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null };
+      const boardSlides = [
+        { id: "s4", h: 3, v: 0, title: "Quiz", interaction: qz } as unknown as Slide,
+        { id: "s5", h: 4, v: 0, title: "Puntos", interaction: null, scoreboard: true } as unknown as Slide,
+      ];
+      beforeEach(() => {
+        withSlides(boardSlides, { teams });
+        sessionHook = { ...sessionHook, session: { ...(sessionHook.session as object), teamsFormed: true } };
+        members = [
+          { uid: "u1", alias: "Ana <b>", admittedAtMs: 1, teamId: "t1" },
+          { uid: "u2", alias: null, admittedAtMs: 2, teamId: "t2" },
+        ];
+        quizResponses = [
+          { uid: "u1", activityId: "q1", value: { optionIds: ["b"] } },
+          { uid: "u2", activityId: "q1", value: { optionIds: ["b"] } },
+        ];
+        // La tabla que ve la sala (sin alias), para comprobar que la vista previa no la usa.
+        show({ currentSlideId: "s5", scoreboard: { individuals: [{ name: "Participante 1", points: 100 }], teams: null, maxPoints: 100 } });
+      });
+
+      it("muestra una vista previa privada con los alias reales calculada en el cliente", () => {
+        setup();
+        const preview = screen.getByRole("region", { name: "Vista previa de la tabla (privada)" });
+        expect(within(preview).getByText("Ana <b>")).toBeTruthy();
+        expect(within(preview).getByText("Participante 2")).toBeTruthy();
+        expect(within(preview).getByText(/Jaguares/)).toBeTruthy();
+        expect(membersHook).toHaveBeenCalledWith("S1", true);
+      });
+
+      it("el interruptor está apagado por defecto y envía setScoreboardNames", async () => {
+        const u = setup();
+        const toggle = screen.getByRole("checkbox", { name: "Mostrar alias en la tabla del proyector" }) as HTMLInputElement;
+        expect(toggle.checked).toBe(false);
+        expect(screen.getByText("Revisa los nombres antes de mostrarlos.")).toBeTruthy();
+        await u.click(toggle);
+        expect(callFunction).toHaveBeenCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, command: "setScoreboardNames", enabled: true });
+      });
+
+      it("encendido en el documento de sesión: marcado y lo apaga", async () => {
+        sessionHook = { ...sessionHook, session: { ...(sessionHook.session as object), scoreboardNames: true } };
+        const u = setup();
+        const toggle = screen.getByRole("checkbox", { name: "Mostrar alias en la tabla del proyector" }) as HTMLInputElement;
+        expect(toggle.checked).toBe(true);
+        await u.click(toggle);
+        expect(callFunction).toHaveBeenCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, command: "setScoreboardNames", enabled: false });
+      });
+
+      it("fuera del slide de la tabla no hay vista previa, interruptor ni lectura de miembros", () => {
+        show({ currentSlideId: "s1" });
+        setup();
+        expect(screen.queryByRole("region", { name: "Vista previa de la tabla (privada)" })).toBeNull();
+        expect(screen.queryByRole("checkbox", { name: "Mostrar alias en la tabla del proyector" })).toBeNull();
+        expect(membersHook).not.toHaveBeenCalledWith("S1", true);
+      });
     });
   });
 });

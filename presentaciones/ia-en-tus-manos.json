@@ -1205,7 +1205,7 @@
       },
       "scoreboard": true,
       "interaction": null,
-      "notes": "Minuto 160 · 1 min.\nSuma de los tres quiz: 100 puntos por acierto. Muestra las cinco mejores personas (alias o «Participante N») y el promedio por equipo.\nSi la tabla no aparece o está desactualizada, pulsa Actualizar tabla.\nEs una dinámica amistosa; no forma parte de la rúbrica del jurado."
+      "notes": "Minuto 160 · 1 min.\nSuma de los tres quiz: 100 puntos por acierto. Muestra las cinco mejores personas y el promedio por equipo.\nEn el proyector todos aparecen como «Participante N» hasta que tú lo decidas: los alias los escribe cada asistente y nadie los ha revisado. En el panel verás una vista previa privada con los alias reales; revísalos y, si todos son apropiados, enciende «Mostrar alias en la tabla del proyector». Si alguno no lo es, déjalo apagado.\nSi la tabla no aparece o está desactualizada, pulsa Actualizar tabla.\nEs una dinámica amistosa; no forma parte de la rúbrica del jurado."
     },
     {
       "id": "reconocimientos",

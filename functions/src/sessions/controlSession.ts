@@ -85,7 +85,7 @@ export async function handleControlSession(ctx: CallContext, data: ControlSessio
     let scoreboard: Scoreboard | null = null;
     if (slides.find((s) => s.id === next.currentSlideId)?.scoreboard === true) {
       scoreboard = applied.recomputeScoreboard
-        ? await readScoreboard(tx, sessionId, slides, teams, next.teamsFormed)
+        ? await readScoreboard(tx, sessionId, slides, teams, next.teamsFormed, next.scoreboardNames)
         : ((publicSnap.get("scoreboard") as Scoreboard | null | undefined) ?? null);
     }
 

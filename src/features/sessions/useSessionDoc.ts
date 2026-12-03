@@ -17,6 +17,7 @@ export interface SessionDoc {
   teamsFormed?: boolean;
   startedAtMs?: number | null;
   timerEndsAtMs?: number | null;
+  scoreboardNames?: boolean;
   createdAt?: { toMillis(): number };
   updatedAt?: { toMillis(): number };
 }
@@ -48,5 +49,6 @@ function normalize(d: SessionDoc): SessionDoc {
     teamsFormed: d.teamsFormed ?? false,
     startedAtMs: d.startedAtMs ?? null,
     timerEndsAtMs: d.timerEndsAtMs ?? null,
+    scoreboardNames: d.scoreboardNames ?? false,
   };
 }

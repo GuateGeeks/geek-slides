@@ -16,12 +16,14 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 /**
  * Tabla de puntos del quiz. Pura: no lee Firestore.
  * Solo cuentan respuestas de miembros; un uid cuenta una vez por quiz.
+ * Sin `showAliases` todo nombre es «Participante N»: los alias son texto sin moderar y no se proyectan hasta que el presentador lo decide.
  */
 export function computeScoreboard(input: {
   quizzes: Quiz[];
   responses: { uid: string; activityId: string; value: ResponseValue }[];
   members: { uid: string; alias: string | null; admittedAtMs: number; teamId: string | null }[];
   teams: Team[] | null;
+  showAliases: boolean;
 }): Scoreboard {
   // Mismo criterio que la exportación: «Participante N» por orden de ingreso, desempate por uid.
   const sorted = [...input.members].sort((a, b) => a.admittedAtMs - b.admittedAtMs || a.uid.localeCompare(b.uid));
@@ -44,7 +46,7 @@ export function computeScoreboard(input: {
     .filter((m) => m.points > 0)
     .sort((a, b) => b.points - a.points || a.order - b.order)
     .slice(0, TOP)
-    .map((m) => ({ name: m.alias ?? `Participante ${m.order + 1}`, points: m.points }));
+    .map((m) => ({ name: (input.showAliases ? m.alias : null) ?? `Participante ${m.order + 1}`, points: m.points }));
 
   const teams = input.teams
     ? input.teams.flatMap((t) => {

@@ -337,7 +337,8 @@ describe("controlSession: tabla de puntos", () => {
     await ctl({ command: "start" });
     expect((await ctl({ command: "navigate", targetSlideId: "slide-02" })).publicState.scoreboard).toBeNull();
     const entered = await ctl({ command: "navigate", targetSlideId: "slide-04" });
-    const expected = { individuals: [{ name: "Ali", points: 30 }, { name: "Participante 2", points: 10 }], teams: null, maxPoints: 30 };
+    // Interruptor de alias apagado (por defecto): todos son «Participante N».
+    const expected = { individuals: [{ name: "Participante 1", points: 30 }, { name: "Participante 2", points: 10 }], teams: null, maxPoints: 30 };
     expect(entered.publicState.scoreboard).toEqual(expected);
     expect((await publicDoc(sessionId))?.scoreboard).toEqual(expected);
 
@@ -346,12 +347,39 @@ describe("controlSession: tabla de puntos", () => {
     expect((await ctl({ command: "startTimer", seconds: 30 })).publicState.scoreboard).toEqual(expected);
     const refreshed = await ctl({ command: "refreshResults" });
     expect(refreshed.publicState.scoreboard).toEqual({
-      individuals: [{ name: "Ali", points: 30 }, { name: "Participante 2", points: 30 }], teams: null, maxPoints: 30,
+      individuals: [{ name: "Participante 1", points: 30 }, { name: "Participante 2", points: 30 }], teams: null, maxPoints: 30,
     });
 
     const left = await ctl({ command: "navigate", targetSlideId: "slide-02" });
     expect(left.publicState.scoreboard).toBeNull();
     expect((await publicDoc(sessionId))?.scoreboard).toBeNull();
+  });
+
+  it("los alias no llegan a public/state hasta que el presentador enciende setScoreboardNames", async () => {
+    const { sessionId, ctl } = await scoreSession();
+    const noAlias = (x: unknown) => expect(JSON.stringify(x)).not.toMatch(/Ali|Caro/);
+    // En la sala de espera el interruptor ya se puede usar y no publica nada.
+    const lobby = await ctl({ command: "setScoreboardNames", enabled: false });
+    noAlias(lobby.publicState);
+    await ctl({ command: "start" });
+    const entered = await ctl({ command: "navigate", targetSlideId: "slide-04" });
+    noAlias(entered.publicState);
+    noAlias(await publicDoc(sessionId));
+    expect((await db.doc(`sessions/${sessionId}`).get()).get("scoreboardNames")).toBe(false);
+
+    const shown = await ctl({ command: "setScoreboardNames", enabled: true });
+    expect(shown.publicState.scoreboard?.individuals).toEqual([{ name: "Ali", points: 30 }, { name: "Participante 2", points: 10 }]);
+    expect((await publicDoc(sessionId))?.scoreboard).toEqual(shown.publicState.scoreboard);
+    expect((await db.doc(`sessions/${sessionId}`).get()).get("scoreboardNames")).toBe(true);
+    expect(JSON.stringify(shown.publicState)).not.toContain("scoreboardNames");
+
+    const hidden = await ctl({ command: "setScoreboardNames", enabled: false });
+    noAlias(hidden.publicState);
+    noAlias(await publicDoc(sessionId));
+  });
+
+  it("una sesión antigua sin scoreboardNames se lee con el interruptor apagado", () => {
+    expect(sessionStateFromDoc({ status: "live", h: 0, v: 0, phase: "none", revision: 1, resultsVisible: false, liveResults: false }).scoreboardNames).toBe(false);
   });
 
   it("formTeams conserva la tabla; el siguiente recálculo ya trae promedios por equipo", async () => {

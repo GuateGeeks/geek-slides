@@ -22,6 +22,7 @@ describe("computeScoreboard", () => {
       responses: [answer("u1", "q1", "a"), answer("u1", "q2", "b"), answer("u2", "q1", "a"), answer("u2", "q2", "a"), answer("u3", "q1", "b")],
       members: [member("u1", 1, "Ana"), member("u2", 2, "Beto"), member("u3", 3, "Cris")],
       teams: null,
+      showAliases: true,
     });
     expect(sb.individuals).toEqual([{ name: "Ana", points: 15 }, { name: "Beto", points: 10 }]);
     expect(sb.maxPoints).toBe(15);
@@ -36,20 +37,34 @@ describe("computeScoreboard", () => {
       responses: uids.map((u) => answer(u, "q1", u === "u6" ? "b" : "a")),
       members: uids.map((u, i) => member(u, u === "u7" ? 0 : i + 1, u)),
       teams: null,
+      showAliases: true,
     });
     expect(sb.individuals.map((i) => i.name)).toEqual(["u7", "u1", "u2", "u3", "u4"]);
     expect(sb.individuals.every((i) => i.points === 3)).toBe(true);
   });
 
-  it("usa alias o Participante N", () => {
+  it("con showAliases usa alias o Participante N", () => {
     const sb = computeScoreboard({
       quizzes: [quiz("q1", "a", 1)],
       responses: [answer("u1", "q1", "a"), answer("u2", "q1", "a"), answer("u3", "q1", "a")],
       // N sigue el orden de ingreso de todos los miembros (desempate por uid), igual que la exportación.
       members: [member("u3", 5), member("u1", 5, "Ana"), member("u2", 1)],
       teams: null,
+      showAliases: true,
     });
     expect(sb.individuals.map((i) => i.name)).toEqual(["Participante 1", "Ana", "Participante 3"]);
+  });
+
+  it("sin showAliases todo nombre es Participante N, aunque haya alias", () => {
+    const sb = computeScoreboard({
+      quizzes: [quiz("q1", "a", 1)],
+      responses: [answer("u1", "q1", "a"), answer("u2", "q1", "a"), answer("u3", "q1", "a")],
+      members: [member("u3", 5, "Cris"), member("u1", 5, "Ana"), member("u2", 1)],
+      teams: null,
+      showAliases: false,
+    });
+    expect(sb.individuals.map((i) => i.name)).toEqual(["Participante 1", "Participante 2", "Participante 3"]);
+    expect(JSON.stringify(sb)).not.toMatch(/Ana|Cris/);
   });
 
   it("ignora respuestas de quienes no son miembros y quizzes sin respuestas", () => {
@@ -58,13 +73,14 @@ describe("computeScoreboard", () => {
       responses: [answer("ghost", "q1", "a"), answer("u1", "q1", "a")],
       members: [member("u1", 1, "Ana")],
       teams: null,
+      showAliases: true,
     });
     expect(sb.individuals).toEqual([{ name: "Ana", points: 4 }]);
     expect(sb.maxPoints).toBe(10);
   });
 
   it("sin quizzes la tabla existe vacía", () => {
-    expect(computeScoreboard({ quizzes: [], responses: [], members: [member("u1", 1)], teams: null })).toEqual({
+    expect(computeScoreboard({ quizzes: [], responses: [], members: [member("u1", 1)], teams: null, showAliases: false })).toEqual({
       individuals: [],
       teams: null,
       maxPoints: 0,
@@ -82,6 +98,7 @@ describe("computeScoreboard", () => {
       responses: [answer("u1", "q1", "a"), answer("u2", "q1", "b"), answer("u3", "q1", "a"), answer("u4", "q1", "a")],
       members: [member("u1", 1, null, "t1"), member("u2", 2, null, "t1"), member("u5", 3, null, "t1"), member("u3", 4, null, "t2"), member("u4", 5, null, null)],
       teams,
+      showAliases: false,
     };
     const sb = computeScoreboard(input);
     // t1: 10 puntos entre 3 miembros; t2: 10 entre 1; t3 sin miembros no aparece; u4 sin equipo no cuenta.
@@ -98,6 +115,7 @@ describe("computeScoreboard", () => {
       responses: [answer("u1", "q1", "b")],
       members: [member("u1", 1, null, "t1")],
       teams: [{ id: "t1", name: "Uno", mission: "m" }],
+      showAliases: false,
     });
     expect(sb.teams).toEqual([{ teamId: "t1", average: 0, members: 1 }]);
   });

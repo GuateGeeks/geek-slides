@@ -205,12 +205,24 @@ test("taller completo con la charla: sala de espera, actividades nuevas, equipos
   await expect(votedRow).toContainText("1 · 100 %");
   await expect(votedRow).toContainText("Más votada");
 
-  // 12. Tabla de puntos: ana (alias) con los 100 puntos de su acierto.
+  // 12. Tabla de puntos: sin alias hasta que el presentador los revisa y enciende el interruptor.
   await goTo(45, "Tabla de puntos de los quiz");
   const board = projector.getByLabel("Resultados");
-  await expect(board.getByRole("heading", { name: "Mejores puntajes" })).toBeVisible();
-  await expect(board.getByRole("listitem").filter({ hasText: "ana" })).toContainText("100 pts");
+  const best = board.getByRole("region", { name: "Mejores puntajes" });
+  await expect(best).toBeVisible();
+  // ana entró primero: en el proyector es «Participante 1», con los 100 puntos de su acierto.
+  await expect(best.getByRole("listitem").filter({ hasText: "Participante 1" })).toContainText("100 pts");
+  await expect(best.getByText("ana", { exact: true })).toHaveCount(0);
   await expect(board.getByRole("heading", { name: "Promedio por equipo" })).toBeVisible();
+  // El panel muestra la vista previa privada con el alias real.
+  const preview = presenter.getByRole("region", { name: "Vista previa de la tabla (privada)" });
+  await expect(preview.getByRole("listitem").filter({ hasText: "ana" })).toContainText("100 pts");
+  const aliasSwitch = presenter.getByRole("checkbox", { name: "Mostrar alias en la tabla del proyector" });
+  await expect(aliasSwitch).not.toBeChecked();
+  await aliasSwitch.click();
+  await expect(aliasSwitch).toBeChecked();
+  await expect(best.getByRole("listitem").filter({ hasText: "ana" })).toContainText("100 pts");
+  await expect(best.getByText("Participante 1", { exact: true })).toHaveCount(0);
 
   // 13. Escala final comparada con la inicial (media 3).
   await goTo(47, "Tu confianza ahora");

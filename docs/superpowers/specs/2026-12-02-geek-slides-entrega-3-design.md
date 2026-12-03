@@ -108,7 +108,7 @@ Normalización de respuestas: `word-cloud` recorta, colapsa espacios, descarta v
 
 ### 6.3 Sesión y estado público
 
-`SessionState` gana (con valores por defecto al leer sesiones antiguas): `timerEndsAtMs: number | null`, `timerTotalSec: number | null`, `teamsFormed: boolean`, `startedAtMs: number | null`. El documento de sesión gana `teamSizes: Record<string, number>`. El documento de miembro gana `teamId?: string`.
+`SessionState` gana (con valores por defecto al leer sesiones antiguas): `timerEndsAtMs: number | null`, `timerTotalSec: number | null`, `teamsFormed: boolean`, `startedAtMs: number | null`, `scoreboardNames: boolean` (por defecto `false`; no va al estado público). El documento de sesión gana `teamSizes: Record<string, number>`. El documento de miembro gana `teamId?: string`.
 
 `PublicState` gana:
 
@@ -124,8 +124,8 @@ Los clientes deben tolerar que estos campos falten (estado público escrito por 
 
 ### 6.4 Comandos y operaciones
 
-- `controlSession`: comandos nuevos `startTimer { seconds: 5–7200 }` y `stopTimer`. El cronómetro sobrevive a la navegación mientras corre; uno ya vencido se limpia al navegar. `start` fija `startedAtMs`.
-- Al entrar a un slide con `scoreboard: true` (y con `refreshResults` estando en él) el servidor calcula la tabla: puntos = suma de `points` de los quiz acertados; individuales = 5 mejores (nombre = alias o «Participante N» por orden de ingreso); equipos = promedio por equipo con al menos un miembro.
+- `controlSession`: comandos nuevos `startTimer { seconds: 5–7200 }` y `stopTimer`. `setScoreboardNames { enabled }` (en `lobby` y `live`) decide si la tabla de puntos del proyector usa alias: apagado (por defecto), todos los nombres son «Participante N»; en un slide `scoreboard` recalcula la tabla. El panel muestra una vista previa privada con los alias reales, calculada en el cliente, para revisarlos antes de encenderlo. El cronómetro sobrevive a la navegación mientras corre; uno ya vencido se limpia al navegar. `start` fija `startedAtMs`.
+- Al entrar a un slide con `scoreboard: true` (y con `refreshResults` estando en él) el servidor calcula la tabla: puntos = suma de `points` de los quiz acertados; individuales = 5 mejores (nombre = «Participante N» por orden de ingreso, o el alias si `scoreboardNames` está encendido); equipos = promedio por equipo con al menos un miembro.
 - Operación nueva `formTeams { sessionId, requestId, expectedRevision, reshuffle?: boolean }` (solo el dueño, sesión no finalizada, presentación con equipos): reparte al azar y parejo a los miembros sin equipo (o a todos con `reshuffle`), guarda `teamId` y `teamSizes`, marca `teamsFormed`, sube la revisión y publica `teams`.
 - `joinSession`: si `teamsFormed`, el miembro nuevo recibe el equipo más pequeño (empate: el primero en el orden de la presentación).
 - `submitResponse`: guarda `teamId` del miembro en la respuesta; `team-vote` y `team-link` exigen equipos formados y que el miembro tenga equipo (`INVALID_ARGUMENT` «Aún no tienes equipo.»); `team-vote` rechaza el equipo propio si `allowOwnTeam` es falso.

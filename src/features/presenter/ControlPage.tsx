@@ -14,6 +14,7 @@ import { useSessionDoc } from "../sessions/useSessionDoc";
 import { useVersion } from "../sessions/useVersion";
 import { ModerationPanel } from "./ModerationPanel";
 import { PaceClock } from "./PaceClock";
+import { ScoreboardPreview } from "./ScoreboardPreview";
 import { SlideNavigator } from "./SlideNavigator";
 import { TeamsCard } from "./TeamsCard";
 import { TimerControls } from "./TimerControls";
@@ -134,6 +135,7 @@ export function ControlPage() {
   const hasActivity = live && !!state?.activityId;
   const off = pending;
   const showActivityControls = !!interaction || !!state?.activityId;
+  const teamsFormed = (session?.teamsFormed ?? false) || (state?.teams ?? null) !== null;
 
   return (
     <section className="grid gap-5" aria-label="Panel del presentador">
@@ -327,6 +329,18 @@ export function ControlPage() {
                 <Results results={privateResults} activity={state.activity} teams={teams} />
               </section>
             )}
+
+            {current?.scoreboard && (
+              <ScoreboardPreview
+                sessionId={sessionId}
+                slides={slides}
+                teams={teams}
+                teamsFormed={teamsFormed}
+                showAliases={session?.scoreboardNames === true}
+                disabled={off || !canEnd}
+                onToggle={(enabled) => void run("setScoreboardNames", { enabled })}
+              />
+            )}
           </div>
 
           {/* En laptop la columna lateral queda fija a la vista: cronómetro y lista siempre a mano al moderar. */}
@@ -357,7 +371,7 @@ export function ControlPage() {
                   expectedRevision={state.revision}
                   teams={teams}
                   teamSizes={session?.teamSizes ?? {}}
-                  teamsFormed={(session?.teamsFormed ?? false) || (state.teams ?? null) !== null}
+                  teamsFormed={teamsFormed}
                   disabled={off || !canEnd}
                   onBusyChange={setTeamsBusy}
                   onApplied={apply}

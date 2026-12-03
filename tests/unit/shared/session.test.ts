@@ -275,6 +275,32 @@ describe("tabla de puntos en la máquina de estados", () => {
     expect(applyCommand(live, withBoard, { command: "refreshResults" }, t)).toMatchObject({ ok: false, code: "INVALID_ARGUMENT" });
   });
 
+  test("setScoreboardNames: apagado por defecto; en lobby y en vivo; en el slide scoreboard pide recalcular", () => {
+    const lobby = initialSessionState(false, false);
+    expect(lobby.scoreboardNames).toBe(false);
+    expect(applyCommand(lobby, withBoard, { command: "setScoreboardNames", enabled: true }, t)).toMatchObject({
+      ok: true, recomputeScoreboard: false, state: { scoreboardNames: true, revision: 1 },
+    });
+    expect(applyCommand(live, withBoard, { command: "setScoreboardNames", enabled: true }, t)).toMatchObject({
+      ok: true, recomputeScoreboard: false, recomputeResults: false, state: { scoreboardNames: true },
+    });
+    const atBoard = ok(applyCommand(live, withBoard, { command: "navigate", targetSlideId: "slide-sb" }, t));
+    const on = applyCommand(atBoard, withBoard, { command: "setScoreboardNames", enabled: true }, t);
+    expect(on).toMatchObject({ ok: true, recomputeScoreboard: true, state: { scoreboardNames: true } });
+    expect(applyCommand(ok(on), withBoard, { command: "setScoreboardNames", enabled: false }, t)).toMatchObject({
+      ok: true, recomputeScoreboard: true, state: { scoreboardNames: false },
+    });
+    const ended = ok(applyCommand(live, withBoard, { command: "end" }, t));
+    expect(applyCommand(ended, withBoard, { command: "setScoreboardNames", enabled: true }, t)).toMatchObject({ ok: false, code: "SESSION_ENDED" });
+    expect(JSON.stringify(buildPublicState("x", ok(on), withBoard, null, "t"))).not.toContain("scoreboardNames");
+  });
+
+  test("commandSchema valida setScoreboardNames", () => {
+    expect(commandSchema.safeParse({ command: "setScoreboardNames", enabled: true }).success).toBe(true);
+    expect(commandSchema.safeParse({ command: "setScoreboardNames" }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "setScoreboardNames", enabled: "sí" }).success).toBe(false);
+  });
+
   test("buildPublicState publica el scoreboard recibido (null por defecto)", () => {
     const sb = { individuals: [{ name: "Ana", points: 3 }], teams: null, maxPoints: 3 };
     expect(buildPublicState("x", live, withBoard, null, "t").scoreboard).toBeNull();

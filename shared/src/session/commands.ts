@@ -17,6 +17,7 @@ export const commandSchema = z.discriminatedUnion("command", [
   z.strictObject({ command: z.literal("refreshResults") }),
   z.strictObject({ command: z.literal("setLiveResults"), enabled: z.boolean() }),
   z.strictObject({ command: z.literal("setAutoApprove"), enabled: z.boolean() }),
+  z.strictObject({ command: z.literal("setScoreboardNames"), enabled: z.boolean() }),
   z.strictObject({ command: z.literal("startTimer"), seconds: z.number().int().min(5).max(7200) }),
   z.strictObject({ command: z.literal("stopTimer") }),
   z.strictObject({ command: z.literal("end") }),
@@ -67,7 +68,7 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
     recomputeScoreboard,
   });
 
-  if (state.status === "lobby" && cmd.command !== "start" && cmd.command !== "setLiveResults" && cmd.command !== "setAutoApprove" && cmd.command !== "startTimer" && cmd.command !== "stopTimer" && cmd.command !== "end") {
+  if (state.status === "lobby" && cmd.command !== "start" && cmd.command !== "setLiveResults" && cmd.command !== "setAutoApprove" && cmd.command !== "setScoreboardNames" && cmd.command !== "startTimer" && cmd.command !== "stopTimer" && cmd.command !== "end") {
     return invalid("La sesión no ha iniciado");
   }
 
@@ -119,6 +120,9 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
       return next({ liveResults: cmd.enabled }, state.resultsVisible && !cmd.enabled);
     case "setAutoApprove":
       return next({ autoApproveText: cmd.enabled }, false);
+    case "setScoreboardNames":
+      // En el slide de la tabla se recalcula para que el proyector muestre (u oculte) los alias de inmediato.
+      return next({ scoreboardNames: cmd.enabled }, false, isScoreboard(slides, state.currentSlideId));
     case "startTimer":
       return next({ timerEndsAtMs: nowMs + cmd.seconds * 1000, timerTotalSec: cmd.seconds }, false);
     case "stopTimer":

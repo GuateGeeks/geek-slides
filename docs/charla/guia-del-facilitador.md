@@ -138,7 +138,7 @@ Las notas de cada slide (en el panel) traen el guion, qué pulsar y el plan B. A
 | 140 | 60 segundos por equipo | Ocho pitches; el jurado puntúa | Iniciar 1:00 por cada equipo |
 | **156** | **Votación (156–165)** | | |
 | 156 | Vota por tu favorita | Voto entre equipos | Publicar resultados |
-| 160 | Tabla de puntos de los quiz | Mejores 5 y promedio por equipo | Actualizar tabla si hace falta |
+| 160 | Tabla de puntos de los quiz | Mejores 5 («Participante N») y promedio por equipo | Revisar la vista previa · «Mostrar alias en la tabla del proyector» si todos son apropiados · Actualizar tabla si hace falta |
 | 161 | Reconocimientos | Jurado y público | Siguiente |
 | **165** | **Cierre (165–180)** | | |
 | 165 | Tu confianza ahora | Escala comparada con el minuto 7 | Publicar resultados |
@@ -157,6 +157,7 @@ Las notas de cada slide (en el panel) traen el guion, qué pulsar y el plan B. A
 - No hace falta aprobar todo en los textos libres: aprueba 4–6 respuestas variadas y concretas, publica y léelas. Oculta lo ofensivo y cualquier dato personal (nombres completos, teléfonos, DPI, cuentas).
 - **«Aprobar textos automáticamente»** hace que lo que llegue **a partir de ese momento** entre aprobado; lo pendiente sigue pendiente. Conviene encenderlo solo cuando el volumen es alto y el riesgo bajo: típicamente la **nube de palabras** del minuto 5 (40 palabras sueltas). Apágalo al salir del slide. **Déjalo apagado** en las respuestas abiertas de verificación y, sobre todo, en **«Entreguen su póster»**: cada enlace debe abrirse y revisarse antes de proyectarlo.
 - Una respuesta oculta sigue oculta aunque su autor la edite.
+- **Alias en la tabla de puntos:** los alias los escribe cada asistente al unirse y no pasan por moderación. Por eso la tabla del proyector muestra a todos como «Participante N» hasta que enciendas **«Mostrar alias en la tabla del proyector»** (en el panel, en el slide de la tabla). Antes, revisa los nombres en la **vista previa privada** que aparece justo ahí; si alguno no es apropiado, déjalo apagado. El interruptor se puede apagar en cualquier momento y el proyector vuelve a «Participante N» al instante.
 
 ## 6. Hoja del jurado
 

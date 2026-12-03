@@ -20,6 +20,8 @@ export interface SessionState {
   teamsFormed: boolean;
   /** Quiz cuyos resultados ya se publicaron: al volver a su slide entran cerrados. No va al estado público. */
   revealedActivityIds: string[];
+  /** Alias en la tabla de puntos del proyector; apagado, todos son «Participante N». */
+  scoreboardNames: boolean;
 }
 
 export function initialSessionState(liveResults: boolean, autoApproveText: boolean): SessionState {
@@ -41,5 +43,6 @@ export function initialSessionState(liveResults: boolean, autoApproveText: boole
     startedAtMs: null,
     teamsFormed: false,
     revealedActivityIds: [],
+    scoreboardNames: false,
   };
 }

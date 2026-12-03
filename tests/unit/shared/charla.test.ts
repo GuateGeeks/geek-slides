@@ -111,6 +111,12 @@ describe("presentaciones/ia-en-tus-manos.json", () => {
     expect(after?.type === "scale" && after.config.compareWith).toBe("act-enc-confianza-antes");
   });
 
+  it("las notas de la tabla de puntos explican el interruptor de alias", () => {
+    const notes = slides.find((s) => s.id === "puntos")?.notes ?? "";
+    expect(notes).toContain("Mostrar alias en la tabla del proyector");
+    expect(notes).toContain("Participante N");
+  });
+
   it("todos los enlaces son https y cada slide tiene notas", () => {
     for (const s of slides) {
       expect(s.notes?.trim(), `${s.id} sin notas`).toBeTruthy();
