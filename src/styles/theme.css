@@ -1,0 +1,35 @@
+/* Tema provisional (spec §7.1): cambiar colores y fuentes solo aquí. */
+@theme {
+  --color-ink: #0b1020;
+  --color-surface: #141b34;
+  --color-line: #27305a;
+  --color-fg: #f4f6fb;
+  --color-muted: #a9b2d0;
+  --color-primary: #19c39c;
+  --color-secondary: #7c5cff;
+  --color-accent: #ffb627;
+  --color-danger: #ff5a6e;
+
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Variante para componentes dentro de un ancestro .theme-dark. */
+@custom-variant dark-ctx (&:where(.theme-dark, .theme-dark *));
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
