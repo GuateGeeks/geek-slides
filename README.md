@@ -473,18 +473,20 @@ Decisiones adicionales y limitaciones conocidas:
 
 ### Entrega 4
 
-Fecha: 2026-12-04, rama `entrega-4` tras la ola de arreglos y su compuerta de integración (WSL2, Node 22.23.4, Playwright 1.65.1, Chromium). Salida real, resumida, de cada comando en este orden, todos con código de salida 0:
+Fecha: 2026-12-04, rama `entrega-4` tras la ronda final de pulido y su compuerta de integración (WSL2, Node 22.23.4, Playwright 1.65.1, Chromium). Salida real, resumida, de cada comando en este orden, todos con código de salida 0:
 
 | Comando | Resultado |
 |---|---|
 | `npm run typecheck` | sin errores (código de salida 0) |
-| `npm run test:unit` | Test Files 114 passed (114); Tests 1259 passed (1259) |
+| `npm run test:unit` | Test Files 115 passed (115); Tests 1282 passed (1282) |
 | `npm run test:emu` | Test Files 11 passed (11); Tests 199 passed (199) |
-| `npm run build` | typecheck OK y `✓ built in 857ms`; avisos: chunk > 500 kB y dos `INEFFECTIVE_DYNAMIC_IMPORT` en `src/lib/callFunction.ts` (los mismos de entregas anteriores) |
-| `npm run check:bundle` | `index.html` 18 277 B (límite 20 000); entrada 422 279 B gzip (límite 424 000); Geeky Live 39 888 B gzip (límite 46 000); «Presupuesto del bundle: correcto» |
-| `METADATA_SERVER_DETECTION=none npm run test:e2e` | 5 passed (3.8m): `entrega2.spec.ts` (26.8s), `flujo.spec.ts` (11.1s), `geeky-motion.spec.ts` (11.2s), `interactividad.spec.ts` (17.2s) y `taller.spec.ts` (21.2s) |
+| `npm run build` | typecheck OK y `✓ built in 941ms`; avisos: chunk > 500 kB y dos `INEFFECTIVE_DYNAMIC_IMPORT` en `src/lib/callFunction.ts` (los mismos de entregas anteriores) |
+| `npm run check:bundle` | `index.html` 18 277 B (límite 20 000); entrada 423 486 B gzip (límite 424 000); Geeky Live 39 888 B gzip (límite 46 000); «Presupuesto del bundle: correcto» |
+| `METADATA_SERVER_DETECTION=none npm run test:e2e` | 5 passed (3.9m): `entrega2.spec.ts` (29.0s), `flujo.spec.ts` (14.1s), `geeky-motion.spec.ts` (11.4s), `interactividad.spec.ts` (19.2s) y `taller.spec.ts` (20.3s) |
 
-La primera corrida de e2e de la compuerta falló en `interactividad.spec.ts`, paso 11, tras quitar la espera a que Geeky estuviera en reposo antes de «Anterior»: la cola aún descartaba la señal del slide si en el puesto de espera había una señal vigente que caducaría antes de poder empezar. Se corrigió el producto (`src/lib/geeky/cueQueue.ts`, regla 6, con su prueba unitaria), no la prueba.
+En la compuerta del pulido, el primer `check:bundle` falló: la entrada pesaba 426 578 B gzip. Lo que creció fue el logo de GuateGeeks (la pantalla final del teléfono lo importaba de forma estática y arrastraba a la entrada el SVG que antes solo cargaba el proyector), más el inicio nuevo. No se subió el límite: el logo de la pantalla final se carga aparte (`React.lazy`, chunk `BrandLogo` compartido con el proyector, con un hueco de su misma proporción mientras llega) y el inicio (`/`) pasó a ser una ruta `lazy` en su propio chunk (`src/pages/HomePage.tsx`), porque los teléfonos entran por `/join`. Quedan 514 B de margen en la entrada.
+
+En la compuerta anterior (la de la ola de arreglos), la primera corrida de e2e falló en `interactividad.spec.ts`, paso 11, tras quitar la espera a que Geeky estuviera en reposo antes de «Anterior»: la cola aún descartaba la señal del slide si en el puesto de espera había una señal vigente que caducaría antes de poder empezar. Se corrigió el producto (`src/lib/geeky/cueQueue.ts`, regla 6, con su prueba unitaria), no la prueba.
 
 ### Entrega 3
 
