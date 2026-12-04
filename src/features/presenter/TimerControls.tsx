@@ -23,7 +23,7 @@ export function TimerControls({
       {timer && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2">
           <Countdown endsAtMs={timer.endsAtMs} />
-          <Button variant="secondary" disabled={disabled} onClick={onStop}>
+          <Button variant="ghost" disabled={disabled} onClick={onStop}>
             Detener
           </Button>
         </div>
@@ -35,7 +35,7 @@ export function TimerControls({
           </Button>
         )}
         {PRESETS.map((m) => (
-          <Button key={m} variant="secondary" disabled={disabled} onClick={() => onStart(m * 60)} className="numerals px-3">
+          <Button key={m} variant="ghost" disabled={disabled} onClick={() => onStart(m * 60)} className="numerals px-3">
             {m} min
           </Button>
         ))}

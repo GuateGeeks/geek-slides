@@ -77,7 +77,7 @@ export function ModerationPanel({
                 </a>
               )}
               {actions.map((a) => (
-                <Button key={a.decision} variant="secondary" disabled={busy.has(row.id)} onClick={() => void decide(row.id, a.decision)}>
+                <Button key={a.decision} variant="ghost" disabled={busy.has(row.id)} onClick={() => void decide(row.id, a.decision)}>
                   {a.label}
                 </Button>
               ))}

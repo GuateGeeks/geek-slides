@@ -85,7 +85,7 @@ export function TeamsCard({
             <Button disabled={off} onClick={() => void form(false)}>
               Asignar a quienes no tienen equipo
             </Button>
-            <Button variant="secondary" disabled={off} onClick={() => void form(true)}>
+            <Button variant="ghost" disabled={off} onClick={() => void form(true)}>
               Volver a repartir
             </Button>
           </div>

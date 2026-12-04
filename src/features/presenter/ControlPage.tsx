@@ -159,7 +159,7 @@ export function ControlPage() {
                 </Link>
               )}
               <Button
-                variant="secondary"
+                variant="ghost"
                 disabled={off || !canEnd}
                 onClick={() => {
                   if (window.confirm("¿Finalizar la sesión? Los participantes ya no podrán responder.")) void run("end");
@@ -228,7 +228,7 @@ export function ControlPage() {
                     Iniciar
                   </Button>
                 )}
-                <Button size="lg" variant="secondary" disabled={off || !live || !prevId} onClick={() => void run("navigate", { targetSlideId: prevId })}>
+                <Button size="lg" variant="ghost" disabled={off || !live || !prevId} onClick={() => void run("navigate", { targetSlideId: prevId })}>
                   Anterior
                 </Button>
                 <Button size="lg" disabled={off || !live || !nextId} onClick={() => void run("navigate", { targetSlideId: nextId })} className="min-w-40">
@@ -271,16 +271,16 @@ export function ControlPage() {
                     </Button>
                   )}
                   {state.resultsVisible ? (
-                    <Button variant="secondary" disabled={off || !hasActivity} onClick={() => void run("hideResults")}>
+                    <Button variant="ghost" disabled={off || !hasActivity} onClick={() => void run("hideResults")}>
                       Ocultar resultados
                     </Button>
                   ) : (
-                    <Button variant="secondary" disabled={off || !hasActivity} onClick={() => void run("publishResults")}>
+                    <Button variant="ghost" disabled={off || !hasActivity} onClick={() => void run("publishResults")}>
                       Publicar resultados
                     </Button>
                   )}
                   {state.resultsVisible && (
-                    <Button variant="secondary" disabled={off || !hasActivity} onClick={() => void run("refreshResults")}>
+                    <Button variant="ghost" disabled={off || !hasActivity} onClick={() => void run("refreshResults")}>
                       Actualizar resultados
                     </Button>
                   )}
