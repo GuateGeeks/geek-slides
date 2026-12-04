@@ -2,7 +2,9 @@ import { useId, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { aggregate, isModerated, orderSlides, type Interaction, type Team } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
+import { Card } from "../../components/Card";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { PAGE_TITLE, SECTION_TITLE } from "../../components/Layout";
 import { callFunction } from "../../lib/callFunction";
 import { AppError } from "../../lib/errors";
 import { getInteractionUi } from "../../interactions/registry";
@@ -59,33 +61,34 @@ export function ReportsPage() {
     }
   }
 
-  if (sessionLoaded && !session && !sessionError) return <p role="status" className="text-xl font-bold">La sesión ya no existe</p>;
+  if (sessionLoaded && !session && !sessionError) return <p role="status" className={SECTION_TITLE}>La sesión ya no existe</p>;
 
   return (
     <section className="grid gap-6" aria-label="Reporte de la sesión">
       <div className="grid gap-1">
-        <h1 className="text-2xl font-bold">{version?.title ? `Reporte: ${version.title}` : "Reporte"}</h1>
-        {session && <p>Estado: {STATUS_LABEL[session.status]}</p>}
-        {session?.createdAt && <p>Creada: {new Date(session.createdAt.toMillis()).toLocaleString("es")}</p>}
-        {session?.updatedAt && <p>Última actividad: {new Date(session.updatedAt.toMillis()).toLocaleString("es")}</p>}
+        <h1 className={`${PAGE_TITLE} mb-1 [overflow-wrap:anywhere]`}>{version?.title ? `Reporte: ${version.title}` : "Reporte"}</h1>
+        {session && <p className="font-semibold">Estado: {STATUS_LABEL[session.status]}</p>}
+        {session?.createdAt && <p className="text-muted">Creada: {new Date(session.createdAt.toMillis()).toLocaleString("es")}</p>}
+        {session?.updatedAt && <p className="text-muted">Última actividad: {new Date(session.updatedAt.toMillis()).toLocaleString("es")}</p>}
       </div>
       <LoadError error={sessionError} message="No pudimos cargar la sesión." onRetry={retrySession} />
       <LoadError error={versionError} message="No pudimos cargar la presentación." onRetry={retryVersion} />
       <LoadError error={responsesError} message="No pudimos cargar las respuestas." onRetry={retryResponses} />
       <ErrorBanner message={failure} />
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" disabled={!ready || downloading !== null} onClick={() => void download("csv")}>
+      {/* Tres acciones del mismo peso: teclas quietas (ninguna es «la acción siguiente» de la página). */}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="ghost" disabled={!ready || downloading !== null} onClick={() => void download("csv")}>
           Descargar CSV
         </Button>
-        <Button variant="secondary" disabled={!ready || downloading !== null} onClick={() => void download("json")}>
+        <Button variant="ghost" disabled={!ready || downloading !== null} onClick={() => void download("json")}>
           Descargar JSON
         </Button>
-        <Button variant="secondary" disabled={!ended || !ready || deleting} aria-describedby={session && !ended ? "delete-hint" : undefined} onClick={() => void remove()}>
+        <Button variant="ghost" disabled={!ended || !ready || deleting} aria-describedby={session && !ended ? "delete-hint" : undefined} onClick={() => void remove()}>
           Borrar sesión
         </Button>
-        {session && !ended && <p id="delete-hint">Finaliza la sesión para poder borrarla</p>}
+        {session && !ended && <p id="delete-hint" className="text-sm text-muted">Finaliza la sesión para poder borrarla</p>}
       </div>
-      {!loaded && !responsesError && <p role="status">Cargando respuestas…</p>}
+      {!loaded && !responsesError && <p role="status" className="font-semibold text-muted">Cargando respuestas…</p>}
       {loaded && !responsesError && activities.map((interaction) => (
         <ActivityReport
           key={interaction.id}
@@ -105,16 +108,18 @@ function ActivityReport({ interaction, records, allRecords, teams }: { interacti
   const compareWith = interaction.type === "scale" ? interaction.config.compareWith : undefined;
   const baseline = compareWith ? allRecords.filter((r) => r.activityId === compareWith) : undefined;
   return (
-    <article className="grid gap-3 rounded-lg border border-slate-300 bg-white p-4" aria-label={interaction.prompt}>
-      <h2 className="text-xl font-bold">{interaction.prompt}</h2>
-      <p className="text-sm font-semibold text-slate-600">
-        {TYPE_LABEL[interaction.type]} · {n} {n === 1 ? "respuesta" : "respuestas"}
-      </p>
-      {isModerated(interaction.type) && <TextGroups records={records} />}
-      {/* El texto libre ya se ve completo en los grupos: su resultado agregado repetiría los aprobados. */}
-      {interaction.type !== "free-text" && Results && (
-        <Results results={aggregate(interaction, records, { teams: teams ?? undefined, baseline })} activity={interaction} teams={teams} />
-      )}
+    <article aria-label={interaction.prompt}>
+      <Card className="grid gap-3">
+        <h2 className={`${SECTION_TITLE} [overflow-wrap:anywhere]`}>{interaction.prompt}</h2>
+        <p className="text-sm font-semibold text-muted">
+          {TYPE_LABEL[interaction.type]} · {n} {n === 1 ? "respuesta" : "respuestas"}
+        </p>
+        {isModerated(interaction.type) && <TextGroups records={records} />}
+        {/* El texto libre ya se ve completo en los grupos: su resultado agregado repetiría los aprobados. */}
+        {interaction.type !== "free-text" && Results && (
+          <Results results={aggregate(interaction, records, { teams: teams ?? undefined, baseline })} activity={interaction} teams={teams} />
+        )}
+      </Card>
     </article>
   );
 }
@@ -127,7 +132,7 @@ function TextGroups({ records }: { records: ReportRecord[] }) {
       <h3 id={id} className="font-bold">{`${title} (${rows.length})`}</h3>
       <ul className="grid gap-2">
         {rows.map((r) => (
-          <li key={r.id} className="rounded-lg border border-slate-300 p-3">
+          <li key={r.id} className="rounded-key border-(length:--stroke-quiet) border-line bg-surface-2 p-3">
             <p className="whitespace-pre-wrap break-words">{r.text}</p>
           </li>
         ))}
@@ -148,7 +153,7 @@ function LoadError({ error, message, onRetry }: { error: AppError | null; messag
   return (
     <>
       <ErrorBanner message={message} />
-      <Button onClick={onRetry}>Reintentar</Button>
+      <Button className="justify-self-start" onClick={onRetry}>Reintentar</Button>
     </>
   );
 }

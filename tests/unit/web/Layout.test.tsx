@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { dismissSplash } from "../../../src/app/splash";
 import { Layout } from "../../../src/components/Layout";
@@ -117,5 +117,114 @@ describe("Layout: salida del splash", () => {
     );
     expect(dismiss.mock.calls.length).toBeGreaterThanOrEqual(1);
     for (const call of dismiss.mock.calls) expect(call).toEqual([{ instant: false }]);
+  });
+});
+
+/** La cadena de ancestros de la ruta pintada, de su padre a la raíz del render. */
+function outletAncestors(container: HTMLElement): HTMLElement[] {
+  const leaf = [...container.querySelectorAll("p")].find((p) => p.textContent === ROUTE_TEXT);
+  if (!leaf) throw new Error("la ruta de prueba no se pintó");
+  const chain: HTMLElement[] = [];
+  for (let el = leaf.parentElement; el && el !== container; el = el.parentElement) chain.push(el);
+  return chain;
+}
+
+function textNodes(root: HTMLElement): Text[] {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const found: Text[] = [];
+  while (walker.nextNode()) found.push(walker.currentNode as Text);
+  return found;
+}
+
+describe("Layout: tablero claro y marca de Geeky", () => {
+  it("la marca quieta de Geeky está en /, /presentations, /control/x y 404, y no en /s/x ni /present/x", () => {
+    for (const path of ["/", "/presentations", "/control/x", "/reports/x", "/no-existe"]) {
+      const { container } = renderAt(path);
+      const marks = container.querySelectorAll("[data-geeky-still]");
+      expect(marks.length, path).toBe(1);
+      const mark = marks[0]!;
+      // en la barra, dentro del enlace de inicio y a la izquierda de «Geek Slides»
+      const home = within(container.querySelector("header")!).getByRole("link", { name: "Geek Slides" });
+      expect(home.getAttribute("href"), path).toBe("/");
+      expect(home.contains(mark), path).toBe(true);
+      const word = textNodes(home).find((node) => node.data === "Geek Slides");
+      expect(word, path).toBeTruthy();
+      expect(mark.compareDocumentPosition(word!) & Node.DOCUMENT_POSITION_FOLLOWING, path).toBeTruthy();
+      // recorte «tight» (47:27) con el alto de la marca; decorativa, en línea y nunca el Geeky animado
+      expect(mark.querySelector("svg")?.getAttribute("viewBox"), path).toBe("-23.5 -13.5 47 27");
+      expect(mark.closest("[class~='h-(--geeky-mark)']"), path).toBeTruthy();
+      expect(mark.getAttribute("aria-hidden"), path).toBe("true");
+      expect(container.querySelector("[data-geeky]"), path).toBeNull();
+      expect(container.querySelector("img"), path).toBeNull();
+      cleanup();
+    }
+    for (const path of ["/s/x", "/present/x"]) {
+      const { container } = renderAt(path);
+      expect(container.querySelector("[data-geeky-still]"), path).toBeNull();
+      // la barra y su enlace siguen ahí: solo falta la marca
+      expect(within(container.querySelector("header")!).getByRole("link", { name: "Geek Slides" }), path).toBeTruthy();
+      cleanup();
+    }
+    // /join no tiene barra, así que tampoco marca (su Geeky es el héroe de la página)
+    expect(renderAt("/join").container.querySelector("[data-geeky-still]")).toBeNull();
+  });
+
+  it("fondo canvas en los dos contextos; theme-dark en /join y /s/*; sin barra en /join", () => {
+    const expected: Array<[path: string, dark: boolean, bar: boolean]> = [
+      ["/", false, true],
+      ["/presentations", false, true],
+      ["/control/x", false, true],
+      ["/reports/x", false, true],
+      ["/present/x", false, true],
+      ["/no-existe", false, true],
+      ["/join", true, false],
+      ["/join?code=ABC123", true, false],
+      ["/s/x", true, true],
+    ];
+    for (const [path, dark, bar] of expected) {
+      const { container } = renderAt(path);
+      const shell = container.firstElementChild as HTMLElement;
+      const classes = [...shell.classList];
+      expect(classes, path).toContain("bg-canvas");
+      expect(classes, path).toContain("text-fg");
+      expect(classes, path).toContain("min-h-screen");
+      expect(classes, path).not.toContain("bg-ink");
+      expect(classes.includes("theme-dark"), path).toBe(dark);
+      expect(container.querySelector("header") !== null, path).toBe(bar);
+      // el contenido de la ruta sigue dentro del único <main>
+      expect(container.querySelectorAll("main"), path).toHaveLength(1);
+      expect(container.querySelector("main")?.textContent, path).toBe(ROUTE_TEXT);
+      cleanup();
+    }
+  });
+
+  it("los anchos se conservan: el panel usa max-w-7xl y el resto max-w-3xl", () => {
+    const widthOf = (path: string) => {
+      const main = renderAt(path).container.querySelector("main")!;
+      const width = [...main.classList].filter((c) => c.startsWith("max-w-"));
+      cleanup();
+      return width;
+    };
+    expect(widthOf("/control/x")).toEqual(["max-w-7xl"]);
+    for (const path of ["/", "/presentations", "/reports/x", "/s/x", "/join"]) expect(widthOf(path), path).toEqual(["max-w-3xl"]);
+  });
+
+  it("ningún ancestro de <Outlet /> lleva transform, filter, will-change ni overflow-hidden", () => {
+    // Romperían el `fixed` del proyector y el `sticky` del teléfono (spec 8.6): tampoco hay transición de ruta.
+    // por subcadena: también caza variantes (`motion-safe:…`) y propiedades arbitrarias (`[will-change:transform]`)
+    const forbidden = /transform|translate|scale|rotate|skew|filter|blur|will-change|overflow|perspective|contain-|animate|transition/;
+    for (const path of ["/", "/join", "/s/x", "/present/x", "/control/x", "/presentations", "/no-existe"]) {
+      const { container } = renderAt(path);
+      const chain = outletAncestors(container);
+      // envoltorio de la página y <main>: ninguno más
+      expect(chain.map((el) => el.tagName), path).toEqual(["MAIN", "DIV"]);
+      for (const el of chain) {
+        expect([...el.classList].filter((c) => forbidden.test(c)), path).toEqual([]);
+        for (const prop of ["transform", "filter", "will-change", "overflow", "translate", "scale", "rotate", "contain"]) {
+          expect(el.style.getPropertyValue(prop), `${path} ${prop}`).toBe("");
+        }
+      }
+      cleanup();
+    }
   });
 });

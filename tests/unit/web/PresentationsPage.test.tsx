@@ -87,6 +87,73 @@ describe("PresentationsPage", () => {
     expect(await screen.findByText("Presentación importada")).toBeTruthy();
   });
 
+  // Un deck mínimo construido aquí: ninguna aserción depende de los archivos de ejemplo.
+  const deckWith = (geeky?: unknown) => ({
+    schemaVersion: 1,
+    presentationId: "deck-de-prueba",
+    versionId: "v1",
+    title: "Deck de prueba",
+    slides: [
+      {
+        id: "slide-01",
+        h: 0,
+        v: 0,
+        title: "Portada",
+        content: { type: "markdown", body: "# Portada" },
+        interaction: null,
+        ...(geeky === undefined ? {} : { geeky }),
+      },
+    ],
+  });
+
+  it("un deck con geeky pasa la validación del cliente y se sube", async () => {
+    callFunction.mockResolvedValue({ presentationId: "p1", versionId: "v2" });
+    const deck = deckWith({ action: "waving", say: "Hola. Qué bueno verlos." });
+    const u = setup();
+    await upload(u, JSON.stringify(deck));
+    await waitFor(() => expect(callFunction).toHaveBeenCalledTimes(1));
+    // el campo viaja tal cual: el cliente valida, no reescribe
+    expect(callFunction).toHaveBeenCalledWith("importPresentation", { presentation: deck });
+    expect((await screen.findByRole("status")).textContent).toBe("Presentación importada");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("una acción de Geeky desconocida muestra el problema y no sube nada", async () => {
+    const u = setup();
+    await upload(u, JSON.stringify(deckWith({ action: "bailar" })));
+    const alert = await screen.findByRole("alert");
+    const items = [...alert.querySelectorAll("li")].map((li) => li.textContent ?? "");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toContain("acción de Geeky desconocida");
+    // el problema dice dónde está
+    expect(items[0]).toContain("geeky");
+    expect(callFunction).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).toBeNull();
+
+    // el mismo deck sin el campo sí se sube: lo único que lo frenaba era la acción
+    callFunction.mockResolvedValue({ presentationId: "p1", versionId: "v2" });
+    await upload(u, JSON.stringify(deckWith()));
+    await waitFor(() => expect(callFunction).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("los avisos de la importación son bloques con tokens: borde danger y bloque success", async () => {
+    callFunction.mockResolvedValue({ presentationId: "p1", versionId: "v2" });
+    const u = setup();
+    await upload(u, "{no es json");
+    const alert = await screen.findByRole("alert");
+    expect(alert.className).toContain("border-danger");
+    expect(alert.className).toContain("bg-surface");
+    expect(alert.className).not.toMatch(/red-\d/);
+    await upload(u, JSON.stringify(deckWith()));
+    const done = await screen.findByRole("status");
+    expect(done.textContent).toBe("Presentación importada");
+    expect(done.className).toContain("bg-success");
+    expect(done.className).toContain("text-on-success");
+    // el signo es un dibujo decorativo: el texto del estado queda entero y solo
+    expect(done.querySelector("[aria-hidden='true'] svg")).toBeTruthy();
+  });
+
   it("errores del servidor: lista details.issues", async () => {
     rejectWith = new AppError("INVALID_ARGUMENT", { issues: ["slides[0]: mal"] });
     const u = setup();

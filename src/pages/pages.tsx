@@ -1,23 +1,26 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, Outlet } from "react-router";
-import { Button } from "../components/Button";
+import { Button, buttonClasses, keyShapeClasses } from "../components/Button";
+import { ErrorBanner } from "../components/ErrorBanner";
+import { GeekyStill } from "../components/geeky/GeekyStill";
+import { PAGE_TITLE } from "../components/Layout";
 import { signInPresenter } from "../features/auth/signIn";
 import { useAuthUser } from "../features/auth/useAuthUser";
 import { AppError } from "../lib/errors";
-import { ErrorBanner } from "../components/ErrorBanner";
-import { useState } from "react";
 
-const bigLink =
-  "flex min-h-24 items-center justify-center rounded-xl px-6 py-4 text-xl font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary";
+/** Enlace de texto de las herramientas: subrayado, con el alto de un objetivo táctil. */
+const TEXT_LINK =
+  "inline-flex min-h-11 items-center rounded-lg font-semibold text-primary-fg underline decoration-2 underline-offset-4 focus-visible:focus-ring";
 
 export function HomePage() {
   return (
-    <div className="grid gap-4">
-      <h1 className="text-2xl font-bold">Geek Slides</h1>
-      <Link to="/join" className={`${bigLink} bg-primary text-ink hover:brightness-110`}>
+    <div className="grid gap-5">
+      <h1 className={PAGE_TITLE}>Geek Slides</h1>
+      {/* Tecla principal: la forma de una tecla grande con el relleno primary y la tinta fija. */}
+      <Link to="/join" className={`${keyShapeClasses("lg")} border-(length:--stroke) border-edge bg-primary text-ink`}>
         Unirme a una sesión
       </Link>
-      <Link to="/presentations" className={`${bigLink} border border-slate-400 bg-white hover:bg-slate-100`}>
+      <Link to="/presentations" className={buttonClasses("ghost", "lg")}>
         Mis presentaciones
       </Link>
     </div>
@@ -26,32 +29,43 @@ export function HomePage() {
 
 export function Proximamente({ title }: { title: string }) {
   return (
-    <section>
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <p className="mt-2">Próximamente</p>
+    <section className="grid gap-2">
+      <h1 className={PAGE_TITLE}>{title}</h1>
+      <p className="text-muted">Próximamente</p>
     </section>
   );
 }
 
+/**
+ * Espera del chunk del proyector. Es una página de herramienta (clara): lleva el Geeky estático con su montura
+ * original, nunca el animado, para no pedir Geeky Live antes de tiempo.
+ */
 export function ProjectorLoading() {
-  return <p role="status" className="p-8 text-xl">Cargando proyector…</p>;
+  return (
+    <div className="grid justify-items-center gap-4 px-4 py-8 text-center">
+      <div className="size-(--geeky-lg) text-geeky">
+        <GeekyStill className="block size-full" />
+      </div>
+      <p role="status" className="text-xl font-semibold">Cargando proyector…</p>
+    </div>
+  );
 }
 
 export function ProjectorLoadError() {
   return (
-    <section className="grid gap-4 p-8">
+    <section className="grid gap-4 py-8">
       <ErrorBanner message="No pudimos cargar el proyector." />
-      <Button onClick={() => window.location.reload()}>Reintentar</Button>
+      <Button className="justify-self-start" onClick={() => window.location.reload()}>Reintentar</Button>
     </section>
   );
 }
 
 export function NotFoundPage() {
   return (
-    <section>
-      <h1 className="text-2xl font-bold">Página no encontrada</h1>
-      <p className="mt-2">
-        <Link to="/" className="underline">
+    <section className="grid gap-2">
+      <h1 className={PAGE_TITLE}>Página no encontrada</h1>
+      <p>
+        <Link to="/" className={TEXT_LINK}>
           Volver al inicio
         </Link>
       </p>
@@ -59,18 +73,28 @@ export function NotFoundPage() {
   );
 }
 
+/**
+ * Espera de las herramientas del presentador: la pinta la puerta mientras llega la cuenta y la ruta del panel
+ * mientras llega su chunk (al abrir `/control/…` directamente). Es el mismo aviso para que no haya salto entre ambas.
+ */
+export function PresenterLoading() {
+  return <p role="status" className="font-semibold text-muted">Cargando…</p>;
+}
+
 /** Ruta protegida: exige usuario con Google (no anónimo). */
 export function PresenterGate({ children }: { children?: ReactNode }) {
   const { user, loading } = useAuthUser();
   const [error, setError] = useState<string | null>(null);
-  if (loading) return <p role="status">Cargando…</p>;
+  if (loading) return <PresenterLoading />;
   if (!user || user.isAnonymous) {
     return (
       <section className="grid gap-4">
-        <h1 className="text-2xl font-bold">Inicia sesión con Google</h1>
-        <p>Necesitas una cuenta de presentador para entrar aquí.</p>
+        <h1 className={PAGE_TITLE}>Inicia sesión con Google</h1>
+        <p className="text-muted">Necesitas una cuenta de presentador para entrar aquí.</p>
         <ErrorBanner message={error} />
         <Button
+          size="lg"
+          className="justify-self-start"
           onClick={() =>
             signInPresenter().catch((e: unknown) =>
               setError(e instanceof AppError ? e.message : "No pudimos iniciar sesión. Inténtalo de nuevo."),

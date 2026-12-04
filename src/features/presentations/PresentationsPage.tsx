@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { MAX_PRESENTATION_BYTES, parsePresentation } from "@geek-slides/shared";
-import { Button } from "../../components/Button";
+import { Button, buttonClasses } from "../../components/Button";
+import { Card } from "../../components/Card";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { PAGE_TITLE, SECTION_TITLE } from "../../components/Layout";
 import { callFunction } from "../../lib/callFunction";
 import { AppError } from "../../lib/errors";
 import { useAuthUser } from "../auth/useAuthUser";
@@ -10,8 +12,29 @@ import { useMySessions } from "./useMySessions";
 import { usePresentations } from "./usePresentations";
 
 const STATUS_LABEL = { lobby: "En espera", live: "En vivo", ended: "Finalizada" } as const;
-const LINK_CLASS =
-  "inline-flex min-h-11 items-center rounded border border-secondary px-4 font-semibold text-ink hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary";
+/** «Panel» y «Reporte»: enlaces con forma de tecla quieta. */
+const LINK_CLASS = buttonClasses("ghost");
+/** Fila de una lista (presentación o sesión): tarjeta con el texto a un lado y sus acciones al otro. */
+const ROW_CLASS = "flex flex-wrap items-center justify-between gap-x-4 gap-y-3";
+/**
+ * Campo de archivo (spec 7.6, herramienta): superficie con borde de control; el botón nativo «Elegir archivo»
+ * se pinta como una tecla quieta pequeña. Deshabilitado mientras se sube: superficie apagada, sin transparencia.
+ */
+const FILE_FIELD =
+  "min-h-14 w-full cursor-pointer rounded-key border-(length:--stroke-quiet) border-line-strong bg-surface p-2 font-semibold text-fg focus-visible:focus-ring " +
+  "file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-[0.625rem] file:border-(length:--stroke-quiet) file:border-solid file:border-line-strong file:bg-surface-2 file:px-3 file:font-semibold file:text-fg " +
+  "disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted disabled:file:cursor-not-allowed disabled:file:text-muted";
+
+/** Signo de un aviso: dibujo decorativo en un disco, nunca texto (el mensaje queda entero y solo). */
+function Sign({ kind, className }: { kind: "check" | "cross"; className: string }) {
+  return (
+    <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-full ${className}`}>
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+        <path d={kind === "check" ? "M5 12.5l4.5 4.5L19 7.5" : "M6 6l12 12M18 6L6 18"} />
+      </svg>
+    </span>
+  );
+}
 
 export function PresentationsPage() {
   const { user } = useAuthUser();
@@ -70,7 +93,7 @@ export function PresentationsPage() {
 
   return (
     <section className="grid gap-6">
-      <h1 className="text-2xl font-bold">Mis presentaciones</h1>
+      <h1 className={PAGE_TITLE}>Mis presentaciones</h1>
 
       <div className="grid gap-2">
         <label htmlFor="import-file" className="font-semibold">
@@ -82,44 +105,52 @@ export function PresentationsPage() {
           accept=".json,application/json"
           disabled={busy}
           onChange={(e) => void onFile(e.target.files?.[0])}
-          className="min-h-11 rounded border border-slate-400 bg-white p-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary"
+          className={FILE_FIELD}
         />
         {issues.length > 0 && (
-          <div role="alert" className="rounded-lg border border-red-700 bg-red-50 p-3 text-red-900">
-            <span aria-hidden="true">⚠ </span>
-            <ul className="list-disc pl-5">
+          // Validación: lista de problemas del archivo en un bloque con borde danger (no es un fallo de la app).
+          <div role="alert" className="flex items-start gap-3 rounded-key border-(length:--stroke) border-danger bg-surface px-4 py-3 text-fg">
+            <Sign kind="cross" className="bg-danger text-on-danger" />
+            <ul className="grid min-w-0 flex-1 list-disc gap-1 self-center pl-5 font-semibold marker:text-danger [overflow-wrap:anywhere]">
               {issues.map((i, n) => (
                 <li key={n}>{i}</li>
               ))}
             </ul>
           </div>
         )}
-        {message && <p role="status">{message}</p>}
+        {message && (
+          <p role="status" className="flex items-center gap-3 rounded-key border-(length:--stroke) border-edge bg-success px-4 py-3 font-semibold text-on-success">
+            <Sign kind="check" className="bg-on-success text-success" />
+            {message}
+          </p>
+        )}
       </div>
 
       <ErrorBanner message={listError ?? sessionError} />
       {loading ? (
-        <p role="status">Cargando…</p>
+        <p role="status" className="font-semibold text-muted">Cargando…</p>
       ) : items.length === 0 ? (
-        <p>Aún no tienes presentaciones. Importa un archivo JSON para empezar.</p>
+        <p className="text-muted">Aún no tienes presentaciones. Importa un archivo JSON para empezar.</p>
       ) : (
         <ul className="grid gap-3">
           {items.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white p-4">
-              <div>
-                <p className="font-semibold">{p.title}</p>
-                <p className="text-sm text-slate-700">{p.label}</p>
-              </div>
-              <Button disabled={busy} onClick={() => void createSession(p.id, p.latestVersionId)} aria-label={`Crear sesión: ${p.title}`}>
-                Crear sesión
-              </Button>
+            <li key={p.id}>
+              <Card className={ROW_CLASS}>
+                <div className="min-w-0">
+                  <p className="text-lg font-bold [overflow-wrap:anywhere]">{p.title}</p>
+                  <p className="text-sm text-muted">{p.label}</p>
+                </div>
+                <Button disabled={busy} onClick={() => void createSession(p.id, p.latestVersionId)} aria-label={`Crear sesión: ${p.title}`}>
+                  Crear sesión
+                </Button>
+              </Card>
             </li>
           ))}
         </ul>
       )}
 
       <section aria-labelledby="my-sessions" className="grid gap-3">
-        <h2 id="my-sessions" className="text-xl font-bold">
+        <h2 id="my-sessions" className={SECTION_TITLE}>
           Mis sesiones
         </h2>
         {mine.error ? (
@@ -128,27 +159,29 @@ export function PresentationsPage() {
             <Button onClick={mine.retry}>Reintentar</Button>
           </div>
         ) : !mine.loaded ? (
-          <p role="status">Cargando sesiones…</p>
+          <p role="status" className="font-semibold text-muted">Cargando sesiones…</p>
         ) : mine.sessions.length === 0 ? (
-          <p>Todavía no has creado sesiones</p>
+          <p className="text-muted">Todavía no has creado sesiones</p>
         ) : (
           <ul className="grid gap-3">
             {mine.sessions.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-300 bg-white p-4">
-                <div>
-                  <p className="font-semibold">{titles.get(s.presentationId) ?? "Presentación sin título"}</p>
-                  <p className="text-sm text-slate-700">
-                    Código {s.joinCode} · {STATUS_LABEL[s.status] ?? s.status} · {new Date(s.createdAtMs).toLocaleString("es")}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <Link to={`/control/${s.id}`} className={LINK_CLASS}>
-                    Panel
-                  </Link>
-                  <Link to={`/reports/${s.id}`} className={LINK_CLASS}>
-                    Reporte
-                  </Link>
-                </div>
+              <li key={s.id}>
+                <Card className={ROW_CLASS}>
+                  <div className="min-w-0">
+                    <p className="text-lg font-bold [overflow-wrap:anywhere]">{titles.get(s.presentationId) ?? "Presentación sin título"}</p>
+                    <p className="text-sm text-muted">
+                      Código {s.joinCode} · {STATUS_LABEL[s.status] ?? s.status} · {new Date(s.createdAtMs).toLocaleString("es")}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-3">
+                    <Link to={`/control/${s.id}`} className={LINK_CLASS}>
+                      Panel
+                    </Link>
+                    <Link to={`/reports/${s.id}`} className={LINK_CLASS}>
+                      Reporte
+                    </Link>
+                  </div>
+                </Card>
               </li>
             ))}
           </ul>
