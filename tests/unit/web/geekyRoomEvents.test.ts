@@ -189,7 +189,7 @@ describe("deriveRoomEvents", () => {
 
     const table = state({ currentSlideId: "s2", scoreboard: SCOREBOARD, revision: 2 });
     expect(deriveRoomEvents(snap(), snap({ state: table }), "projector")).toEqual([
-      { type: "slideChanged", slideId: "s2", hint: true, geeky: null },
+      { type: "slideChanged", slideId: "s2", hint: false, geeky: null },
       { type: "scoreboardShown", slideId: "s2", hasPoints: true },
     ]);
     const emptyTable = state({ currentSlideId: "s2", scoreboard: { individuals: [], teams: null, maxPoints: 0 }, revision: 2 });
@@ -215,6 +215,19 @@ describe("deriveRoomEvents", () => {
     expect(deriveRoomEvents(snap({ connection: "live" }), snap({ connection: "offline" }), "phone")).toEqual([]);
     // al volver puede traer cambios acumulados: van todos y la cola decide
     expect(types(deriveRoomEvents(snap({ connection: "offline" }), snap({ state: state({ currentSlideId: "s2", revision: 2 }) }), "phone"))).toEqual(["connectionRestored", "slideChanged"]);
+  });
+
+  it("recargar a mitad de una ronda no la anuncia: si la ronda ya estaba en el estado anterior, que el reloj se asiente no es cheerStarted", () => {
+    const running = state({ cheer: CHEER, revision: 2 });
+    // primera instantánea con estado: la ronda ya corre, pero el reloj de servidor aún no se asentó (cheerRound null)
+    const unsettled = snap({ state: running, cheerRound: null });
+    expect(deriveRoomEvents(snap({ state: null }), unsettled, "phone")).toEqual([]);
+    // el reloj se asienta: cheerRound pasa a 3 sin que el estado cambie → nada que anunciar, en ninguna superficie
+    expect(deriveRoomEvents(unsettled, snap({ state: running, cheerRound: 3 }), "phone")).toEqual([]);
+    expect(deriveRoomEvents(unsettled, snap({ state: running, cheerRound: 3 }), "projector")).toEqual([]);
+    // una ronda nueva (otro id) sí se anuncia aunque la anterior siguiera en el estado
+    const again = state({ cheer: { ...CHEER, id: 4 }, revision: 3 });
+    expect(deriveRoomEvents(snap({ state: running, cheerRound: null }), snap({ state: again, cheerRound: 4 }), "phone")).toEqual([{ type: "cheerStarted" }]);
   });
 
   it("cheerRound null → id da cheerStarted; id → null con cheer aún en el estado y mismo slide da cheerEnded; si cambió el slide en el mismo diff, no", () => {
@@ -263,7 +276,7 @@ describe("deriveRoomEvents", () => {
     expect(started({ slide: slide(null) })).toEqual({ type: "sessionStarted", slideHasGeeky: false });
   });
 
-  it("slideChanged.hint: sin actividad y sin phone útil", () => {
+  it("slideChanged.hint: sin actividad, sin phone útil y sin tabla de puntos", () => {
     const hint = (patch: Partial<PublicState>) => {
       const event = deriveRoomEvents(snap(), snap({ state: state({ currentSlideId: "s2", revision: 2, ...patch }) }), "phone")[0];
       return event?.type === "slideChanged" ? event.hint : undefined;
@@ -281,6 +294,8 @@ describe("deriveRoomEvents", () => {
     expect(hint({ slide: phone(null) })).toBe(true);
     expect(hint({ slide: phone("   ") })).toBe(true);
     expect(hint({ slide: phone(null, [{ label: "Sitio", url: "http://example.com" }]) })).toBe(true);
+    // la tabla de puntos se pinta en el teléfono: no manda a mirar la pantalla principal (M30)
+    expect(hint({ scoreboard: SCOREBOARD })).toBe(false);
   });
 
   it("solo hay slideChanged si cambia currentSlideId", () => {

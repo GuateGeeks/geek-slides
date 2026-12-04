@@ -1,5 +1,6 @@
-// Frases de Geeky (spec 9.7): el banco `GEEKY_LINES` (Anexo B, copiado tal cual), la elección pura de variante
-// y `clipLine`. Este módulo no importa nada: lo leen la cola, el director y el globo.
+// Frases de Geeky (spec 9.7): el banco `GEEKY_LINES` (Anexo B, copiado tal cual salvo dos cierres de tiempo que
+// no valían para esta charla: «Ahí quedó el tiempo.» y «Llegamos a cero.»), la elección pura de variante y
+// `clipLine`. Este módulo no importa nada: lo leen la cola, el director y el globo.
 
 /**
  * Banco de frases: 30 momentos y 122 frases. La llave es la de las tablas del director (spec 9.8); los cuatro
@@ -111,7 +112,7 @@ export const GEEKY_LINES = {
     "Se acabó el tiempo.",
     "Hasta aquí llegó el reloj.",
     "Tiempo cumplido.",
-    "Suelta el lápiz.",
+    "Ahí quedó el tiempo.",
   ],
   ownTeamAssigned: [
     "Ya tienes equipo. Arriba dice cuál.",
@@ -184,7 +185,7 @@ export const GEEKY_LINES = {
     "Se acabó el tiempo.",
     "Hasta aquí llegó el reloj.",
     "Tiempo cumplido.",
-    "Manos arriba del teclado.",
+    "Llegamos a cero.",
   ],
   projectorCheer: [
     "Que se oiga hasta acá.",

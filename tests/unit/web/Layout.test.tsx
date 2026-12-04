@@ -136,6 +136,32 @@ function textNodes(root: HTMLElement): Text[] {
   return found;
 }
 
+describe("Layout: espera de una ruta en su propio chunk", () => {
+  it("mientras la navegación carga una ruta lazy, la barra dice «Cargando…» y la página anterior sigue", async () => {
+    const router = createMemoryRouter(
+      [
+        {
+          element: <Layout />,
+          children: [
+            { path: "*", element: <p>{ROUTE_TEXT}</p> },
+            // El chunk del panel no llega nunca: la espera dura lo que dure la descarga.
+            { path: "/control/:sessionId", lazy: () => new Promise<never>(() => undefined) },
+          ],
+        },
+      ],
+      { initialEntries: ["/presentations"] },
+    );
+    const { container } = render(<RouterProvider router={router} />);
+    const header = container.querySelector("header")!;
+    expect(within(header).queryByRole("status")).toBeNull();
+    await act(async () => {
+      void router.navigate("/control/S1");
+    });
+    expect(within(header).getByRole("status").textContent).toBe("Cargando…");
+    expect(container.querySelector("main")?.textContent).toBe(ROUTE_TEXT);
+  });
+});
+
 describe("Layout: tablero claro y marca de Geeky", () => {
   it("la marca quieta de Geeky está en /, /presentations, /control/x y 404, y no en /s/x ni /present/x", () => {
     for (const path of ["/", "/presentations", "/control/x", "/reports/x", "/no-existe"]) {
@@ -169,13 +195,15 @@ describe("Layout: tablero claro y marca de Geeky", () => {
     expect(renderAt("/join").container.querySelector("[data-geeky-still]")).toBeNull();
   });
 
-  it("fondo canvas en los dos contextos; theme-dark en /join y /s/*; sin barra en /join", () => {
+  // /present/* también va en el escenario oscuro: abrir el proyector pasa del splash ciruela al tablero oscuro sin
+  // una página clara en medio (spec 2, objetivo 1, «sin destello blanco»; antes la tabla esperaba aquí `false`).
+  it("fondo canvas en los dos contextos; theme-dark en /join, /s/* y /present/*; sin barra en /join", () => {
     const expected: Array<[path: string, dark: boolean, bar: boolean]> = [
       ["/", false, true],
       ["/presentations", false, true],
       ["/control/x", false, true],
       ["/reports/x", false, true],
-      ["/present/x", false, true],
+      ["/present/x", true, true],
       ["/no-existe", false, true],
       ["/join", true, false],
       ["/join?code=ABC123", true, false],

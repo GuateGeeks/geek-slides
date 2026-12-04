@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { PublicState } from "@geek-slides/shared";
 import { Card } from "../../components/Card";
 import { Ribbon } from "../../components/Ribbon";
@@ -23,23 +22,21 @@ const PROSE = [
 /**
  * Tarjeta del slide actual (spec 11.1): la cinta del `kicker`, el título, la pista «Mira la pantalla principal»
  * cuando no hay nada que hacer en el teléfono, las instrucciones (Markdown saneado) y los enlaces.
- * - `mascot` es la fila de slide de Geeky (spec 9.10): va bajo la pista o el título, en una fila propia de la
- *   tarjeta. Es el único `<Geeky>` de la página y lo crea ella.
- * - `slideId` es la llave del contenido: al cambiar de slide el texto entra con `rise`, pero la fila de Geeky no
- *   se vuelve a montar (Geeky sigue siendo el mismo y solo cambia lo que hace).
+ * - Geeky ya no va dentro: la vista en vivo lo pone justo debajo, en el escenario o en su fila (ver `LiveView`).
+ * - `ribbon` en falso quita la cinta: con una actividad en pantalla, la única cinta es la de la actividad.
+ * - `slideId` es la llave del contenido: al cambiar de slide el texto entra con `rise`.
  */
-export function SlideCard({ slide, hint, mascot, slideId = null }: { slide: Slide; hint: boolean; mascot?: ReactNode; slideId?: string | null }) {
+export function SlideCard({ slide, hint, ribbon = true, slideId = null }: { slide: Slide; hint: boolean; ribbon?: boolean; slideId?: string | null }) {
   const body = slide.phone?.body?.trim() ? slide.phone.body : null;
   const links = slide.phone?.links ?? [];
   const hasMore = body !== null || links.length > 0;
   return (
     <Card className="grid gap-4">
       <div key={`head:${slideId}`} className="grid justify-items-start gap-2 motion-safe:animate-rise">
-        {slide.kicker ? <Ribbon>{slide.kicker}</Ribbon> : null}
+        {ribbon && slide.kicker ? <Ribbon>{slide.kicker}</Ribbon> : null}
         <h1 className="font-display text-[1.75rem] leading-[1.1] font-bold font-stretch-[90%] text-balance break-words">{slide.title}</h1>
         {hint ? <p className="text-lg font-semibold text-muted">Mira la pantalla principal</p> : null}
       </div>
-      {mascot ? <div className="flex min-w-0">{mascot}</div> : null}
       {hasMore ? (
         <div key={`body:${slideId}`} className="grid gap-4 motion-safe:animate-rise">
           {body ? <div className={PROSE} dangerouslySetInnerHTML={{ __html: renderMarkdown(body) }} /> : null}

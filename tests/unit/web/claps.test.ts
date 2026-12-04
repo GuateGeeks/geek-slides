@@ -142,6 +142,20 @@ describe("createClapSender", () => {
     expect(set).toHaveBeenCalledTimes(1);
   });
 
+  it("un reloj que retrocede una hora no frena los toques: el siguiente espera una ventana, no una hora", () => {
+    const sender = createClapSender("S", "u", 7);
+    sender.tap();
+    expect(set).toHaveBeenCalledTimes(1);
+    vi.setSystemTime(T0 - 3_600_000);
+    sender.tap();
+    vi.advanceTimersByTime(CLAP_FLUSH_MS - 1);
+    expect(set).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1);
+    expect(set).toHaveBeenCalledTimes(2);
+    expect(set.mock.calls[1]![1]).toEqual({ c: 7, n: 1, at: "TS" });
+    sender.stop();
+  });
+
   it("una escritura rechazada se pierde en silencio y no frena las siguientes", async () => {
     vi.useRealTimers();
     const unhandled = vi.fn();

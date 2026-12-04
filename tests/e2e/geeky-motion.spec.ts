@@ -23,7 +23,11 @@ async function watchAwake(page: Page): Promise<void> {
 
 const awakeLog = (page: Page) => page.evaluate(() => (window as unknown as { __awake: AwakeLog }).__awake);
 
-type FrameStats = { frames: number; p95: number; max: number };
+/**
+ * `acting`: fotogramas en los que el actor estaba haciendo `action`, sin pausa ni movimiento reducido, y su reloj
+ * avanzó. `playError`: el rechazo de `play`, si lo hubo. Sin ellos la puerta podría medir una página en reposo.
+ */
+type FrameStats = { frames: number; p95: number; max: number; acting: number; playError: string | null };
 
 test("movimiento de Geeky: splash, cuerpo vivo, saludo acotado y puerta de CPU", async ({ page }) => {
   test.setTimeout(90_000);
@@ -74,18 +78,26 @@ test("movimiento de Geeky: splash, cuerpo vivo, saludo acotado y puerta de CPU",
           try {
             actor.setReducedMotion(false);
             actor.resume();
-            void Promise.resolve(actor.play(action, { loop })).catch(() => undefined);
+            let playError: string | null = null;
+            Promise.resolve(actor.play(action, { loop })).catch((error: unknown) => {
+              playError = String(error);
+            });
             const intervals: number[] = [];
+            let acting = 0;
+            let lastTime = actor.getState().time;
             let last = await frame();
             const end = last + ms;
             while (last < end) {
               const now = await frame();
               intervals.push(now - last);
               last = now;
+              const state = actor.getState();
+              if (state.action === action && !state.paused && !state.reducedMotion && state.time > lastTime) acting += 1;
+              lastTime = state.time;
             }
             intervals.sort((a, b) => a - b);
             const p95 = intervals[Math.min(intervals.length - 1, Math.ceil(intervals.length * 0.95) - 1)] ?? 0;
-            return { frames: intervals.length, p95, max: intervals[intervals.length - 1] ?? 0 };
+            return { frames: intervals.length, p95, max: intervals[intervals.length - 1] ?? 0, acting, playError };
           } finally {
             actor.destroy();
             host.remove();
@@ -102,6 +114,9 @@ test("movimiento de Geeky: splash, cuerpo vivo, saludo acotado y puerta de CPU",
       console.log(`Puerta de CPU ×6 — celebrate xl: ${JSON.stringify(stats.celebrate)}; review sm: ${JSON.stringify(stats.review)}`);
       for (const [name, s] of Object.entries(stats)) {
         expect(s.frames, `${name}: fotogramas muestreados`).toBeGreaterThan(10);
+        // la puerta solo vale si el actor estaba actuando mientras se medía
+        expect(s.playError, `${name}: play no se rechaza`).toBeNull();
+        expect(s.acting, `${name}: fotogramas con el actor actuando`).toBeGreaterThan(10);
         expect(s.p95, `${name}: percentil 95 del intervalo (ms)`).toBeLessThanOrEqual(33);
         expect(s.max, `${name}: intervalo más largo (ms)`).toBeLessThan(100);
       }

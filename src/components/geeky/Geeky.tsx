@@ -24,6 +24,11 @@ export type GeekyProps = {
   mood?: GeekyMood;
   /** Texto del globo, máx. 90 caracteres; `null` lo oculta. */
   say?: string | null;
+  /**
+   * `Date.now()` de cuando empezó la señal de la frase (`useGeekyDirector` lo da): al volver a montarse en otro
+   * hueco, el globo solo muestra lo que le queda a la frase. Sin él, la frase vive entera desde que llega.
+   */
+  sayAt?: number;
   balloon?: "end" | "below" | "above" | "none";
   /** Que el lector de pantalla oiga el globo (solo la respuesta a un toque). */
   announce?: boolean;
@@ -84,6 +89,7 @@ export function Geeky({
   ttlMs = GEEKY_TIMING.cueTtlMs,
   mood = "neutral",
   say = null,
+  sayAt,
   balloon = "end",
   announce = false,
   label,
@@ -299,7 +305,7 @@ export function Geeky({
         {/* El actor añade aquí su <svg>; React no pinta hijos. */}
         <span ref={hostRef} className="geeky-live" />
       </span>
-      {balloon !== "none" ? <GeekyBalloon text={say} turn={playKey} side={balloon} announce={announce} /> : null}
+      {balloon !== "none" ? <GeekyBalloon text={say} turn={playKey} at={sayAt} side={balloon} announce={announce} /> : null}
     </span>
   );
 }

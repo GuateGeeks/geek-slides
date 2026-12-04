@@ -1,16 +1,23 @@
 import { useEffect } from "react";
-import { Link, Outlet, useLocation } from "react-router";
+import { Link, Outlet, useLocation, useNavigation } from "react-router";
 import { dismissSplash } from "../app/splash";
 import { GeekyStill } from "./geeky/GeekyStill";
 
 /** Título de página de las herramientas (`<h1>`): Bricolage 800 algo condensada. */
 export const PAGE_TITLE = "font-display text-3xl leading-[1.05] font-extrabold font-stretch-[88%] text-balance";
+/** Título de tarjeta: Bricolage 800 algo condensada (spec 7.2), el mismo del panel. */
+export const CARD_TITLE = "font-display leading-[1.1] font-extrabold font-stretch-[88%]";
 /** Título de sección (`<h2>`) dentro de una página de herramienta. */
 export const SECTION_TITLE = "font-display text-2xl leading-[1.1] font-extrabold font-stretch-[88%]";
 
 export function Layout() {
   const { pathname } = useLocation();
-  const dark = pathname === "/join" || pathname.startsWith("/join/") || pathname.startsWith("/s/");
+  // Mientras una navegación espera el chunk de su ruta (el panel del presentador), la página anterior sigue y la
+  // barra avisa: sin esto, «Crear sesión» o «Panel» no hacían nada visible durante la descarga.
+  const loading = useNavigation().state === "loading";
+  // /present/* también va en el escenario oscuro: abrir el proyector pasa del splash ciruela al tablero oscuro
+  // sin una página clara en medio (spec 2, objetivo 1, «sin destello blanco»).
+  const dark = pathname === "/join" || pathname.startsWith("/join/") || pathname.startsWith("/s/") || pathname.startsWith("/present/");
   // /join ya muestra el nombre de la app en grande: sin barra superior.
   const join = pathname === "/join" || pathname.startsWith("/join/");
   // El panel del presentador es una herramienta de dos columnas: usa todo el ancho de una laptop.
@@ -43,6 +50,11 @@ export function Layout() {
               {mark ? <GeekyStill tight className="block aspect-[47/27] h-(--geeky-mark) shrink-0 text-geeky" /> : null}
               <span>Geek Slides</span>
             </Link>
+            {loading ? (
+              <p role="status" className="ml-auto font-semibold text-muted">
+                Cargando…
+              </p>
+            ) : null}
           </div>
         </header>
       )}

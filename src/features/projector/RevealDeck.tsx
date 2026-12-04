@@ -111,16 +111,31 @@ function startsWithH1(body: string): boolean {
   return /^# /.test(body.trimStart());
 }
 
+/** Largo máximo (en caracteres, sin el `# ` inicial) de un slide de contenido «corto». */
+const SHORT_BODY_MAX = 90;
+
+/**
+ * Slide de contenido corto: un solo párrafo o encabezado de hasta 90 caracteres, sin listas, citas ni código. Son
+ * las preguntas de las actividades («Responde en tu teléfono.»): con el panel lateral abierto el titular sube para
+ * no quedar perdido junto a los resultados (V-proyector-5, projector.css).
+ */
+function isShortBody(body: string): boolean {
+  const text = body.trim().replace(/^#\s+/, "");
+  if (text.length > SHORT_BODY_MAX || text.includes("\n")) return false;
+  return !/^(\s*([-*+>]|\d+[.)])\s|```)/.test(text);
+}
+
 function SlideSection({ slide }: { slide: Slide }) {
   const body = slide.content.body;
   const html = useMemo(() => renderMarkdown(body), [body]);
   const layout = slide.layout ?? "content";
+  const short = layout === "content" && isShortBody(body);
   const kicker = slide.kicker?.trim() || null;
   // Portada y separador siempre pintan el título; en los demás, solo si el Markdown no lo trae ya.
   const showTitle = !!slide.title && (layout === "title" || layout === "section" || !startsWithH1(body));
   const hasBody = body.trim() !== "";
   return (
-    <section data-slide-id={slide.id} data-layout={layout}>
+    <section data-slide-id={slide.id} data-layout={layout} data-short={short ? "" : undefined}>
       <div className="slide-frame">
         {kicker || showTitle ? (
           <header className="slide-head">

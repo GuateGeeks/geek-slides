@@ -52,6 +52,14 @@ describe("GEEKY_LINES: reglas del banco", () => {
     }
   });
 
+  it("los cierres de tiempo valen para cualquier reloj de la charla: nadie escribe con teclado ni lápiz", () => {
+    // los cronómetros terminan tras un pitch que el público escucha, el descanso, Quick, Draw! o un quiz
+    const closings = [...linesOf("timeUp"), ...linesOf("projectorTimeUp")].map((line) => line.toLocaleLowerCase("es"));
+    expect(closings.filter((line) => /teclad|lápiz|lapiz|manos arriba|suelta/.test(line))).toEqual([]);
+    expect(linesOf("timeUp")).toHaveLength(4);
+    expect(linesOf("projectorTimeUp")).toHaveLength(4);
+  });
+
   it("ninguna frase contiene una subcadena vetada", () => {
     // Las 26 de la spec 9.7, literales. «ana» es el alias de un e2e: descarta «mañana» y «ganas».
     const BANNED = [

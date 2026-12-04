@@ -10,8 +10,10 @@ const segments = [
   { label: "Verde", value: 0, color: "#333" },
 ];
 
+// Sin `globals`, Testing Library no limpia sola: a nivel de archivo, para que ningún bloque dependa del orden.
+afterEach(cleanup);
+
 describe("Donut", () => {
-  afterEach(cleanup);
   it("expone aria-label con etiqueta, conteo y porcentaje", () => {
     render(<Donut segments={segments} total={4} />);
     const img = screen.getByRole("img");

@@ -1,8 +1,9 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useCallback, type CSSProperties, type ReactNode } from "react";
 import type { ActivityResults, PublicActivity, Scoreboard as ScoreboardData, Team } from "@geek-slides/shared";
 import { getInteractionUi } from "../../interactions/registry";
 import { ClockChip } from "./ClockChip";
 import { Scoreboard } from "./Scoreboard";
+import { useFitText } from "./useFitText";
 
 type Variant = "side" | "wide";
 
@@ -39,6 +40,16 @@ const TITLE: Record<Variant | "fill", string> = {
 
 const FILL_TYPES = new Set(["team-link"]);
 
+/** Mínimo del panel lateral encogido: 0.6 × 42 px ≈ 25 px a 1920, aún legible desde el fondo. */
+const SIDE_FIT_MIN = 0.6;
+/*
+ * Base de la tabla de puntos: 0.826em del panel ancho (46 px → 38 px a 1920), la base a la que está medida
+ * `Scoreboard` (nombre de equipo 35 px, tecla de 64 px, 1.º puesto 96 px; spec 11.2). Con cinco puestos, ocho equipos,
+ * la franja de equipos o el reloj encoge hasta caber, como mucho hasta la mitad.
+ */
+const BOARD_BASE = 0.826;
+const BOARD_FIT_MIN = 0.5;
+
 // En el panel ancho la nube abarca más rango de tamaños (ver WordCloud).
 const WIDE_STYLE = { "--cloud-max": 5.5 } as CSSProperties;
 
@@ -61,29 +72,70 @@ function Panel({
   children: ReactNode;
 }) {
   const size = fill ? "fill" : variant;
+  // Panel lateral: el título y las filas encogen juntos hasta caber en el alto (C6). Tabla de puntos: el cuerpo (C5).
+  const sideFit = useFitText({ min: SIDE_FIT_MIN });
+  const boardFit = useFitText({ min: BOARD_FIT_MIN, max: BOARD_BASE });
+  const { room: boardRoom, box: boardBox } = boardFit;
+  // En la tabla el cuerpo es a la vez la caja de alto fijo y lo que se desplazaría. Ref estable: no se vuelve a montar.
+  const boardBody = useCallback(
+    (el: HTMLElement | null) => {
+      boardRoom(el);
+      boardBox(el);
+    },
+    [boardRoom, boardBox],
+  );
+  const aside = (content: ReactNode, ref?: (el: HTMLElement | null) => void) => (
+    <aside ref={ref} aria-label="Resultados" data-variant={variant} className={`${CARD} ${BOX[variant]} ${FONT[size]}`} style={variant === "wide" ? WIDE_STYLE : undefined}>
+      {content}
+    </aside>
+  );
+
+  if (variant === "side") {
+    return (
+      <div className={FRAME.side}>
+        {clock ? <ClockChip className="shrink-0">{clock}</ClockChip> : null}
+        {/* Columna bajo la ficha: la tarjeta queda centrada en vertical, sin dejar media columna vacía (V-proyector-5). */}
+        <div ref={sideFit.room} className="flex min-h-0 w-full flex-1 flex-col justify-center">
+          {aside(
+            <div ref={sideFit.inner} data-fit="">
+              <h2 className={TITLE[size]}>{title}</h2>
+              {children}
+            </div>,
+            sideFit.box,
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={FRAME[variant]}>
+    <div className={FRAME.wide}>
       {clock ? <ClockChip className="shrink-0">{clock}</ClockChip> : null}
-      <aside aria-label="Resultados" data-variant={variant} className={`${CARD} ${BOX[variant]} ${FONT[size]}`} style={variant === "wide" ? WIDE_STYLE : undefined}>
-        {variant === "wide" ? (
-          <>
-            <div className="mb-[0.5em] flex shrink-0 items-center justify-between gap-[1em]">
-              <h2 className={`min-w-0 ${TITLE[size]}`}>{title}</h2>
-              {mascotSlot ? (
-                // La caja de Geeky es más alta que el título: los márgenes negativos evitan que la cabecera crezca.
-                <span className="-my-[2vw] grid size-(--geeky-md) shrink-0 place-items-center [--geeky-md:clamp(6rem,8vw,9.5rem)]">{mascot}</span>
-              ) : null}
+      {aside(
+        <>
+          <div className="mb-[0.5em] flex shrink-0 items-center justify-between gap-[1em]">
+            <h2 className={`min-w-0 ${TITLE[size]}`}>{title}</h2>
+            {mascotSlot ? (
+              // La caja de Geeky es más alta que el título: los márgenes negativos evitan que la cabecera crezca.
+              <span className="-my-[2vw] grid size-(--geeky-md) shrink-0 place-items-center [--geeky-md:clamp(6rem,8vw,9.5rem)]">{mascot}</span>
+            ) : null}
+          </div>
+          {fill ? (
+            // Galería: ocupa todo el alto.
+            <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]">{children}</div>
+          ) : mascotSlot ? (
+            // Tabla de puntos: arriba, bajo el título, como en la maqueta, y encogida hasta caber (nadie desplaza el proyector).
+            <div ref={boardBody} className="grid min-h-0 flex-1 overflow-y-auto [align-content:start]">
+              <div ref={boardFit.inner} data-fit="" className="text-[0.826em]">
+                {children}
+              </div>
             </div>
-            {/* El contenido queda centrado en vertical, sin cortarse si desborda; con `fill` ocupa todo el alto. */}
-            <div className={fill ? "grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]" : "grid min-h-0 flex-1 overflow-y-auto [align-content:safe_center]"}>{children}</div>
-          </>
-        ) : (
-          <>
-            <h2 className={TITLE[size]}>{title}</h2>
-            {children}
-          </>
-        )}
-      </aside>
+          ) : (
+            // Nube y plano: centrados en vertical, sin cortarse si desbordan.
+            <div className="grid min-h-0 flex-1 overflow-y-auto [align-content:safe_center]">{children}</div>
+          )}
+        </>,
+      )}
     </div>
   );
 }

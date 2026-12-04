@@ -15,7 +15,8 @@ const PODIUM = {
   first: {
     row: "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-[0.58em] rounded-[0.58em] border-(length:--stroke) border-edge bg-accent px-[0.5em] pt-[0.3em] pb-[0.4em] text-on-accent",
     rank: "row-span-2 size-[1.62em] rounded-[0.42em] bg-on-accent text-[1.37em] text-accent",
-    name: "font-display text-[2.53em] leading-[1.1] font-extrabold tracking-[-0.02em] font-stretch-[78%]",
+    // El tamaño va en línea (`firstNameEm`): baja con el largo del nombre.
+    name: "font-display leading-[1.1] font-extrabold tracking-[-0.02em] font-stretch-[78%]",
     points: "justify-self-start text-[1.47em]",
   },
   high: {
@@ -32,7 +33,26 @@ const PODIUM = {
   },
 } as const;
 
-const podiumOf = (index: number) => (index === 0 ? PODIUM.first : index < 3 ? PODIUM.high : PODIUM.rest);
+/*
+ * Puesto con empates (1, 1, 3): el de cada fila es 1 + cuántos tienen más puntos. La losa es del primer puesto solo si
+ * es de una persona: con un empate arriba nadie la lleva, porque el orden entre iguales (el de ingreso) es azar.
+ * Los empatados comparten aspecto: 2.º y 3.º puesto (o empate arriba), filas surface-2; desde el 4.º, solo borde.
+ */
+function placesOf(points: readonly number[]): number[] {
+  return points.map((p) => 1 + points.filter((other) => other > p).length);
+}
+function podiumOf(place: number, soleLeader: boolean) {
+  if (place === 1) return soleLeader ? PODIUM.first : PODIUM.high;
+  return place <= 3 ? PODIUM.high : PODIUM.rest;
+}
+
+/*
+ * Nombre de la losa: 2.53em (96 px sobre la base de 38) si es corto; si no, baja con su largo hasta 1.3em, para que
+ * «Participante 12» (el nombre por defecto, los alias van ocultos) quepa entero en la columna del proyector. En esa
+ * columna caben unos 11.7em de nombre y un carácter de la Bricolage condensada mide unos 0.44em. Pasado el mínimo, recorta.
+ */
+const FIRST_NAME_ROOM_EM = 11.7;
+const firstNameEm = (name: string) => Math.round(Math.min(2.53, Math.max(1.3, FIRST_NAME_ROOM_EM / (Math.max(name.length, 1) * 0.44))) * 100) / 100;
 
 const HEADING = "mb-[0.55em] text-[max(0.84em,0.875rem)] font-bold text-muted";
 
@@ -50,6 +70,12 @@ const COLUMNS = "@[30em]/board:grid-cols-[minmax(0,3fr)_minmax(0,5fr)]";
 const TEAM_ROW = "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-[0.5em] gap-y-[0.3em] @[30em]/board:grid-cols-[auto_minmax(0,1.3fr)_minmax(0,1fr)_auto]";
 const TEAM_METER = "order-last col-span-full flex min-w-0 items-center gap-[0.5em] @[30em]/board:order-none @[30em]/board:col-span-1";
 const TEAM_FRAME = "rounded-[0.9em] border-(length:--stroke) px-[0.55em] py-[0.5em]";
+/*
+ * Nombre de equipo: en el teléfono parte en dos líneas antes de recortarse («Equipo 2 · Antiestafas» no cabe en una
+ * a 360 px); desde el umbral, una sola línea con «…». `truncate` sigue siendo el recorte de base.
+ */
+const TEAM_NAME =
+  "min-w-0 truncate whitespace-normal! line-clamp-2 text-[1.0625em] font-bold @[30em]/board:block @[30em]/board:whitespace-nowrap! @[30em]/board:text-[0.92em]";
 // Sin fila propia, el marco es solo de la disposición estrecha.
 const TEAM_FRAME_NARROW_ONLY = "@[30em]/board:border-0 @[30em]/board:p-0";
 
@@ -66,13 +92,15 @@ const TEAM_FRAME_NARROW_ONLY = "@[30em]/board:border-0 @[30em]/board:p-0";
 export function Scoreboard({ scoreboard, teams, ownTeamId }: { scoreboard: ScoreboardData; teams: Team[] | null; ownTeamId?: string | null }) {
   if (scoreboard.individuals.length === 0) return <p className="text-[1.25em] font-semibold text-muted">Aún no hay puntos</p>;
 
-  // Las barras se miden contra los puntos posibles (maxPoints): un promedio de 3 sobre 30 se ve pequeño, no lleno.
-  // Si no hubiera maxPoints, se escala contra el mejor promedio para que la barra mayor no quede vacía.
-  const best = Math.max(0, ...(scoreboard.teams ?? []).map((t) => t.average));
-  const scale = scoreboard.maxPoints > 0 ? Math.max(scoreboard.maxPoints, best) : best;
+  // Las barras comparan equipos: se miden contra el mejor promedio, que llena su pista. Contra los puntos posibles de
+  // toda la charla (maxPoints), tras el primer quiz todas quedaban casi vacías y parecía que todos iban mal. El número
+  // de puntos sigue al lado de cada barra.
+  const scale = Math.max(0, ...(scoreboard.teams ?? []).map((t) => t.average));
   const hasTeams = scoreboard.teams !== null && scoreboard.teams.length > 0;
   const hasOwn = ownTeamId != null && (scoreboard.teams ?? []).some((t) => t.teamId === ownTeamId);
   const places = scoreboard.individuals.length;
+  const ranks = placesOf(scoreboard.individuals.map((p) => p.points));
+  const soleLeader = ranks.filter((rank) => rank === 1).length === 1;
 
   return (
     <div className="@container/board w-full">
@@ -83,15 +111,20 @@ export function Scoreboard({ scoreboard, teams, ownTeamId }: { scoreboard: Score
           </h3>
           <ol className="grid gap-[0.42em]">
             {scoreboard.individuals.map((p, i) => {
-              const look = podiumOf(i);
+              const place = ranks[i] ?? i + 1;
+              const look = podiumOf(place, soleLeader);
               return (
                 <li key={i} className={`${look.row} ${DROP_IN}`} style={{ "--i": places - 1 - i } as CSSProperties}>
                   {/* El puesto visible es decorativo y neutro (nunca el color de un equipo); el que se lee es «Puesto N:». */}
                   <span aria-hidden="true" data-rank className={`${RANK_CHIP} ${look.rank}`}>
-                    {i + 1}
+                    {place}
                   </span>
-                  <span className="sr-only">Puesto {i + 1}: </span>
-                  <span className={`min-w-0 truncate ${look.name}`} title={p.name}>
+                  <span className="sr-only">Puesto {place}: </span>
+                  <span
+                    className={`min-w-0 truncate ${look.name}`}
+                    style={look === PODIUM.first ? { fontSize: `${firstNameEm(p.name)}em` } : undefined}
+                    title={p.name}
+                  >
                     {p.name}
                   </span>
                   <span className={`numerals shrink-0 leading-none font-extrabold whitespace-nowrap ${look.points}`.trim()}>{num(p.points)} pts</span>
@@ -113,6 +146,11 @@ export function Scoreboard({ scoreboard, teams, ownTeamId }: { scoreboard: Score
                 const color = teamColor(Math.max(index, 0));
                 const width = scale > 0 ? Math.min(100, (t.average / scale) * 100) : 0;
                 const own = hasOwn && t.teamId === ownTeamId;
+                const name = (
+                  <span className={`${TEAM_NAME} ${team || own ? "" : "col-span-2"}`.trim()} title={team?.name ?? t.teamId}>
+                    {team ? `Equipo ${index + 1} · ${team.name}` : t.teamId}
+                  </span>
+                );
                 const frame = `${TEAM_FRAME} ${own ? "border-inverse bg-surface-2 text-fg" : "border-line"} ${hasOwn ? "" : TEAM_FRAME_NARROW_ONLY}`.trim();
                 return (
                   <li key={t.teamId} data-own={own ? "true" : undefined} className={`${TEAM_ROW} ${frame}`}>
@@ -127,15 +165,18 @@ export function Scoreboard({ scoreboard, teams, ownTeamId }: { scoreboard: Score
                         {index + 1}
                       </b>
                     ) : null}
-                    <span className={`min-w-0 truncate text-[1.0625em] font-bold @[30em]/board:text-[0.92em] ${team ? "" : "col-span-2"}`.trim()} title={team?.name ?? t.teamId}>
-                      {team ? `Equipo ${index + 1} · ${team.name}` : t.teamId}
-                    </span>
-                    <span className={TEAM_METER}>
-                      {own ? (
+                    {own ? (
+                      // Fila propia: «Tu equipo» va junto al nombre, para que su pista mida lo mismo que las demás.
+                      <span className={`flex min-w-0 flex-wrap items-center gap-x-[0.5em] gap-y-[0.25em] ${team ? "" : "col-span-2"}`.trim()}>
+                        {name}
                         <span className="shrink-0 rounded-full border-(length:--stroke-quiet) border-line-strong px-[0.6em] py-[0.2em] text-[0.875em] leading-none font-bold whitespace-nowrap">
                           Tu equipo
                         </span>
-                      ) : null}
+                      </span>
+                    ) : (
+                      name
+                    )}
+                    <span className={TEAM_METER}>
                       {/* Pista = pozo de 1em con 0.12em de relleno (spec 7.2). El relleno del equipo lleva contorno edge: se ve sobre blanco y desaparece en el escenario. */}
                       <span aria-hidden="true" className="block h-[1em] min-w-0 flex-1 rounded-[0.37em] bg-well p-[0.12em]">
                         <span

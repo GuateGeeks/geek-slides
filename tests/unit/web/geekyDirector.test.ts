@@ -276,7 +276,7 @@ describe("directGeeky", () => {
     }
   });
 
-  it("baseMood: presenter neutral; ended love; teléfono offline worried; lobby happy; teléfono con actividad abierta sin responder curious; resto neutral", () => {
+  it("baseMood: presenter neutral; ended love; teléfono offline worried; lobby curious en el teléfono y happy en el proyector; teléfono con actividad abierta sin responder curious; resto neutral", () => {
     const calm = { offline: false, lobby: false, ended: false, activityOpen: false, answered: false };
     const all = { offline: true, lobby: true, ended: true, activityOpen: true, answered: false };
     expect(baseMood("presenter", all)).toBe("neutral");
@@ -286,7 +286,8 @@ describe("directGeeky", () => {
     expect(baseMood("projector", all)).toBe("love");
     expect(baseMood("phone", { ...all, ended: false })).toBe("worried");
     expect(baseMood("projector", { ...all, ended: false })).toBe("happy");
-    expect(baseMood("phone", { ...calm, lobby: true })).toBe("happy");
+    // en el teléfono el párpado inferior de `happy` se lee como cansancio en reposo: la sala de espera reposa curiosa
+    expect(baseMood("phone", { ...calm, lobby: true })).toBe("curious");
     expect(baseMood("projector", { ...calm, lobby: true })).toBe("happy");
     expect(baseMood("phone", { ...calm, activityOpen: true })).toBe("curious");
     expect(baseMood("phone", { ...calm, activityOpen: true, answered: true })).toBe("neutral");

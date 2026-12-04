@@ -8,21 +8,28 @@
     <!-- Splash previo a JavaScript: src/build/geekySplash.ts rellena los tres marcadores al construir y en desarrollo. -->
     <style>
       :root { /*geeky:tokens*/ }
-      html, body { margin: 0; background: var(--splash-bg); }
+      html, body { margin: 0; }
+      /* El fondo del escenario solo mientras hay splash; después lo pone theme.css según la ruta. */
+      html:has(#splash) { background: var(--splash-bg); }
       #splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; justify-items: center; align-content: start; gap: 1.25rem;
         padding-top: 2rem; background: var(--splash-bg); color: var(--splash-frame); pointer-events: none; }
       #splash .splash-geeky { inline-size: var(--splash-size); block-size: var(--splash-size);
         animation: splash-in var(--splash-in) cubic-bezier(0, 0, 0, 1) both, splash-breathe 2.4s cubic-bezier(0.4, 0, 0.2, 1) var(--splash-in) 6; }
       #splash .splash-logo { inline-size: 8.5rem; }
       #splash .splash-logo svg { display: block; inline-size: 100%; block-size: auto; }
-      #splash-help { margin: 0; padding: 0 1rem; text-align: center; font: 600 1rem/1.4 system-ui, sans-serif; color: var(--splash-fg);
+      #splash-help { margin: 0; padding: 0 1rem; text-align: center; font: 600 1rem/1.4 "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif; color: var(--splash-fg);
         visibility: hidden; animation: splash-help 0s linear forwards; animation-delay: 12s !important; }
+      /* Sin JavaScript: la hoja del build se enlaza en <head> y carga igual, así que Atkinson suele estar; si no, el respaldo. */
+      #splash-nojs { position: relative; z-index: 2147483001; margin: 0; padding: 16rem 1rem 0; text-align: center;
+        font: 600 1.125rem/1.4 "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif; color: var(--splash-fg); }
       #splash[data-leaving] { opacity: 0; transition: opacity var(--splash-out) cubic-bezier(0.3, 0, 1, 1); }
       @keyframes splash-in { from { opacity: 0; transform: translateY(0.5rem) scale(0.94); } }
       @keyframes splash-breathe { 50% { transform: scale(1.03); } }
       @keyframes splash-help { to { visibility: visible; } }
       @media (prefers-reduced-motion: reduce) { #splash .splash-geeky { animation: none; } #splash[data-leaving] { transition: none; } }
     </style>
+    <!-- Con JavaScript bloqueado, recargar no ayuda: el aviso de los 12 s no sale y no se pisa con el de <noscript>. -->
+    <noscript><style>#splash-help { display: none; }</style></noscript>
   </head>
   <body>
     <div id="splash">
@@ -30,7 +37,7 @@
       <div class="splash-logo"><!--brand:logo--></div>
       <p id="splash-help">Esto está tardando. Revisa tu conexión y recarga la página.</p>
     </div>
-    <noscript><p style="position:relative;z-index:2147483001;padding:16rem 1rem 0;text-align:center;font:600 1.125rem system-ui,sans-serif;color:#fff">Geek Slides necesita JavaScript para funcionar.</p></noscript>
+    <noscript><p id="splash-nojs">Geek Slides necesita JavaScript para funcionar.</p></noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

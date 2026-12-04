@@ -11,6 +11,9 @@ type FormTeamsResult = { revision: number; publicState: PublicState; teamSizes: 
 /**
  * Formar (o volver a repartir) los equipos de la presentación. Los tamaños salen del documento de sesión;
  * mientras llega su snapshot se muestran los que devolvió `formTeams`.
+ *
+ * Sus teclas son quietas: la tarjeta sale en el lateral durante toda la charla (el mazo trae equipos) y la única tecla
+ * primaria del panel es la acción siguiente («Iniciar», «Siguiente», cerrar o publicar).
  */
 export function TeamsCard({
   sessionId,
@@ -83,7 +86,7 @@ export function TeamsCard({
           </ul>
           {/* Sin reshuffle solo reparte a quienes aún no tienen equipo (p. ej. si `joinSession` no alcanzó a asignar): no mueve a nadie. */}
           <div className="flex flex-wrap gap-2">
-            <Button disabled={off} onClick={() => void form(false)}>
+            <Button variant="ghost" disabled={off} onClick={() => void form(false)}>
               Asignar a quienes no tienen equipo
             </Button>
             <Button variant="ghost" disabled={off} onClick={() => void form(true)}>
@@ -96,7 +99,7 @@ export function TeamsCard({
           <p className="text-muted">
             Se repartirá al azar a todas las personas unidas en {teams.length} equipos. Quien entre después irá al equipo más pequeño.
           </p>
-          <Button disabled={off} onClick={() => void form(false)} className="justify-self-start">
+          <Button variant="ghost" disabled={off} onClick={() => void form(false)} className="justify-self-start">
             Formar equipos
           </Button>
         </>

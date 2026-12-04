@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MobileInput } from "../../../src/interactions/quiz/MobileInput";
 import { QuizResults } from "../../../src/interactions/quiz/QuizResults";
@@ -24,6 +25,16 @@ describe("Quiz MobileInput", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
     expect(onSubmit).toHaveBeenCalledWith({ optionIds: ["b"] });
   });
+  it("tras recargar parte de la respuesta enviada (own), aunque llegue después del primer pintado; tocar otra la cambia", () => {
+    const onSubmit = vi.fn();
+    const { rerender } = render(<MobileInput activity={activity} disabled={false} onSubmit={onSubmit} own={null} />);
+    expect((screen.getByLabelText("Guatemala") as HTMLInputElement).checked).toBe(false);
+    rerender(<MobileInput activity={activity} disabled={false} onSubmit={onSubmit} own={{ optionIds: ["b"] }} answered />);
+    expect((screen.getByLabelText("Guatemala") as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByLabelText("Antigua"));
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(onSubmit).toHaveBeenCalledWith({ optionIds: ["a"] });
+  });
   it("no envía si está deshabilitado", () => {
     const onSubmit = vi.fn();
     render(<MobileInput activity={activity} disabled onSubmit={onSubmit} />);
@@ -35,6 +46,17 @@ describe("Quiz MobileInput", () => {
   const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
   const optionLabel = (name: string) => screen.getByLabelText(name).closest("label")!;
   const submitBar = (root: ParentNode) => root.querySelector<HTMLElement>("[data-submit-bar]")!;
+
+  it("deshabilitado tras enviar (sin cambios permitidos): tocar otra opción no la marca y la enviada sigue marcada", async () => {
+    const { rerender } = render(<MobileInput activity={activity} disabled={false} onSubmit={vi.fn()} />);
+    fireEvent.click(screen.getByLabelText("Antigua"));
+    rerender(<MobileInput activity={activity} disabled onSubmit={vi.fn()} answered />);
+    expect((screen.getByRole("group", { name: "¿Capital?" }) as HTMLFieldSetElement).disabled).toBe(true);
+    // Toque realista (user-event respeta los controles deshabilitados; un clic sintético no).
+    await userEvent.setup().click(screen.getByLabelText("Guatemala"));
+    expect((screen.getByLabelText("Guatemala") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByLabelText("Antigua") as HTMLInputElement).checked).toBe(true);
+  });
 
   it("el label de cada opción solo contiene su rótulo; la letra es un span vacío aria-hidden con data-letter", () => {
     render(<MobileInput activity={activity} disabled={false} onSubmit={vi.fn()} />);
@@ -268,6 +290,13 @@ describe("QuizResults", () => {
     expect(correct.contains(screen.getByText("Correcta"))).toBe(true);
     expect(correct.parentElement!.tagName).toBe("LI");
     expect(correct.parentElement!.contains(screen.getByText("3 · 75 %"))).toBe(true);
+  });
+  it("en el teléfono «✓ Correcta» va en la línea del rótulo, antes de «conteo · %» (V-herramientas-19)", () => {
+    render(<QuizResults activity={activity} results={res({ a: 1, b: 3 }, 4, 3)} own={{ optionIds: ["a"] }} />);
+    const correct = screen.getByText("Guatemala");
+    expect(correct.contains(screen.getByText("Correcta"))).toBe(true);
+    expect(screen.getByText("Antigua").contains(screen.getByText("Tu respuesta"))).toBe(true);
+    expect(correct.parentElement!.tagName).toBe("LI");
   });
   it("un rótulo largo sin espacios parte la línea, y un rótulo con HTML se pinta como texto", () => {
     const long = "x".repeat(80);

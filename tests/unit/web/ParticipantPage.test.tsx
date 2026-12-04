@@ -18,7 +18,7 @@ vi.mock("../../../src/features/participant/reactions", () => ({ createReactionSe
 const setQuickStatus = vi.fn();
 let ownQuickStatus: { s: "pregunta" | "perdido" | "listo" | "ninguno"; h: number; v: number } | null = null;
 vi.mock("../../../src/features/participant/quickStatus", () => ({
-  createQuickStatusSender: () => ({ set: setQuickStatus, stop: () => undefined }),
+  createQuickStatusSender: () => ({ set: setQuickStatus, stop: () => undefined, cancel: () => undefined }),
   useOwnQuickStatus: () => ownQuickStatus,
 }));
 const tapClap = vi.fn();
@@ -713,12 +713,15 @@ describe("ParticipantPage: Geeky, «Tablero» e interactividad", () => {
     expect(screen.queryByText("Tu equipo")).toBeNull();
   });
 
-  it("en vivo sin actividad: un Geeky md en la fila de slide; con actividad abierta sin responder: ninguno", () => {
-    show({ ...base, slide: slide() });
+  it("en vivo sin nada que hacer: Geeky lg en el escenario bajo la tarjeta, con escenografía; con actividad abierta sin responder: ninguno", () => {
+    // Revisión visual (V-telefono-3/4): la fila md dentro de la tarjeta dejaba un hueco muerto arriba y 650 px vacíos
+    // abajo. Geeky pasa al escenario que ocupa ese alto, grande y con su globo debajo, entre bloques de color.
+    ownTeamId = "t1";
+    show({ ...base, slide: slide(), teams });
     const view = mount();
-    expect(geeky().dataset.size).toBe("md");
-    expect(classes(balloon())).toContain("geeky-balloon--end");
-    // decorativo, dentro de la tarjeta del slide y bajo la pista
+    expect(geeky().dataset.size).toBe("lg");
+    expect(classes(balloon())).toContain("geeky-balloon--below");
+    // decorativo, bajo la tarjeta del slide (no dentro) y bajo la pista
     expect(geeky().querySelector('[role="button"], [role="img"], img')).toBeNull();
     const title = screen.getByRole("heading", { level: 1, name: "Bienvenida" });
     const hint = screen.getByText("Mira la pantalla principal");
@@ -726,7 +729,16 @@ describe("ParticipantPage: Geeky, «Tablero» e interactividad", () => {
     expect(hint.contains(geeky())).toBe(false);
     expect(title.contains(geeky())).toBe(false);
     const card = title.closest(".bg-surface")!;
-    expect(card.contains(geeky())).toBe(true);
+    expect(card.contains(geeky())).toBe(false);
+    const stage = geeky().closest<HTMLElement>('[data-geeky-slot="stage"]')!;
+    expect(card.nextElementSibling).toBe(stage);
+    expect(classes(stage)).toEqual(expect.arrayContaining(["flex-1", "place-items-center"]));
+    // dos bloques de escenografía quietos, en una capa propia del escenario (nunca dentro de Geeky)
+    expect(stage.querySelectorAll("[data-scenery] [data-block]")).toHaveLength(2);
+    expect(geeky().querySelector("[data-scenery]")).toBeNull();
+    // el escenario va antes de «Avisar al presentador» y de «Tu misión»
+    expect(before(stage, screen.getByRole("group", { name: "Avisar al presentador" }))).toBe(true);
+    expect(before(stage, missionSummary())).toBe(true);
     // cargar a mitad de sesión no es un evento: reposo
     expect(geeky().dataset.action).toBe("idle");
 
@@ -1079,6 +1091,10 @@ describe("ParticipantPage: Geeky, «Tablero» e interactividad", () => {
     expect(before(screen.getByRole("heading", { level: 1, name: "Tabla de puntos" }), card)).toBe(true);
     expect(geeky().dataset.size).toBe("md");
     expect(card.contains(geeky())).toBe(false);
+    expect(before(geeky(), card)).toBe(true);
+    // la tabla está en el propio teléfono: no se manda a mirar la pantalla principal (ni hay escenario)
+    expect(screen.queryByText("Mira la pantalla principal")).toBeNull();
+    expect(geeky().closest('[data-geeky-slot="row"]')).toBeTruthy();
     cleanup();
 
     // sin equipo propio no hay fila resaltada; sin puntos, el texto de siempre
@@ -1211,7 +1227,7 @@ describe("ParticipantPage: Geeky, «Tablero» e interactividad", () => {
     expect(geeky().dataset.action).toBe("idle");
   });
 
-  it("estado público sin slide: no hay SlideCard y la fila de Geeky es el hermano siguiente del párrafo «Mira la pantalla principal»", () => {
+  it("estado público sin slide: no hay SlideCard y el escenario de Geeky es el hermano siguiente del párrafo «Mira la pantalla principal»", () => {
     show(base);
     mount();
     const hint = screen.getByText("Mira la pantalla principal");
@@ -1219,8 +1235,137 @@ describe("ParticipantPage: Geeky, «Tablero» e interactividad", () => {
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(hint.contains(geeky())).toBe(false);
     expect(hint.nextElementSibling?.contains(geeky())).toBe(true);
+    // el mismo escenario que con slide (V-telefono-3/4): lg con el globo debajo
+    expect(geeky().dataset.size).toBe("lg");
+    expect(classes(balloon())).toContain("geeky-balloon--below");
+  });
+
+  it("slide con contenido para el teléfono: fila compacta [Geeky md][globo] bajo la tarjeta, sin el hueco muerto de la caja", () => {
+    show({ ...base, slide: { title: "Cómo participar", layout: "content", kicker: "Parte 1 · Arranque", phone: { body: "1. Deja esta página abierta.", links: [] }, geeky: null } });
+    mount();
     expect(geeky().dataset.size).toBe("md");
     expect(classes(balloon())).toContain("geeky-balloon--end");
+    const row = geeky().closest<HTMLElement>('[data-geeky-slot="row"]')!;
+    const card = screen.getByRole("heading", { level: 1, name: "Cómo participar" }).closest(".bg-surface")!;
+    expect(card.contains(geeky())).toBe(false);
+    expect(card.nextElementSibling).toBe(row);
+    expect(row.querySelector("[data-scenery]")).toBeNull();
+    // la caja cuadrada se recorta arriba y abajo y el globo reserva dos líneas, no cuatro
+    expect(classes(geeky())).toEqual(
+      expect.arrayContaining(["[&>.geeky-stage]:my-[calc(var(--geeky-md)*-0.25)]", "[&>.geeky-balloon-slot]:[min-block-size:calc(2*1.3em+1.25rem)]"]),
+    );
+    // la cinta del slide sigue: no hay actividad
+    expect(screen.getByText("Parte 1 · Arranque").hasAttribute("data-ribbon")).toBe(true);
+  });
+
+  it("teléfono bajo (max-height: 700px): el escenario lleva a Geeky md en fila y sin escenografía", () => {
+    restores.push(installMatchMedia({ "(max-height: 700px)": true }).restore);
+    show({ ...base, slide: slide() });
+    mount();
+    expect(geeky().dataset.size).toBe("md");
+    expect(classes(balloon())).toContain("geeky-balloon--end");
+    expect(geeky().closest('[data-geeky-slot="stage"]')).toBeTruthy();
+    expect(document.querySelector("[data-scenery]")).toBeNull();
+  });
+
+  it("con actividad y un slide sin contenido para el teléfono no hay tarjeta del slide: una sola cinta y un solo titular", () => {
+    const quizSlide = { title: "¿Verdadero o falso?", layout: "content" as const, kicker: "Quiz · 30 segundos", phone: null, geeky: null };
+    show(open({ slide: quizSlide, activity: quizActivity() }));
+    const view = mount();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByText("Quiz · 30 segundos")).toBeNull();
+    expect(document.querySelectorAll("[data-ribbon]")).toHaveLength(1);
+    expect(screen.getByText("Quiz · 100 puntos").hasAttribute("data-ribbon")).toBe(true);
+    // con instrucciones para el teléfono la tarjeta vuelve, pero sin su cinta
+    show(open({ slide: { ...quizSlide, phone: { body: "Piensa antes de responder.", links: [] } }, activity: quizActivity(), revision: 2 }));
+    view.rerender(tree());
+    expect(screen.getByRole("heading", { level: 1, name: "¿Verdadero o falso?" })).toBeTruthy();
+    expect(screen.queryByText("Quiz · 30 segundos")).toBeNull();
+    expect(document.querySelectorAll("[data-ribbon]")).toHaveLength(1);
+  });
+
+  it("veredicto del quiz arriba: sin «La actividad se cerró» ni la pregunta como titular; Geeky justo bajo la cinta y la pregunta en pequeño en la tarjeta, entre el veredicto y las barras", () => {
+    own = { optionIds: ["o1"] };
+    show(open({ activity: quizActivity(), activityPhase: "closed", resultsVisible: true, results: quizResults, revision: 9 }));
+    mount();
+    const ribbon = screen.getByText("Quiz · respuesta revelada");
+    expect(screen.queryByText("La actividad se cerró")).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+    expect(ribbon.nextElementSibling?.contains(geeky())).toBe(true);
+    const verdict = screen.getByText("¡Correcto!");
+    const prompt = screen.getByText("¿Cuál prefieres?");
+    expect(prompt.tagName).toBe("P");
+    expect(classes(prompt)).toContain("text-muted");
+    expect(before(geeky(), verdict)).toBe(true);
+    // el veredicto primero y la pregunta debajo, antes de las barras (V-telefono-2: el veredicto sube)
+    expect(before(verdict, prompt)).toBe(true);
+    expect(before(prompt, screen.getAllByRole("listitem")[0]!)).toBe(true);
+    // la pregunta va en la misma tarjeta que los resultados
+    expect(prompt.parentElement!.contains(verdict)).toBe(true);
+  });
+
+  it("si el envío falla, el aviso se trae a la vista (la barra fija de «Enviar» lo dejaría debajo)", async () => {
+    const scroll = installScrollIntoView();
+    show(open());
+    rejectWith = new AppError("UNAVAILABLE");
+    const u = userEvent.setup();
+    mount();
+    await u.click(screen.getByRole("radio", { name: "Rojo" }));
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    const alert = await screen.findByRole("alert");
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.mock.contexts[0]).toBe(alert);
+    expect(scroll.mock.calls[0]).toEqual([{ block: "nearest", behavior: "smooth" }]);
+  });
+
+  it("ya respondida sin cambios posibles: «Enviar» sigue presente y deshabilitado, pero compacto y quieto", async () => {
+    const settled = ["[&_[data-submit-bar]_button]:min-h-12", "[&_[data-submit-bar]_button]:border-line"];
+    const u = userEvent.setup();
+    show(open());
+    callFunction.mockResolvedValue({});
+    mount();
+    const section = () => screen.getByRole("button", { name: "Enviar" }).closest("section")!;
+    expect(classes(section())).not.toEqual(expect.arrayContaining(settled));
+    await u.click(screen.getByRole("radio", { name: "Rojo" }));
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    await screen.findByText("Respuesta recibida");
+    expect((screen.getByRole("button", { name: "Enviar" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(classes(section())).toEqual(expect.arrayContaining(settled));
+    cleanup();
+    // con cambios permitidos «Enviar» sigue siendo una acción: tamaño normal
+    own = { optionIds: ["o1"] };
+    show(open({ activity: mc("a1", true) }));
+    mount();
+    expect(classes(section())).not.toEqual(expect.arrayContaining(settled));
+  });
+
+  it("sala de espera: la ficha «Conectado» (o «Reconectando…») va en la línea de la barra, fuera del flujo; el bloque se centra y la escenografía sigue al héroe", () => {
+    show({ ...base, status: "lobby" });
+    mount();
+    const chip = screen.getByText("Conectado").parentElement!;
+    expect(classes(chip)).toEqual(expect.arrayContaining(["absolute", "-top-12", "right-4"]));
+    const hero = geeky().parentElement!.parentElement!;
+    expect(classes(hero)).toContain("relative");
+    expect(hero.querySelectorAll("[data-scenery] [data-block]")).toHaveLength(2);
+    expect(classes(hero.parentElement)).toContain("justify-center-safe");
+    // la cruz menta no se pinta a menos de 380 px (quedaría bajo el globo)
+    expect(hero.querySelector("[data-scenery]")!.parentElement!.className).toContain("max-[380px]:[&_[data-scenery]>:nth-child(4)]:hidden");
+    cleanup();
+    show({ ...base, status: "lobby" }, "offline");
+    mount();
+    const status = screen.getByText("Reconectando…").closest<HTMLElement>('[role="status"]')!;
+    expect(classes(status)).toEqual(expect.arrayContaining(["absolute", "-top-12", "right-4"]));
+  });
+
+  it("sesión terminada: el bloque se centra en el alto libre y la escenografía va con el héroe", () => {
+    show({ ...base, status: "ended" });
+    mount();
+    const hero = geeky().parentElement!;
+    expect(classes(hero)).toContain("relative");
+    expect(hero.querySelectorAll("[data-scenery] [data-block]")).toHaveLength(2);
+    const block = hero.parentElement!;
+    expect(classes(block)).toEqual(expect.arrayContaining(["flex-1", "justify-center-safe"]));
+    expect(block.contains(screen.getByText("La sesión terminó. ¡Gracias por participar!"))).toBe(true);
   });
 
   it("la pegatina de la cabecera y la de la tarjeta «Tu equipo» son TeamBadge: /^Equipo [1-8] · / sigue encontrando un solo elemento por pegatina", () => {

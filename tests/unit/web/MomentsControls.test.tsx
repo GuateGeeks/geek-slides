@@ -132,6 +132,35 @@ describe("MomentsControls", () => {
     expect(button("Quitar medidor").disabled).toBe(false);
   });
 
+  it("las teclas del Aplausómetro van a ancho completo y sin partir su rótulo («10 s» nunca deja la «s» sola)", () => {
+    render(view());
+    for (const name of ["Aplausómetro 10 s", "Aplausómetro 20 s"]) {
+      const classes = button(name).className.split(" ");
+      expect(classes).toContain("col-span-2");
+      expect(classes).toContain("whitespace-nowrap");
+    }
+    // Terminar y Quitar comparten fila; Celebrar cierra a ancho completo.
+    expect(button("Terminar ahora").className.split(" ")).not.toContain("col-span-2");
+    expect(button("Quitar medidor").className.split(" ")).not.toContain("col-span-2");
+    expect(button("Celebrar").className.split(" ")).toContain("col-span-2");
+  });
+
+  it("con la actividad abierta explica por qué el Aplausómetro está apagado, en el hueco de la línea de estado", () => {
+    const { rerender } = render(view({ activityPhase: "open" }));
+    const hint = screen.getByText("Cierra la actividad para usar el Aplausómetro.");
+    expect(hint.className).toContain("text-muted");
+    for (const name of ["Aplausómetro 10 s", "Aplausómetro 20 s"]) expect(button(name).getAttribute("aria-describedby")).toBe(hint.id);
+    expect(button("Celebrar").getAttribute("aria-describedby")).toBeNull();
+    // Con el medidor en pantalla manda su propia línea.
+    rerender(view({ activityPhase: "open", cheer: finished }));
+    expect(line()).toBe("Aplausómetro en pantalla");
+    expect(screen.queryByText("Cierra la actividad para usar el Aplausómetro.")).toBeNull();
+    // Cerrada, nada que explicar.
+    rerender(view({ activityPhase: "closed" }));
+    expect(line()).toBeNull();
+    expect(button("Aplausómetro 10 s").getAttribute("aria-describedby")).toBeNull();
+  });
+
   it("todos son teclas quietas: ninguna compite con «Siguiente»", () => {
     render(view({ cheer: running() }));
     for (const name of NAMES) expect(button(name).className).toContain("bg-surface-2");

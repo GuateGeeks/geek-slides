@@ -49,6 +49,8 @@ describe("componentes base", () => {
     expect(ribbon.className).toContain("-1.5deg");
     expect(classes(ribbon).some((c) => c.startsWith("shadow"))).toBe(false);
     expect(classes(ribbon)).not.toContain("uppercase");
+    // Una palabra más ancha que la cinta se parte: si no, el recorte de los extremos la cortaría sin avisar.
+    expect(classes(ribbon)).toContain("wrap-anywhere");
 
     rerender(
       <Ribbon tone="success" className="mb-2">

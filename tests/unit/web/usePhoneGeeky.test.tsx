@@ -197,10 +197,12 @@ describe("usePhoneGeeky", () => {
     expect(live.direction()).toEqual({ action: "idle", playKey: 0, mood: "neutral", say: null, announce: false });
     live.hook.unmount();
 
-    // Ánimo de reposo: sala de espera `happy`, final `love`, sin conexión `worried`, actividad abierta sin responder `curious`.
+    // Ánimo de reposo: sala de espera `curious` (el grupo de Geeky cambió `baseMood` en la ola de arreglos: el párpado
+    // inferior de `happy`, quieto a tamaño de teléfono, se leía como cansancio), final `love`, sin conexión `worried`,
+    // actividad abierta sin responder `curious`.
     const lobby = mount(input({ state: lobbyState() }));
     rest();
-    expect(lobby.direction()).toMatchObject({ action: "idle", mood: "happy" });
+    expect(lobby.direction()).toMatchObject({ action: "idle", mood: "curious" });
     lobby.hook.unmount();
     const ended = mount(input({ state: publicState({ status: "ended" }) }));
     rest();
@@ -453,7 +455,7 @@ describe("usePhoneGeeky", () => {
     // actividad cerrada: no hay actividad abierta, vale como slide
     expect(relevantWith(input({ state: withActivity({ activityPhase: "closed", timer: { endsAtMs: Date.now() + 15_000, totalSec: 15 } }) }))).toBe(true);
 
-    // La cuenta atrás de la actividad gana al cronómetro, como en la cabecera (pickClock); en la sala de espera cuenta «Empezamos en».
+    // La cuenta atrás de la actividad gana al cronómetro, como en la cabecera (pickClock).
     seen.calls = [];
     buzz.mockClear();
     const now = Date.now();
@@ -462,10 +464,14 @@ describe("usePhoneGeeky", () => {
     expect(events()).toEqual(["timerLast10", "timeUp"]);
     expect(buzz).toHaveBeenCalledTimes(1);
     both.hook.unmount();
+    // En la sala de espera, el «Empezamos en» no es un ejercicio: ni frases de últimos segundos ni vibración en
+    // cero (spec 9.8 «relevant» habla de un slide; las filas de la sala en 9.10 son solo lobby y poke).
     seen.calls = [];
+    buzz.mockClear();
     const lobby = mount(input({ state: lobbyState({ timer: { endsAtMs: Date.now() + 15_000, totalSec: 15 } }) }));
     act(() => vi.advanceTimersByTime(15_000));
-    expect(events()).toEqual(["lobbyEntered", "timerLast10", "timeUp"]);
+    expect(events()).toEqual(["lobbyEntered"]);
+    expect(buzz).not.toHaveBeenCalled();
     lobby.hook.unmount();
 
     // Sin reloj no queda ningún temporizador; con la sesión terminada el reloj ya no cuenta.

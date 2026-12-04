@@ -227,6 +227,32 @@ describe("ReportsPage", () => {
     expect(screen.getByText(`Última actividad: ${new Date(Date.UTC(2026, 0, 3, 15)).toLocaleString("es")}`)).toBeTruthy();
   });
 
+  it("cabecera con jerarquía: estado en ficha, fechas en una línea y «Borrar sesión» aparte en danger", () => {
+    renderPage();
+    const chip = document.querySelector("[data-chip]")!;
+    expect(chip.textContent).toBe("Finalizada");
+    expect(chip.className).toContain("bg-inverse");
+    const created = screen.getByText(`Creada: ${new Date(Date.UTC(2026, 0, 2, 15)).toLocaleString("es")}`);
+    const updated = screen.getByText(`Última actividad: ${new Date(Date.UTC(2026, 0, 3, 15)).toLocaleString("es")}`);
+    expect(created.parentElement).toBe(updated.parentElement);
+    expect(created.parentElement!.className).toContain("text-muted");
+    const remove = screen.getByRole("button", { name: "Borrar sesión" });
+    expect(remove.className).toContain("text-danger-fg!");
+    expect(remove.parentElement).not.toBe(screen.getByRole("button", { name: "Descargar CSV" }).parentElement);
+  });
+
+  it("una actividad moderada sin respuestas no repite tres listas vacías", () => {
+    records = records.filter((r) => !["a2", "a5", "a8"].includes((r as { activityId: string }).activityId));
+    renderPage();
+    for (const name of ["¿Comentarios?", "¿Palabras?", "¿Su póster?"]) {
+      const art = screen.getByRole("article", { name });
+      expect(within(art).queryByRole("region", { name: /^(Pendientes|Aprobados|Ocultos) \(/ }), name).toBeNull();
+    }
+    // El texto libre no tiene gráfica: dice que no hay respuestas; la nube ya lo dice su gráfica.
+    expect(within(screen.getByRole("article", { name: "¿Comentarios?" })).getByText("Sin respuestas todavía")).toBeTruthy();
+    expect(within(screen.getByRole("article", { name: "¿Palabras?" })).getAllByText("Sin respuestas todavía")).toHaveLength(1);
+  });
+
   it("si la sesión no existe muestra «La sesión ya no existe»", () => {
     sessionHook = { session: null, loaded: true, error: null, retry: vi.fn() };
     renderPage();

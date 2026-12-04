@@ -120,6 +120,9 @@ describe("ReactionBar", () => {
     render(<ReactionBar sessionId="s1" uid="u1" />);
     const nav = screen.getByRole("navigation", { name: "Reacciones" });
     for (const c of ["sticky", "bottom-0", "bg-surface", "gap-3"]) expect(nav.className.split(" ")).toContain(c);
+    // Con letra grande o zoom (menos de 360 px CSS) las teclas bajan a una segunda fila centrada en vez de salirse
+    // por los dos lados: la primera tecla siempre se alcanza y no hay desplazamiento lateral.
+    expect(nav.className.split(" ")).toEqual(expect.arrayContaining(["flex", "flex-wrap", "justify-center"]));
     for (const key of keys()) {
       const classes = key.className.split(" ");
       for (const c of ["h-12", "w-14", "focus-visible:focus-ring", "active:translate-y-(--drop-sm)"]) expect(classes).toContain(c);

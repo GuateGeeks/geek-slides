@@ -147,6 +147,39 @@ describe("serverClock", () => {
     expect(clock.serverNow()).toBe(T0 + 5000);
   });
 
+  it("avisa con el evento «gs:server-clock» cada vez que el desfase cambia; el mismo valor o uno raro no avisan", async () => {
+    const dispatched: string[] = [];
+    vi.stubGlobal("dispatchEvent", (event: Event) => {
+      dispatched.push(event.type);
+      return true;
+    });
+    try {
+      const clock = await load();
+      expect(clock.SERVER_CLOCK_EVENT).toBe("gs:server-clock");
+      clock.startServerClock();
+      emit(OFFSET, null);
+      expect(dispatched).toEqual([]);
+      // Un desfase que llega después de darse el reloj por asentado (3 s sin él) también avisa.
+      vi.advanceTimersByTime(4000);
+      emit(OFFSET, -60_000);
+      expect(dispatched).toEqual(["gs:server-clock"]);
+      emit(OFFSET, -60_000);
+      emit(OFFSET, "raro");
+      expect(dispatched).toHaveLength(1);
+      emit(OFFSET, 250);
+      expect(dispatched).toHaveLength(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("sin dispatchEvent (fuera de un navegador) el desfase se aplica igual y nada lanza", async () => {
+    const clock = await load();
+    clock.startServerClock();
+    expect(() => emit(OFFSET, 5000)).not.toThrow();
+    expect(clock.serverNow()).toBe(T0 + 5000);
+  });
+
   it("no deja temporizadores ni quita nunca sus oyentes", async () => {
     const clock = await load();
     clock.startServerClock();

@@ -6,7 +6,7 @@ type Snap = { val: () => unknown };
 type Listener = { path: string; next: (snap: Snap) => void; fail: (err: Error) => void; unsub: ReturnType<typeof vi.fn> };
 const clock = vi.hoisted(() => ({ connected: true }));
 /** Qué hace la siguiente escritura. La promesa no pasa por `vi.fn`: el espía la observaría y un rechazo sin manejar no se vería. */
-const sdk = vi.hoisted(() => ({ next: "ok" as "ok" | "reject" | "throw" }));
+const sdk = vi.hoisted(() => ({ next: "ok" as "ok" | "reject" | "throw" | "hold", acks: [] as Array<() => void> }));
 const set = vi.hoisted(() => vi.fn((..._a: unknown[]): void => undefined));
 const listeners = vi.hoisted(() => [] as Listener[]);
 vi.mock("firebase/database", () => ({
@@ -17,6 +17,8 @@ vi.mock("firebase/database", () => ({
     const outcome = sdk.next;
     sdk.next = "ok";
     if (outcome === "throw") throw new Error("boom");
+    // «hold»: la escritura queda sin acuse (corte que `.info/connected` no ve) hasta que la prueba la confirme.
+    if (outcome === "hold") return new Promise<void>((resolve) => void sdk.acks.push(resolve));
     return outcome === "reject" ? Promise.reject(new Error("PERMISSION_DENIED")) : Promise.resolve();
   },
   onValue: (r: { path: string }, next: Listener["next"], fail: Listener["fail"]) => {
@@ -44,6 +46,7 @@ beforeEach(() => {
   listeners.length = 0;
   set.mockReset();
   sdk.next = "ok";
+  sdk.acks.length = 0;
   vi.useFakeTimers();
   vi.setSystemTime(T0);
 });
@@ -74,14 +77,15 @@ describe("createQuickStatusSender", () => {
     sender.stop();
   });
 
-  it("dos escrituras seguidas quedan separadas al menos 1500 ms; «ninguno» se escribe, no se borra", () => {
+  it("dos escrituras seguidas quedan separadas al menos 1500 ms; «ninguno» se escribe, no se borra", async () => {
     const at: number[] = [];
     set.mockImplementation(() => void at.push(Date.now() - T0));
     const sender = createQuickStatusSender("S", "u");
     sender.set("perdido", 0, 0);
-    vi.advanceTimersByTime(STATUS_DEBOUNCE_MS);
+    // Con avance asíncrono: el acuse de cada escritura (una promesa) llega como en el navegador.
+    await vi.advanceTimersByTimeAsync(STATUS_DEBOUNCE_MS);
     sender.set("ninguno", 0, 0);
-    vi.advanceTimersByTime(STATUS_DEBOUNCE_MS);
+    await vi.advanceTimersByTimeAsync(STATUS_DEBOUNCE_MS);
     expect(at).toEqual([STATUS_DEBOUNCE_MS, 2 * STATUS_DEBOUNCE_MS]);
     expect(set.mock.calls[1]![1]).toEqual({ s: "ninguno", h: 0, v: 0, at: "TS" });
     sender.stop();
@@ -129,6 +133,48 @@ describe("createQuickStatusSender", () => {
     sender.stop();
   });
 
+  it("una escritura sin acuse (corte que .info/connected no ve) frena la siguiente: el último valor sale una vez, tras el acuse y a más de 1 s", async () => {
+    const sender = createQuickStatusSender("S", "u");
+    sdk.next = "hold";
+    sender.set("perdido", 2, 0);
+    await vi.advanceTimersByTimeAsync(STATUS_DEBOUNCE_MS);
+    expect(set).toHaveBeenCalledTimes(1);
+    // Durante el corte la persona cambia dos veces de idea: nada sale mientras la primera no tenga acuse.
+    sender.set("listo", 2, 0);
+    await vi.advanceTimersByTimeAsync(2_000);
+    sender.set("pregunta", 2, 0);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(set).toHaveBeenCalledTimes(1);
+    // Vuelve la red: llega el acuse. La siguiente escritura respeta la regla (`at + 1000 <= now`) contando desde él.
+    sdk.acks.shift()!();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1_099);
+    expect(set).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(STATUS_DEBOUNCE_MS);
+    expect(set).toHaveBeenCalledTimes(2);
+    expect(set.mock.calls[1]![1]).toEqual({ s: "pregunta", h: 2, v: 0, at: "TS" });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(set).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+    sender.stop();
+  });
+
+  it("cancel descarta lo pendiente sin detener el emisor («Limpiar» del panel)", async () => {
+    const sender = createQuickStatusSender("S", "u");
+    sender.set("listo", 0, 0);
+    expect(vi.getTimerCount()).toBe(1);
+    sender.cancel();
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(set).not.toHaveBeenCalled();
+    // Sigue vivo: un toque posterior sale con normalidad.
+    sender.set("perdido", 0, 0);
+    await vi.advanceTimersByTimeAsync(STATUS_DEBOUNCE_MS);
+    expect(set).toHaveBeenCalledTimes(1);
+    expect(set.mock.calls[0]![1]).toEqual({ s: "perdido", h: 0, v: 0, at: "TS" });
+    sender.stop();
+  });
+
   it("estado rápido: una escritura rechazada se pierde en silencio", async () => {
     const unhandled = vi.fn();
     process.on("unhandledRejection", unhandled);
@@ -136,15 +182,15 @@ describe("createQuickStatusSender", () => {
       sdk.next = "reject";
       const sender = createQuickStatusSender("S", "u");
       sender.set("listo", 0, 0);
-      vi.advanceTimersByTime(STATUS_DEBOUNCE_MS);
+      await vi.advanceTimersByTimeAsync(STATUS_DEBOUNCE_MS);
       expect(set).toHaveBeenCalledTimes(1);
       sdk.next = "throw";
       sender.set("perdido", 0, 0);
-      expect(() => vi.advanceTimersByTime(STATUS_DEBOUNCE_MS)).not.toThrow();
+      await expect(vi.advanceTimersByTimeAsync(STATUS_DEBOUNCE_MS)).resolves.not.toThrow();
       expect(set).toHaveBeenCalledTimes(2);
       // Tras un fallo la siguiente escribe con normalidad.
       sender.set("ninguno", 0, 0);
-      vi.advanceTimersByTime(STATUS_DEBOUNCE_MS);
+      await vi.advanceTimersByTimeAsync(STATUS_DEBOUNCE_MS);
       expect(set).toHaveBeenCalledTimes(3);
       vi.useRealTimers();
       await new Promise((resolve) => setTimeout(resolve, 10));

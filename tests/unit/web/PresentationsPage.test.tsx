@@ -154,6 +154,41 @@ describe("PresentationsPage", () => {
     expect(done.querySelector("[aria-hidden='true'] svg")).toBeTruthy();
   });
 
+  it("campo de archivo sin el botón nativo: tecla «Elegir archivo» en español y el input sigue accesible", async () => {
+    callFunction.mockResolvedValue({ presentationId: "p1", versionId: "v2" });
+    const u = setup();
+    const input = screen.getByLabelText("Importar presentación (JSON)") as HTMLInputElement;
+    expect(input.type).toBe("file");
+    // Oculto a la vista pero no al teclado ni al lector de pantalla.
+    expect(input.className.split(" ")).toContain("sr-only");
+    expect(input.className.split(" ")).toContain("peer");
+    expect(input.hasAttribute("hidden")).toBe(false);
+    expect(input.tabIndex).not.toBe(-1);
+    const trigger = screen.getByText("Elegir archivo").closest("label")!;
+    expect(trigger.htmlFor).toBe("import-file");
+    // El disparador es solo visual: el nombre del campo sigue siendo su etiqueta.
+    expect(trigger.getAttribute("aria-hidden")).toBe("true");
+    expect(trigger.className).toContain("peer-focus-visible:focus-ring");
+    expect(trigger.className).toContain("bg-surface-2");
+    // Deshabilitada (mientras se sube un archivo) no baja al pulsarla: se queda hundida como cualquier tecla apagada.
+    const triggerClasses = trigger.className.split(" ");
+    expect(triggerClasses).toContain("peer-disabled:active:translate-y-1");
+    expect(triggerClasses).toContain("peer-disabled:active:shadow-[0_2px_0_var(--color-edge)]");
+    // El nombre del archivo elegido se ve junto a la tecla.
+    await upload(u, JSON.stringify(deckWith()), "mi-charla.json");
+    expect(await screen.findByText("mi-charla.json")).toBeTruthy();
+  });
+
+  it("aviso de éxito con el ✓ en disco de tinta; títulos de tarjeta en Bricolage", async () => {
+    callFunction.mockResolvedValue({ presentationId: "p1", versionId: "v2" });
+    const u = setup();
+    expect(screen.getByText("IA en la educación").className).toContain("font-display");
+    await upload(u, JSON.stringify(deckWith()));
+    const done = await screen.findByRole("status");
+    const sign = done.querySelector("[aria-hidden='true']")!;
+    expect(sign.className.split(" ")).toEqual(expect.arrayContaining(["bg-ink", "text-success"]));
+  });
+
   it("errores del servidor: lista details.issues", async () => {
     rejectWith = new AppError("INVALID_ARGUMENT", { issues: ["slides[0]: mal"] });
     const u = setup();

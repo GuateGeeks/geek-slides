@@ -214,6 +214,76 @@ describe("useCheerRunning", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("un desfase que llega tras el asentamiento de 3 s vuelve a medir: la ronda que parecía terminada aparece", () => {
+    // Teléfono con el reloj 1 min adelantado: sin desfase todavía, la ronda de 10 s parece vencida hace 50 s.
+    const cheer: CheerState = { id: 7, endsAtMs: Date.now() - 60_000 + 10_000, totalSec: 10 };
+    let renders = 0;
+    const { result, unmount } = renderHook(() => {
+      renders += 1;
+      return useCheerRunning(cheer);
+    });
+    expect(result.current).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+    const before = renders;
+    // Llega el desfase real: el reloj avisa con su evento y el gancho vuelve a pintar y arma el final.
+    clock.offsetMs = -60_000;
+    act(() => void window.dispatchEvent(new Event("gs:server-clock")));
+    expect(result.current).toBe(true);
+    expect(renders).toBe(before + 1);
+    expect(delays()).toEqual([10_000]);
+    expect(vi.getTimerCount()).toBe(1);
+    advance(10_000);
+    expect(result.current).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+    unmount();
+    // Desmontado ya no escucha: el aviso no pinta ni arma nada.
+    act(() => void window.dispatchEvent(new Event("gs:server-clock")));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("con el reloj atrasado, el desfase que llega tarde apaga la tarjeta sin esperar al temporizador viejo", () => {
+    const cheer = cheerIn(10_000);
+    const { result } = mount(cheer);
+    delays();
+    advance(2_000);
+    expect(result.current).toBe(true);
+    // El servidor va 30 s por delante: la ronda terminó hace 22 s.
+    clock.offsetMs = 30_000;
+    act(() => void window.dispatchEvent(new Event("gs:server-clock")));
+    expect(result.current).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("sin cheer no escucha el aviso del reloj", () => {
+    let renders = 0;
+    renderHook(() => {
+      renders += 1;
+      return useCheerRunning(null);
+    });
+    const before = renders;
+    act(() => void window.dispatchEvent(new Event("gs:server-clock")));
+    expect(renders).toBe(before);
+  });
+
+  it("un final a más de 2^31 ms deja un solo temporizador topado y no vuelve a pintar en bucle (reloj muy atrasado)", () => {
+    const MAX = 2_147_483_647;
+    let renders = 0;
+    const cheer = cheerIn(MAX + 5_000);
+    const { result } = renderHook(() => {
+      renders += 1;
+      return useCheerRunning(cheer);
+    });
+    const before = renders;
+    expect(result.current).toBe(true);
+    expect(delays()).toEqual([MAX]);
+    expect(vi.getTimerCount()).toBe(1);
+    advance(1_000);
+    // Nada se disparó antes de tiempo: ni repintados ni temporizadores nuevos.
+    expect(renders).toBe(before);
+    expect(delays()).toEqual([]);
+    expect(vi.getTimerCount()).toBe(1);
+  });
+
   it("en StrictMode queda un solo temporizador y se limpia al desmontar", () => {
     const cheer = cheerIn(10_000);
     const { result, unmount } = renderHook(() => useCheerRunning(cheer), { wrapper: StrictMode });

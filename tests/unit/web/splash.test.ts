@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installMatchMedia, REDUCED_MOTION_QUERY } from "../helpers/domShims";
 
@@ -157,5 +158,35 @@ describe("installSplashGuards", () => {
     window.dispatchEvent(new Event("error"));
     expect(splash.isConnected).toBe(false);
     expect(splash.hasAttribute("data-leaving")).toBe(false);
+  });
+});
+
+describe("salida (b) antes que el resto de la app", () => {
+  it("si #splash ya está en la página al cargarse el módulo, instala los guardias por sí solo", async () => {
+    const add = vi.spyOn(window, "addEventListener");
+    const splash = addSplash();
+    const { installSplashGuards } = await load();
+    const types = add.mock.calls.map(([type]) => type);
+    expect(types.filter((type) => type === "error")).toHaveLength(1);
+    expect(types.filter((type) => type === "unhandledrejection")).toHaveLength(1);
+    // la llamada explícita de main.tsx ya no añade nada
+    installSplashGuards();
+    expect(add.mock.calls).toHaveLength(types.length);
+    // un módulo que lanza al cargar llega a window como «error»: el splash se va al instante
+    window.dispatchEvent(new Event("error"));
+    expect(splash.isConnected).toBe(false);
+  });
+
+  it("sin #splash al cargarse (jsdom, otra página) no instala nada por su cuenta", async () => {
+    const add = vi.spyOn(window, "addEventListener");
+    await load();
+    expect(add.mock.calls.map(([type]) => type).filter((type) => type === "error" || type === "unhandledrejection")).toEqual([]);
+  });
+
+  it("main.tsx carga ./app/splash antes que ./app/App y que cualquier otro módulo", () => {
+    const main = readFileSync("src/main.tsx", "utf8");
+    const imports = [...main.matchAll(/^import\s+(?:[^"';]*\s+from\s+)?["']([^"']+)["'];?$/gm)].map((m) => m[1]);
+    expect(imports[0]).toBe("./app/splash");
+    expect(imports).toContain("./app/App");
   });
 });

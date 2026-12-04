@@ -102,6 +102,65 @@ describe("startPresence", () => {
     expect(pathOf(remove.mock.calls.at(-1))).toBe(paths[2]);
   });
 
+  it("al recargar, la clave nueva evita la de la carga anterior (guardada en sessionStorage, sin el uid)", async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+    try {
+      // El azar devuelve siempre 0x00 salvo cuando se le pide otra tirada.
+      const rolls = [0, 0, 0.5];
+      let i = 0;
+      vi.spyOn(Math, "random").mockImplementation(() => rolls[Math.min(i++, rolls.length - 1)]!);
+      const first = startPresence("S1", "u1");
+      connectedCb({ val: () => true });
+      releaseRemoveReg();
+      await tick();
+      expect(pathOf(set.mock.calls.at(-1))).toBe("liveSessions/S1/presence/u1/00");
+      expect([...store.entries()]).toEqual([["gs.presenceKey.S1", "00"]]);
+      // Recarga: la página nueva empieza de cero, pero la clave anterior sigue en la pestaña.
+      first();
+      const second = startPresence("S1", "u1");
+      connectedCb({ val: () => true });
+      releaseRemoveReg();
+      await tick();
+      expect(pathOf(set.mock.calls.at(-1))).toBe("liveSessions/S1/presence/u1/80");
+      expect(store.get("gs.presenceKey.S1")).toBe("80");
+      second();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("un sessionStorage que lanza no impide la presencia, y un azar que repite siempre no se queda en bucle", async () => {
+    vi.stubGlobal("sessionStorage", {
+      getItem: () => {
+        throw new Error("SecurityError");
+      },
+      setItem: () => {
+        throw new Error("SecurityError");
+      },
+    });
+    try {
+      vi.spyOn(Math, "random").mockReturnValue(0);
+      const stop = startPresence("S1", "u1");
+      for (let round = 0; round < 2; round++) {
+        connectedCb({ val: () => true });
+        releaseRemoveReg();
+        await tick();
+        connectedCb({ val: () => false });
+      }
+      const keys = set.mock.calls.map((call) => pathOf(call).slice(-2));
+      expect(keys).toHaveLength(2);
+      expect(keys[0]).not.toBe(keys[1]);
+      for (const key of keys) expect(key).toMatch(/^[0-9a-f]{2}$/);
+      stop();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("la clave nunca sale del rango 00..ff aunque el azar devuelva un extremo", async () => {
     for (const roll of [0, 0.999999999, 1 - Number.EPSILON]) {
       set.mockClear();

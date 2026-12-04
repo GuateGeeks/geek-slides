@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Chip } from "../../components/Chip";
 import { serverNow } from "../../lib/serverClock";
 import { useNow } from "../../lib/useNow";
@@ -27,8 +28,23 @@ function Remaining({ endsAtMs }: { endsAtMs: number }) {
  * Solo pinta lo que recibe de `useCheerMeter`: el nivel llena 24 celdas de izquierda a derecha y el pico queda
  * marcado en una celda y escrito en número (el color nunca va solo). El pico es de esta ronda y de esta sala:
  * nunca se presenta como una clasificación.
+ *
+ * `mascot` es Geeky cuando le toca el hueco `meter` (M29): a la izquierda del título, con su globo. Es decorativo
+ * (`aria-hidden`): el valor del medidor lo siguen diciendo `aria-valuenow` y `aria-valuetext`.
  */
-export function CheerMeter({ level, peak, running, endsAtMs }: { level: number; peak: number; running: boolean; endsAtMs: number }) {
+export function CheerMeter({
+  level,
+  peak,
+  running,
+  endsAtMs,
+  mascot,
+}: {
+  level: number;
+  peak: number;
+  running: boolean;
+  endsAtMs: number;
+  mascot?: ReactNode;
+}) {
   const now = percent(level);
   const best = percent(peak);
   const lit = cellsFor(now);
@@ -45,6 +61,7 @@ export function CheerMeter({ level, peak, running, endsAtMs }: { level: number; 
       data-running={running}
       className="absolute inset-x-0 bottom-0 z-30 flex h-[clamp(9rem,20vh,14rem)] items-center gap-[2.5vw] border-t-(length:--stroke-quiet) border-line bg-surface ps-[max(var(--reaction-lane),5.83vw)] pe-[2.5vw] text-fg"
     >
+      {mascot ? <div className="flex shrink-0 items-center [--geeky-md:clamp(6rem,8vw,9.5rem)]">{mascot}</div> : null}
       <div className="grid shrink-0 justify-items-start gap-[1.4vh]">
         <p className="font-display text-[clamp(2rem,3.3vw,4rem)] leading-none font-extrabold font-stretch-[88%]">Aplausómetro</p>
         {running ? <Remaining endsAtMs={endsAtMs} /> : <Chip className={STATUS}>Ronda terminada</Chip>}

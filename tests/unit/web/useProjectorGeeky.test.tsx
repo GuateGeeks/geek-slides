@@ -119,11 +119,12 @@ describe("useProjectorGeeky", () => {
     expect(live.direction()).toEqual({ action: "idle", playKey: 0, mood: "neutral", say: null, announce: false });
     live.hook.unmount();
 
-    // La frase de la sala de espera pertenece a su momento; el reposo de la sala es `happy` y el del final, `love`.
+    // La frase de la sala de espera pertenece a su momento. En el proyector el reposo de la sala es `neutral`, no
+    // `happy`: con los párpados de `happy` Geeky se veía aburrido junto al código (V-proyector-4). El del final, `love`.
     const lobby = mount(input({ state: publicState({ status: "lobby", currentSlideId: null }), screen: "lobby" }));
     expect(linesOf("projectorLobby")).toContain(lobby.direction().say);
     rest();
-    expect(lobby.direction()).toMatchObject({ action: "idle", mood: "happy" });
+    expect(lobby.direction()).toMatchObject({ action: "idle", mood: "neutral" });
     lobby.hook.unmount();
     const ended = mount(input({ state: publicState({ status: "ended" }), screen: "ended" }));
     rest();
@@ -182,6 +183,38 @@ describe("useProjectorGeeky", () => {
     show(input({ state: publicState({ revision: 2 }), screen: "live", connected: 53 }));
     show(input({ state: publicState({ revision: 2 }), screen: "live", connected: 60 }));
     expect(events()).not.toContain("arrival");
+  });
+
+  it("sala de espera: vuelve a ofrecer una frase de projectorLobby cada 15 s, 8 veces como mucho desde la última entrada o llegada (V-proyector-4)", () => {
+    const lobbyState = publicState({ status: "lobby", currentSlideId: null });
+    const lobby = (connected: number): Input => input({ state: lobbyState, screen: "lobby", connected });
+    const offers = () => events().filter((type) => type === "lobbyEntered").length;
+    const { show, direction } = mount(lobby(0));
+    expect(offers()).toBe(1);
+    const first = direction().say;
+    act(() => vi.advanceTimersByTime(14_999));
+    expect(offers()).toBe(1);
+    act(() => vi.advanceTimersByTime(1));
+    expect(offers()).toBe(2);
+    // saluda otra vez con otra frase del mismo momento (el turno del banco avanza)
+    expect(direction().action).toBe("greet");
+    expect(linesOf("projectorLobby")).toContain(direction().say);
+    expect(direction().say).not.toBe(first);
+    // y se detiene: 8 ofertas tras la entrada, ninguna más aunque la sala siga abierta
+    for (let i = 0; i < 20; i++) act(() => vi.advanceTimersByTime(15_000));
+    expect(offers()).toBe(1 + 8);
+    // una llegada reinicia la cuenta: la siguiente oferta llega 15 s después de la llegada
+    show(lobby(1));
+    show(lobby(2));
+    expect(events()).toContain("arrival");
+    act(() => vi.advanceTimersByTime(14_999));
+    expect(offers()).toBe(9);
+    act(() => vi.advanceTimersByTime(1));
+    expect(offers()).toBe(10);
+    // fuera de la sala de espera no hay ofertas
+    show(input({ state: publicState({ revision: 2 }), screen: "live" }));
+    for (let i = 0; i < 10; i++) act(() => vi.advanceTimersByTime(15_000));
+    expect(offers()).toBe(10);
   });
 
   it("responsesArriving cuando crece count tras loaded, con base por actividad", () => {
@@ -304,17 +337,16 @@ describe("useProjectorGeeky", () => {
     act(() => vi.advanceTimersByTime(10_000));
     expect(events()).toEqual(["timerLast10", "timeUp"]);
 
-    // Sin reloj no hay temporizadores de reloj; en la sala de espera cuenta el cronómetro «Empezamos en».
+    // Sin reloj no hay temporizadores de reloj; el cronómetro «Empezamos en» de la sala de espera tampoco tiene
+    // momentos (M28): sus frases son de un ejercicio, no del inicio de la charla.
     seen.calls = [];
     rest();
     show(input({ state: publicState({ revision: 2 }) }));
     expect(vi.getTimerCount()).toBe(0);
     const now = Date.now();
     show(input({ state: publicState({ status: "lobby", currentSlideId: null, revision: 3, timer: { endsAtMs: now + 15_000, totalSec: 15 } }), screen: "lobby" }));
-    act(() => vi.advanceTimersByTime(5_000));
-    expect(events()).toContain("timerLast10");
-    act(() => vi.advanceTimersByTime(10_000));
-    expect(events()).toContain("timeUp");
+    act(() => vi.advanceTimersByTime(15_000));
+    expect(events().filter((type) => type === "timerLast10" || type === "timeUp")).toEqual([]);
     // pantallas sin reloj a la vista: ni «Gracias» ni un fallo programan nada
     seen.calls = [];
     rest(20_000);

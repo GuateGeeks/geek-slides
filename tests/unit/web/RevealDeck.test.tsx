@@ -76,6 +76,23 @@ describe("RevealDeck", () => {
     expect(sec("encabezado").querySelector("h2")).toBeNull();
     expect(sec("encabezado").querySelectorAll("h1")).toHaveLength(1);
   });
+  it("un slide de contenido corto (la pregunta de una actividad) lleva data-short; uno con lista o texto largo, no", () => {
+    const body = (id: string, h: number, text: string, layout?: string) => ({ ...mk(id, h, 0), ...(layout ? { layout } : {}), content: { type: "markdown", body: text } });
+    const slides = [
+      body("pregunta", 0, "# ¿Dónde tendrá mayor impacto la IA?"),
+      body("indicacion", 1, "Responde en tu teléfono."),
+      body("vacio", 2, ""),
+      body("lista", 3, "- Uno\n- Dos"),
+      body("numerada", 4, "1. Uno\n2. Dos"),
+      body("dos", 5, "Un párrafo.\n\nOtro párrafo."),
+      body("largo", 6, "x".repeat(91)),
+      body("portada", 7, "Corto", "title"),
+    ] as Slide[];
+    const { container } = render(<RevealDeck slides={slides} h={0} v={0} />);
+    const short = (id: string) => container.querySelector(`section[data-slide-id="${id}"]`)!.hasAttribute("data-short");
+    expect(["pregunta", "indicacion", "vacio"].map(short)).toEqual([true, true, true]);
+    expect(["lista", "numerada", "dos", "largo", "portada"].map(short)).toEqual([false, false, false, false, false]);
+  });
   it("el kicker se pinta como texto, nunca como HTML", () => {
     const s = { ...mk("x", 0, 0), layout: "title", kicker: "<img src=x onerror=alert(1)>" } as Slide;
     const { container } = render(<RevealDeck slides={[s]} h={0} v={0} />);

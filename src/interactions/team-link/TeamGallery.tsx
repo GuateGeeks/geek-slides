@@ -16,7 +16,23 @@ interface GalleryCard {
 }
 
 // Tarjeta de entrega: `surface-2` con el borde de las piezas de resultados (0.08em, mínimo 2 px). No se pulsa: sin caída.
-const CARD = "rounded-[1em] border-[length:max(0.08em,2px)] border-line bg-surface-2";
+// A la izquierda lleva la franja del color de su equipo (`TeamStrip`): el relleno deja sitio con `pl-[1.5em]`.
+const CARD = "relative overflow-hidden rounded-[1em] border-[length:max(0.08em,2px)] border-line bg-surface-2 pl-[1.5em]!";
+
+/**
+ * Franja del equipo (V-herramientas-18): borde izquierdo grueso en el relleno del equipo con el contorno `edge` de todo
+ * relleno de equipo (spec 7.3). Decorativa: el equipo ya lo dicen su número y su nombre.
+ */
+function TeamStrip({ color }: { color: TeamColor }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-team-strip=""
+      className="absolute inset-y-0 left-0 w-[0.6em] border-r-2 border-edge"
+      style={{ backgroundColor: color.bg }}
+    />
+  );
+}
 
 function domainOf(url: string): string {
   try {
@@ -75,6 +91,7 @@ export function TeamGallery({ results, teams, stage = false }: { results: Activi
       <ul className="grid h-full min-h-0 auto-rows-fr gap-[0.8em]" style={{ gridTemplateColumns: `repeat(${stageColumns(cards.length)}, minmax(0, 1fr))` }}>
         {cards.map((c) => (
           <li key={c.id} className={`flex min-h-0 min-w-0 flex-col gap-[0.4em] p-[0.8em] ${CARD}`}>
+            <TeamStrip color={c.color} />
             <CardTitle card={c} />
             {c.entry ? (
               <>
@@ -97,6 +114,7 @@ export function TeamGallery({ results, teams, stage = false }: { results: Activi
     <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15em),1fr))] gap-[1em]">
       {cards.map((c) => (
         <li key={c.id} className={`grid grid-cols-[minmax(0,1fr)] content-start gap-[0.5em] p-[1em] ${CARD}`}>
+          <TeamStrip color={c.color} />
           <CardTitle card={c} />
           {c.entry ? (
             <>

@@ -5,6 +5,7 @@ import { Button, buttonClasses } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Chip } from "../../components/Chip";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { CARD_TITLE } from "../../components/Layout";
 import { QrCode } from "../../components/QrCode";
 import { Ribbon } from "../../components/Ribbon";
 import { RoomClock } from "../../components/RoomClock";
@@ -32,14 +33,13 @@ type Params = Record<string, unknown>;
 
 /** Un enlace con aspecto de tecla quieta («Abrir proyector», «Ver reporte»). */
 const LINK_CLASS = buttonClasses("ghost");
-/** Título de tarjeta o de tramo lateral: Bricolage 800 algo condensada (spec 7.2). */
-const CARD_TITLE = "font-display leading-[1.1] font-extrabold font-stretch-[88%]";
 /** Casilla nativa con el color de la marca (spec 11.3). */
 const CHECKBOX = "size-6 shrink-0 accent-secondary focus-visible:focus-ring";
 const TOGGLE = "flex min-h-11 items-center gap-3 font-medium has-[:disabled]:text-muted";
 
-const STATUS: Record<SessionStatus, { label: string; tone: "quiet" | "success" | "inverse" }> = {
-  lobby: { label: "Sala de espera", tone: "quiet" },
+const STATUS: Record<SessionStatus, { label: string; tone: "quiet" | "success" | "inverse"; dot?: "warning" }> = {
+  // El punto distingue la ficha de una tecla deshabilitada: es un estado, no algo que se pulsa.
+  lobby: { label: "Sala de espera", tone: "quiet", dot: "warning" },
   live: { label: "En vivo", tone: "success" },
   ended: { label: "Finalizada", tone: "inverse" },
 };
@@ -50,19 +50,37 @@ const MODERATION_HEADING: Record<string, string> = {
   "team-link": "Entregas recibidas",
 };
 
-/** Un campo donde las flechas mueven el cursor: ahí no navegan. */
+/**
+ * Controles `<input>` que no usan las flechas: con el foco en ellos (tras pulsar una casilla) los atajos siguen valiendo.
+ * `radio` no está: las flechas lo mueven por su grupo.
+ */
+const ARROWLESS_INPUTS = new Set(["checkbox", "button", "submit", "reset", "file", "color", "image"]);
+
+/** Un campo donde las flechas mueven el cursor o cambian el valor: ahí no navegan. */
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return true;
+  if (target instanceof HTMLInputElement) return !ARROWLESS_INPUTS.has(target.type);
+  if (["TEXTAREA", "SELECT"].includes(target.tagName)) return true;
   const editable = target.closest("[contenteditable]");
   return target.isContentEditable || (editable !== null && editable.getAttribute("contenteditable") !== "false");
 }
 
-/** Borra lo efímero de RTDB (estado rápido, reacciones y aplausos) como mucho una vez por sesión. No espera ni falla. */
+/**
+ * Segunda pasada de la limpieza final. Los teléfonos dejan de escribir cuando su oyente trae «ended», que llega un
+ * poco después del comando: una reacción o un estado rápido en vuelo vuelve a crear su nodo tras el primer borrado.
+ */
+const LATE_CLEAN_MS = 5_000;
+
+/**
+ * Borra lo efímero de RTDB (estado rápido, reacciones y aplausos) una vez por sesión, y otra vez `LATE_CLEAN_MS`
+ * después para lo que llegó tarde. No espera ni falla. La segunda pasada no se cancela al desmontar: tras «Finalizar»
+ * lo habitual es pulsar «Ver reporte» enseguida, y un borrado en RTDB no toca la página.
+ */
 function cleanLiveOnce(cleaned: { current: string | null }, sessionId: string) {
   if (cleaned.current === sessionId) return;
   cleaned.current = sessionId;
   clearLiveNodes(sessionId);
+  setTimeout(() => clearLiveNodes(sessionId), LATE_CLEAN_MS);
 }
 
 export function ControlPage() {
@@ -177,8 +195,133 @@ export function ControlPage() {
   const activityOpen = state?.activityPhase === "open";
   const nextIsPublish = !activityOpen && state?.resultsVisible === false && records.length > 0;
   const nextIsOpen = !activityOpen && state?.resultsVisible === false && records.length === 0;
+  // Una sola tecla primaria en todo el panel: si la siguiente acción está en la sala de espera («Iniciar») o en la
+  // tarjeta de actividad, «Siguiente» queda quieta (sigue a mano, pero no invita a saltarse cerrar o publicar).
+  const cardHasPrimary = showActivityControls && (activityOpen || nextIsPublish || nextIsOpen);
+  const nextIsPrimary = !canStart && !cardHasPrimary;
   const reactionsOn = state?.reactionsEnabled ?? true;
   const teamsFormed = (session?.teamsFormed ?? false) || (state?.teams ?? null) !== null;
+
+  // Con resultados que mirar mientras la sala responde (`resultsFirst`), la zona bajo la isla se parte en dos columnas
+  // en laptop: actividad y resultados a un lado, notas y casillas al otro, para que los votos y el guion del momento
+  // entren a la vez en la primera pantalla. Sin resultados, las notas siguen bajo la isla y las casillas dentro de la
+  // tarjeta. En pantalla estrecha cada pieza conserva su `order`.
+  const showModeration = moderated && !!interaction && !!state?.activity;
+  const showPrivate = interaction?.type !== "free-text" && !!privateResults && !!Results && !!state?.activity;
+  const resultsFirst = showModeration || showPrivate;
+  const notesSection = current?.notes ? (
+    <section aria-labelledby="notes-heading" className="order-2 grid gap-1 rounded-card border-(length:--stroke-quiet) border-warning bg-surface-2 p-5 lg:order-none">
+      <h2 id="notes-heading" className="text-sm font-bold text-warning-fg">
+        Notas privadas
+      </h2>
+      <p className="whitespace-pre-wrap text-lg leading-relaxed">{current.notes}</p>
+    </section>
+  ) : null;
+  const toggles = (
+    <>
+      <label className={TOGGLE}>
+        <input
+          type="checkbox"
+          className={CHECKBOX}
+          checked={state?.liveResults ?? false}
+          disabled={off || !canEnd}
+          onChange={() => void run("setLiveResults", { enabled: !(state?.liveResults ?? false) })}
+        />
+        Resultados en vivo en el proyector
+      </label>
+      {/* Vale en la sala de espera y en vivo (spec 10.1). Un estado público anterior no trae el campo: encendidas. */}
+      <label className={TOGGLE}>
+        <input
+          type="checkbox"
+          className={CHECKBOX}
+          checked={reactionsOn}
+          disabled={off || !canEnd}
+          onChange={() => void run("setReactions", { enabled: !reactionsOn })}
+        />
+        Reacciones en el proyector
+      </label>
+      {moderated && (
+        <label className={TOGGLE}>
+          <input
+            type="checkbox"
+            className={CHECKBOX}
+            checked={session?.autoApproveText === true}
+            disabled={off || !canEnd}
+            onChange={() => void run("setAutoApprove", { enabled: session?.autoApproveText !== true })}
+          />
+          Aprobar textos automáticamente
+        </label>
+      )}
+    </>
+  );
+  const activitySection = (
+    <section aria-labelledby="activity-heading" className="order-3 lg:order-none">
+      <Card className="grid gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h2 id="activity-heading" className={`text-xl ${CARD_TITLE}`}>
+            {interaction ? TYPE_LABEL[interaction.type] : current?.scoreboard ? "Tabla de puntos" : "Actividad"}
+          </h2>
+          <p className="numerals font-semibold">{responsesError ? "Respuestas: no disponible" : `Respuestas: ${records.length}`}</p>
+        </div>
+        {interaction ? (
+          <p className="break-words text-lg">{interaction.prompt}</p>
+        ) : (
+          !current?.scoreboard && <p className="text-muted">Este slide no tiene actividad.</p>
+        )}
+        {showActivityControls && (
+          <div className="flex flex-wrap gap-2">
+            {activityOpen ? (
+              <Button disabled={off || !hasActivity} onClick={() => void run("closeActivity")}>
+                Cerrar actividad
+              </Button>
+            ) : (
+              <Button variant={nextIsOpen ? "primary" : "ghost"} disabled={off || !hasActivity} onClick={() => void run("openActivity")}>
+                Abrir actividad
+              </Button>
+            )}
+            {state?.resultsVisible ? (
+              <Button variant="ghost" disabled={off || !hasActivity} onClick={() => void run("hideResults")}>
+                Ocultar resultados
+              </Button>
+            ) : (
+              <Button variant={nextIsPublish ? "primary" : "ghost"} disabled={off || !hasActivity} onClick={() => void run("publishResults")}>
+                Publicar resultados
+              </Button>
+            )}
+            {state?.resultsVisible && (
+              <Button variant="ghost" disabled={off || !hasActivity} onClick={() => void run("refreshResults")}>
+                Actualizar resultados
+              </Button>
+            )}
+          </div>
+        )}
+        {current?.scoreboard && (
+          <Button variant="ghost" disabled={off || !live} onClick={() => void run("refreshResults")} className="justify-self-start">
+            Actualizar tabla
+          </Button>
+        )}
+        {!resultsFirst && <div className="grid gap-1 border-t-(length:--stroke-quiet) border-line pt-3">{toggles}</div>}
+      </Card>
+    </section>
+  );
+  const codePart = (
+    <SidePart title={status === "ended" ? "Sesión" : "Código para unirse"} order="order-12">
+      {status === "ended" ? (
+        <p className="text-xl font-bold">Sesión finalizada</p>
+      ) : (
+        session && (
+          <div className="grid justify-items-start gap-3">
+            {/* El código va en Atkinson 800 (spec 7.2): su cero con barra no se confunde con la «O». */}
+            <p className="font-sans text-4xl font-extrabold tracking-[0.2em]" aria-label="Código de la sesión">
+              {session.joinCode}
+            </p>
+            <QrCode value={joinUrl(session.joinCode)} label={`Código QR para unirse: ${joinUrl(session.joinCode)}`} size={168} />
+          </div>
+        )
+      )}
+      <ConnectedCount sessionId={sessionId} />
+    </SidePart>
+  );
 
   return (
     <section className="grid gap-5" aria-label="Panel del presentador">
@@ -186,7 +329,9 @@ export function ControlPage() {
         <h1 className={`min-w-0 flex-1 basis-64 break-words text-2xl text-balance sm:text-3xl ${CARD_TITLE}`}>{version?.title ?? "Panel del presentador"}</h1>
         {state && (
           <>
-            <Chip tone={STATUS[state.status].tone}>{STATUS[state.status].label}</Chip>
+            <Chip tone={STATUS[state.status].tone} dot={STATUS[state.status].dot} className="sm:mr-2">
+              {STATUS[state.status].label}
+            </Chip>
             <div className="flex flex-wrap gap-2">
               <a href={`/present/${sessionId}`} target="_blank" rel="noreferrer" className={LINK_CLASS}>
                 Abrir proyector
@@ -236,13 +381,14 @@ export function ControlPage() {
               {/* En un slide con límite de tiempo la fila reserva el alto de la ficha del reloj: al abrir la actividad
                   nada baja bajo el dedo. */}
               <div className={`flex items-center justify-between gap-3 ${interaction?.timeLimitSeconds != null ? "min-h-16" : ""}`.trim()}>
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                   <h2 id="now-heading" className="text-sm font-semibold text-muted">
                     Slide actual
                   </h2>
+                  {/* La posición es lo primero que se busca en la isla (maqueta: «26 de 52»): grande y en tinta. */}
                   {currentIndex >= 0 && (
-                    <p className="numerals text-muted">
-                      <span className="font-bold text-fg">{currentIndex + 1}</span> de {ordered.length}
+                    <p className="numerals text-lg font-semibold text-fg">
+                      <span className="font-extrabold">{currentIndex + 1}</span> de {ordered.length}
                     </p>
                   )}
                 </div>
@@ -276,131 +422,70 @@ export function ControlPage() {
                 <Button size="lg" variant="ghost" disabled={off || !live || !prevId} onClick={() => void run("navigate", { targetSlideId: prevId })}>
                   Anterior
                 </Button>
-                <Button size="lg" disabled={off || !live || !nextId} onClick={() => void run("navigate", { targetSlideId: nextId })} className="min-w-40">
+                <Button
+                  size="lg"
+                  variant={nextIsPrimary ? "primary" : "ghost"}
+                  disabled={off || !live || !nextId}
+                  onClick={() => void run("navigate", { targetSlideId: nextId })}
+                  className="min-w-40"
+                >
                   Siguiente
                 </Button>
                 <p className="ml-auto text-sm text-muted">Atajos: ← →</p>
               </div>
             </section>
 
-            {current?.notes && (
-              <section aria-labelledby="notes-heading" className="order-2 grid gap-1 rounded-card border-(length:--stroke-quiet) border-warning bg-surface-2 p-5 lg:order-none">
-                <h2 id="notes-heading" className="text-sm font-bold text-warning-fg">
-                  Notas privadas
-                </h2>
-                <p className="whitespace-pre-wrap text-lg leading-relaxed">{current.notes}</p>
-              </section>
-            )}
+            {!resultsFirst && notesSection}
 
-            <section aria-labelledby="activity-heading" className="order-3 lg:order-none">
-              <Card className="grid gap-4">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <h2 id="activity-heading" className={`text-xl ${CARD_TITLE}`}>
-                    {interaction ? TYPE_LABEL[interaction.type] : current?.scoreboard ? "Tabla de puntos" : "Actividad"}
-                  </h2>
-                  <p className="numerals font-semibold">{responsesError ? "Respuestas: no disponible" : `Respuestas: ${records.length}`}</p>
-                </div>
-                {interaction ? (
-                  <p className="break-words text-lg">{interaction.prompt}</p>
-                ) : (
-                  !current?.scoreboard && <p className="text-muted">Este slide no tiene actividad.</p>
-                )}
-                {showActivityControls && (
-                  <div className="flex flex-wrap gap-2">
-                    {activityOpen ? (
-                      <Button disabled={off || !hasActivity} onClick={() => void run("closeActivity")}>
-                        Cerrar actividad
-                      </Button>
-                    ) : (
-                      <Button variant={nextIsOpen ? "primary" : "ghost"} disabled={off || !hasActivity} onClick={() => void run("openActivity")}>
-                        Abrir actividad
-                      </Button>
-                    )}
-                    {state.resultsVisible ? (
-                      <Button variant="ghost" disabled={off || !hasActivity} onClick={() => void run("hideResults")}>
-                        Ocultar resultados
-                      </Button>
-                    ) : (
-                      <Button variant={nextIsPublish ? "primary" : "ghost"} disabled={off || !hasActivity} onClick={() => void run("publishResults")}>
-                        Publicar resultados
-                      </Button>
-                    )}
-                    {state.resultsVisible && (
-                      <Button variant="ghost" disabled={off || !hasActivity} onClick={() => void run("refreshResults")}>
-                        Actualizar resultados
-                      </Button>
-                    )}
-                  </div>
-                )}
-                {current?.scoreboard && (
-                  <Button disabled={off || !live} onClick={() => void run("refreshResults")} className="justify-self-start">
-                    Actualizar tabla
-                  </Button>
-                )}
-                <div className="grid gap-1 border-t-(length:--stroke-quiet) border-line pt-3">
-                  <label className={TOGGLE}>
-                    <input
-                      type="checkbox"
-                      className={CHECKBOX}
-                      checked={state.liveResults}
-                      disabled={off || !canEnd}
-                      onChange={() => void run("setLiveResults", { enabled: !state.liveResults })}
-                    />
-                    Resultados en vivo en el proyector
-                  </label>
-                  {/* Vale en la sala de espera y en vivo (spec 10.1). Un estado público anterior no trae el campo: encendidas. */}
-                  <label className={TOGGLE}>
-                    <input
-                      type="checkbox"
-                      className={CHECKBOX}
-                      checked={reactionsOn}
-                      disabled={off || !canEnd}
-                      onChange={() => void run("setReactions", { enabled: !reactionsOn })}
-                    />
-                    Reacciones en el proyector
-                  </label>
-                  {moderated && (
-                    <label className={TOGGLE}>
-                      <input
-                        type="checkbox"
-                        className={CHECKBOX}
-                        checked={session?.autoApproveText === true}
-                        disabled={off || !canEnd}
-                        onChange={() => void run("setAutoApprove", { enabled: session?.autoApproveText !== true })}
-                      />
-                      Aprobar textos automáticamente
-                    </label>
+            {resultsFirst ? (
+              // En laptop, dos columnas bajo la isla: a la izquierda la actividad, su moderación y sus resultados; a la
+              // derecha el guion de ese momento y las casillas. Así los votos y las notas entran a la vez en la primera
+              // pantalla. Con moderación (nube, textos, entregas), aprobar es la tarea en vivo: la moderación va justo
+              // tras la tarjeta, con alto acotado en laptop (la lista se desplaza dentro), y los resultados privados
+              // debajo. Si fueran antes, cada aprobación haría crecer la nube y empujaría la lista bajo el puntero, y
+              // ocho tarjetas de entregas la dejarían bajo el pliegue (I3). Sin moderación, los resultados van justo
+              // tras la tarjeta. En pantalla estrecha se funden (contents) y cada pieza conserva su `order`.
+              <div data-split className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-5">
+                <div className="contents lg:grid lg:min-w-0 lg:content-start lg:gap-5">
+                  {activitySection}
+                  {showModeration && interaction && state.activity && (
+                    <section aria-labelledby="moderation-heading" className="order-8 lg:order-none">
+                      <Card className="grid gap-3">
+                        <h2 id="moderation-heading" className={`text-xl ${CARD_TITLE}`}>
+                          {MODERATION_HEADING[interaction.type] ?? "Textos recibidos"}
+                        </h2>
+                        <div data-moderation-scroll className="lg:max-h-[24rem] lg:overflow-y-auto">
+                          <ModerationPanel
+                            sessionId={sessionId}
+                            records={records}
+                            teams={interaction.type === "team-link" ? teams : null}
+                            onApplied={(ps) => ps && apply(ps)}
+                          />
+                        </div>
+                      </Card>
+                    </section>
+                  )}
+                  {showPrivate && privateResults && Results && state.activity && (
+                    <section aria-labelledby="private-heading" className="order-9 lg:order-none">
+                      <Card className="grid gap-3">
+                        <h2 id="private-heading" className={`text-xl ${CARD_TITLE}`}>
+                          Resultados (privados)
+                        </h2>
+                        {correctLabel !== null && <p className="font-semibold">Respuesta correcta: {correctLabel}</p>}
+                        <Results results={privateResults} activity={state.activity} teams={teams} />
+                      </Card>
+                    </section>
                   )}
                 </div>
-              </Card>
-            </section>
-
-            {moderated && interaction && state.activity && (
-              <section aria-labelledby="moderation-heading" className="order-8 lg:order-none">
-                <Card className="grid gap-3">
-                  <h2 id="moderation-heading" className={`text-xl ${CARD_TITLE}`}>
-                    {MODERATION_HEADING[interaction.type] ?? "Textos recibidos"}
-                  </h2>
-                  <ModerationPanel
-                    sessionId={sessionId}
-                    records={records}
-                    teams={interaction.type === "team-link" ? teams : null}
-                    onApplied={(ps) => ps && apply(ps)}
-                  />
-                </Card>
-              </section>
-            )}
-
-            {interaction?.type !== "free-text" && privateResults && Results && state.activity && (
-              <section aria-labelledby="private-heading" className="order-9 lg:order-none">
-                <Card className="grid gap-3">
-                  <h2 id="private-heading" className={`text-xl ${CARD_TITLE}`}>
-                    Resultados (privados)
-                  </h2>
-                  {correctLabel !== null && <p className="font-semibold">Respuesta correcta: {correctLabel}</p>}
-                  <Results results={privateResults} activity={state.activity} teams={teams} />
-                </Card>
-              </section>
+                <div className="contents lg:grid lg:min-w-0 lg:content-start lg:gap-5">
+                  {notesSection}
+                  <div className="order-3 lg:order-none">
+                    <Card className="grid gap-1 py-3">{toggles}</Card>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              activitySection
             )}
 
             {current?.scoreboard && (
@@ -418,6 +503,8 @@ export function ControlPage() {
 
           {/* En laptop la columna lateral queda fija a la vista: cronómetro y lista siempre a mano al moderar. */}
           <aside className="contents lg:sticky lg:top-4 lg:grid lg:max-h-[calc(100vh-2rem)] lg:content-start lg:overflow-y-auto lg:rounded-card lg:border-(length:--stroke-quiet) lg:border-line lg:bg-surface">
+            {/* En la sala de espera lo primero es el código y el QR: la gente está entrando. */}
+            {status === "lobby" && codePart}
             {(status === "lobby" || (live && (session?.startedAtMs ?? null) !== null)) && (
               <SidePart title="Ritmo" order="order-4">
                 <PaceClock status={status} startedAtMs={session?.startedAtMs ?? null} plannedMinute={current?.plannedMinute ?? null} />
@@ -476,22 +563,7 @@ export function ControlPage() {
                 />
               </SidePart>
             )}
-            <SidePart title={status === "ended" ? "Sesión" : "Código para unirse"} order="order-12">
-              {status === "ended" ? (
-                <p className="text-xl font-bold">Sesión finalizada</p>
-              ) : (
-                session && (
-                  <div className="grid justify-items-start gap-3">
-                    {/* El código va en Atkinson 800 (spec 7.2): su cero con barra no se confunde con la «O». */}
-                    <p className="font-sans text-4xl font-extrabold tracking-[0.2em]" aria-label="Código de la sesión">
-                      {session.joinCode}
-                    </p>
-                    <QrCode value={joinUrl(session.joinCode)} label={`Código QR para unirse: ${joinUrl(session.joinCode)}`} size={168} />
-                  </div>
-                )
-              )}
-              <ConnectedCount sessionId={sessionId} />
-            </SidePart>
+            {status !== "lobby" && codePart}
           </aside>
         </div>
       )}

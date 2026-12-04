@@ -12,17 +12,26 @@ import { AppError } from "../lib/errors";
 const TEXT_LINK =
   "inline-flex min-h-11 items-center rounded-lg font-semibold text-primary-fg underline decoration-2 underline-offset-4 focus-visible:focus-ring";
 
+/**
+ * Inicio. La barra ya dice «Geek Slides»: el título da la bienvenida. Es una herramienta, así que sin escenografía
+ * ni Geeky animado (spec 9.10 y 11.3); solo la marca quieta de la barra.
+ */
 export function HomePage() {
   return (
-    <div className="grid gap-5">
-      <h1 className={PAGE_TITLE}>Geek Slides</h1>
-      {/* Tecla principal: la forma de una tecla grande con el relleno primary y la tinta fija. */}
-      <Link to="/join" className={`${keyShapeClasses("lg")} border-(length:--stroke) border-edge bg-primary text-ink`}>
-        Unirme a una sesión
-      </Link>
-      <Link to="/presentations" className={buttonClasses("ghost", "lg")}>
-        Mis presentaciones
-      </Link>
+    <div className="grid gap-8 pt-4 sm:pt-10">
+      <div className="grid gap-3">
+        <h1 className="font-display text-4xl leading-[1.05] font-extrabold text-balance font-stretch-[88%] sm:text-5xl">Tu charla, interactiva</h1>
+        <p className="max-w-[40ch] text-lg text-muted">Entra con el código que ves en la pantalla, o prepara y presenta tu charla.</p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {/* Tecla principal: la forma de una tecla grande con el relleno primary y la tinta fija. */}
+        <Link to="/join" className={`${keyShapeClasses("lg")} border-(length:--stroke) border-edge bg-primary text-ink`}>
+          Unirme a una sesión
+        </Link>
+        <Link to="/presentations" className={buttonClasses("ghost", "lg")}>
+          Mis presentaciones
+        </Link>
+      </div>
     </div>
   );
 }
@@ -37,8 +46,8 @@ export function Proximamente({ title }: { title: string }) {
 }
 
 /**
- * Espera del chunk del proyector. Es una página de herramienta (clara): lleva el Geeky estático con su montura
- * original, nunca el animado, para no pedir Geeky Live antes de tiempo.
+ * Espera del chunk del proyector. Se pinta sobre el tablero oscuro de /present/* (Layout): lleva el Geeky estático,
+ * nunca el animado, para no pedir Geeky Live antes de tiempo.
  */
 export function ProjectorLoading() {
   return (
@@ -55,6 +64,16 @@ export function ProjectorLoadError() {
   return (
     <section className="grid gap-4 py-8">
       <ErrorBanner message="No pudimos cargar el proyector." />
+      <Button className="justify-self-start" onClick={() => window.location.reload()}>Reintentar</Button>
+    </section>
+  );
+}
+
+/** El chunk del panel no llegó (Wi-Fi de la sede): aviso propio con la barra a la vista, como el del proyector. */
+export function PresenterLoadError() {
+  return (
+    <section className="grid gap-4 py-8">
+      <ErrorBanner message="No pudimos cargar el panel." />
       <Button className="justify-self-start" onClick={() => window.location.reload()}>Reintentar</Button>
     </section>
   );

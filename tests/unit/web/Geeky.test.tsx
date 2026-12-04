@@ -907,6 +907,49 @@ describe("globo de Geeky", () => {
     expect(balloonOf(empty.container).textContent).toBe("");
   });
 
+  it("globo: al montarse otra vez (Geeky cambia de hueco) solo vive lo que le queda a la frase según sayAt", () => {
+    const line = "Frase guardada de la señal anterior.";
+    const life = balloonMs(line);
+    // la frase empezó hace 20 s: el globo nuevo no la repite, no pinta nada y no deja temporizadores
+    const old = render(<Geeky playKey={4} say={line} sayAt={Date.now() - 20_000} />);
+    expect(balloonOf(old.container).getAttribute("data-visible")).toBe("false");
+    expect(balloonOf(old.container).textContent).toBe("");
+    expect(vi.getTimerCount()).toBe(0);
+    old.unmount();
+
+    // justo al borde: con la vida ya cumplida tampoco sale
+    const edge = render(<Geeky playKey={4} say={line} sayAt={Date.now() - life} />);
+    expect(balloonOf(edge.container).getAttribute("data-visible")).toBe("false");
+    edge.unmount();
+
+    // empezó hace 1 s: sale y se va a los life - 1000 ms
+    const late = render(<Geeky playKey={4} say={line} sayAt={Date.now() - 1000} />);
+    const balloon = balloonOf(late.container);
+    expect(balloon.getAttribute("data-visible")).toBe("true");
+    expect(balloon.textContent).toBe(line);
+    act(() => void vi.advanceTimersByTime(life - 1000 - 1));
+    expect(balloon.getAttribute("data-visible")).toBe("true");
+    act(() => void vi.advanceTimersByTime(1));
+    expect(balloon.getAttribute("data-visible")).toBe("false");
+    act(() => void vi.advanceTimersByTime(240));
+    expect(balloon.textContent).toBe("");
+    late.unmount();
+
+    // recién empezada (o sin sayAt): la vida completa, como siempre
+    for (const sayAt of [Date.now(), undefined]) {
+      const fresh = render(<Geeky playKey={5} say={line} sayAt={sayAt} />);
+      act(() => void vi.advanceTimersByTime(life - 1));
+      expect(balloonOf(fresh.container).getAttribute("data-visible")).toBe("true");
+      act(() => void vi.advanceTimersByTime(1));
+      expect(balloonOf(fresh.container).getAttribute("data-visible")).toBe("false");
+      fresh.unmount();
+    }
+
+    // el globo suelto acepta el mismo dato como `at`
+    const bare = render(<GeekyBalloon text={line} at={Date.now() - 20_000} />);
+    expect(balloonOf(bare.container).getAttribute("data-visible")).toBe("false");
+  });
+
   it("globo: say con HTML se pinta como texto", () => {
     const say = "<img src=x onerror=alert(1)>";
     const { container } = render(<Geeky say={say} />);

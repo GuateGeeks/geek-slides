@@ -12,8 +12,11 @@ export type QueueState = {
   next: { cue: GeekyCue; eventAt: number } | null;
   /** Último inicio por clave, para el enfriamiento. */
   lastAt: Readonly<Record<string, number>>;
-  /** La frase vive aparte de la acción: `tick` no la borra; `index` es el turno con el que se eligió la variante. */
-  said: { line: GeekyCue["say"]; seq: number; index: number; scope?: string } | null;
+  /**
+   * La frase vive aparte de la acción: `tick` no la borra; `index` es el turno con el que se eligió la variante y
+   * `at`, cuándo empezó su señal (con él, un globo que se monta después sabe cuánta vida le queda a la frase).
+   */
+  said: { line: GeekyCue["say"]; seq: number; index: number; at: number; scope?: string } | null;
   /** Turno por momento del banco: cuántas veces empezó una señal con esa frase. */
   turns: Readonly<Record<string, number>>;
   /** Sube al empezar una señal y al cancelarse la actual (cambio de ámbito o `cancels`); no al terminar por `tick`. */
@@ -52,7 +55,7 @@ function start(state: QueueState, cue: GeekyCue, now: number, eventAt: number): 
     current: { cue, seq, startedAt: now, until: now + busyMs(cue), eventAt },
     next: state.next,
     lastAt: { ...state.lastAt, [cue.key]: now },
-    said: say ? { line: say, seq, index, ...(cue.scope !== undefined ? { scope: cue.scope } : {}) } : null,
+    said: say ? { line: say, seq, index, at: now, ...(cue.scope !== undefined ? { scope: cue.scope } : {}) } : null,
     turns: moment ? { ...state.turns, [moment]: index + 1 } : state.turns,
     seq,
   };
@@ -115,8 +118,13 @@ export function reduceCueQueue(state: QueueState, action: QueueAction): QueueSta
       if (cue.key === playing.cue.key) return s;
       // (5) el ambiente no espera
       if (cue.priority === 0) return s;
-      // (6) puesto de espera: libre, o lo ocupa una prioridad igual o menor
-      if (!s.next || cue.priority >= s.next.cue.priority) return { ...s, next: { cue, eventAt: now } };
+      // (6) puesto de espera: libre, ocupado por una señal que ya no sonaría, o por una prioridad igual o menor. La que
+      // espera solo puede empezar cuando termine la actual: si para entonces habrá pasado su `ttlMs`, no sonará nunca
+      // y no debe tapar a una más nueva (Q1: «Terminar ahora» detrás de «Celebrar» descartaba la señal del slide).
+      const waiting = s.next;
+      const startsAt = Math.max(now, playing.until);
+      const waitingPlayable = waiting !== null && startsAt - waiting.eventAt <= waiting.cue.ttlMs;
+      if (!waitingPlayable || cue.priority >= waiting.cue.priority) return { ...s, next: { cue, eventAt: now } };
       return s;
     }
   }

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { MAX_PRESENTATION_BYTES, parsePresentation } from "@geek-slides/shared";
-import { Button, buttonClasses } from "../../components/Button";
+import { Button, buttonClasses, keyShapeClasses } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { ErrorBanner } from "../../components/ErrorBanner";
-import { PAGE_TITLE, SECTION_TITLE } from "../../components/Layout";
+import { CARD_TITLE, PAGE_TITLE, SECTION_TITLE } from "../../components/Layout";
 import { callFunction } from "../../lib/callFunction";
 import { AppError } from "../../lib/errors";
 import { useAuthUser } from "../auth/useAuthUser";
@@ -17,13 +17,19 @@ const LINK_CLASS = buttonClasses("ghost");
 /** Fila de una lista (presentación o sesión): tarjeta con el texto a un lado y sus acciones al otro. */
 const ROW_CLASS = "flex flex-wrap items-center justify-between gap-x-4 gap-y-3";
 /**
- * Campo de archivo (spec 7.6, herramienta): superficie con borde de control; el botón nativo «Elegir archivo»
- * se pinta como una tecla quieta pequeña. Deshabilitado mientras se sube: superficie apagada, sin transparencia.
+ * Campo de archivo (spec 7.6, herramienta). El botón nativo sale en el idioma del navegador («Choose File»), así que
+ * el `<input>` queda oculto a la vista pero no al teclado ni al lector de pantalla (`sr-only`, con su etiqueta
+ * «Importar presentación (JSON)»), y el disparador visible es una segunda `<label>` con forma de tecla quieta y el
+ * texto «Elegir archivo». Esa tecla es solo visual (`aria-hidden`): pinta el foco y el estado deshabilitado del input
+ * con `peer-*`, y el clic en ella abre el selector como el de cualquier etiqueta.
  */
-const FILE_FIELD =
-  "min-h-14 w-full cursor-pointer rounded-key border-(length:--stroke-quiet) border-line-strong bg-surface p-2 font-semibold text-fg focus-visible:focus-ring " +
-  "file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-[0.625rem] file:border-(length:--stroke-quiet) file:border-solid file:border-line-strong file:bg-surface-2 file:px-3 file:font-semibold file:text-fg " +
-  "disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-muted disabled:file:cursor-not-allowed disabled:file:text-muted";
+const FILE_INPUT = "peer sr-only focus-visible:focus-ring";
+const FILE_TRIGGER =
+  `${keyShapeClasses("md")} border-(length:--stroke-quiet) border-line-strong bg-surface-2 text-fg ` +
+  "peer-focus-visible:focus-ring peer-disabled:translate-y-1 peer-disabled:cursor-not-allowed peer-disabled:text-muted peer-disabled:shadow-[0_2px_0_var(--color-edge)] " +
+  // `peer-disabled:` no anula el recorrido de `active:` (otro selector): deshabilitada, pulsarla no la hunde más.
+  "peer-disabled:active:translate-y-1 peer-disabled:active:shadow-[0_2px_0_var(--color-edge)]";
+const FILE_FIELD = "flex min-h-14 w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-key border-(length:--stroke-quiet) border-line-strong bg-surface p-2";
 
 /** Signo de un aviso: dibujo decorativo en un disco, nunca texto (el mensaje queda entero y solo). */
 function Sign({ kind, className }: { kind: "check" | "cross"; className: string }) {
@@ -45,11 +51,13 @@ export function PresentationsPage() {
   const [issues, setIssues] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
   const [sessionError, setSessionError] = useState<string | null>(null);
 
   async function onFile(file: File | undefined) {
     setIssues([]);
     setMessage(null);
+    setFileName(file?.name ?? null);
     if (!file) return;
     if (file.size > MAX_PRESENTATION_BYTES) return setIssues(["El archivo supera 1 MB"]);
     let json: unknown;
@@ -99,14 +107,20 @@ export function PresentationsPage() {
         <label htmlFor="import-file" className="font-semibold">
           Importar presentación (JSON)
         </label>
-        <input
-          id="import-file"
-          type="file"
-          accept=".json,application/json"
-          disabled={busy}
-          onChange={(e) => void onFile(e.target.files?.[0])}
-          className={FILE_FIELD}
-        />
+        <div className={FILE_FIELD}>
+          <input
+            id="import-file"
+            type="file"
+            accept=".json,application/json"
+            disabled={busy}
+            onChange={(e) => void onFile(e.target.files?.[0])}
+            className={FILE_INPUT}
+          />
+          <label htmlFor="import-file" aria-hidden="true" className={FILE_TRIGGER}>
+            Elegir archivo
+          </label>
+          {fileName !== null && <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{fileName}</span>}
+        </div>
         {issues.length > 0 && (
           // Validación: lista de problemas del archivo en un bloque con borde danger (no es un fallo de la app).
           <div role="alert" className="flex items-start gap-3 rounded-key border-(length:--stroke) border-danger bg-surface px-4 py-3 text-fg">
@@ -120,7 +134,8 @@ export function PresentationsPage() {
         )}
         {message && (
           <p role="status" className="flex items-center gap-3 rounded-key border-(length:--stroke) border-edge bg-success px-4 py-3 font-semibold text-on-success">
-            <Sign kind="check" className="bg-on-success text-success" />
+            {/* ✓ en disco de tinta (spec 7.6 y maqueta), sobre el bloque success. */}
+            <Sign kind="check" className="bg-ink text-success" />
             {message}
           </p>
         )}
@@ -137,8 +152,8 @@ export function PresentationsPage() {
             <li key={p.id}>
               <Card className={ROW_CLASS}>
                 <div className="min-w-0">
-                  <p className="text-lg font-bold [overflow-wrap:anywhere]">{p.title}</p>
-                  <p className="text-sm text-muted">{p.label}</p>
+                  <p className={`text-xl [overflow-wrap:anywhere] ${CARD_TITLE}`}>{p.title}</p>
+                  <p className="text-sm font-semibold text-muted">{p.label}</p>
                 </div>
                 <Button disabled={busy} onClick={() => void createSession(p.id, p.latestVersionId)} aria-label={`Crear sesión: ${p.title}`}>
                   Crear sesión
@@ -161,14 +176,14 @@ export function PresentationsPage() {
         ) : !mine.loaded ? (
           <p role="status" className="font-semibold text-muted">Cargando sesiones…</p>
         ) : mine.sessions.length === 0 ? (
-          <p className="text-muted">Todavía no has creado sesiones</p>
+          <p className="rounded-card border-(length:--stroke-quiet) border-dashed border-line-strong px-5 py-4 text-muted">Todavía no has creado sesiones</p>
         ) : (
           <ul className="grid gap-3">
             {mine.sessions.map((s) => (
               <li key={s.id}>
                 <Card className={ROW_CLASS}>
                   <div className="min-w-0">
-                    <p className="text-lg font-bold [overflow-wrap:anywhere]">{titles.get(s.presentationId) ?? "Presentación sin título"}</p>
+                    <p className={`text-xl [overflow-wrap:anywhere] ${CARD_TITLE}`}>{titles.get(s.presentationId) ?? "Presentación sin título"}</p>
                     <p className="text-sm text-muted">
                       Código {s.joinCode} · {STATUS_LABEL[s.status] ?? s.status} · {new Date(s.createdAtMs).toLocaleString("es")}
                     </p>

@@ -18,6 +18,8 @@ const SENDING_SLOW_MS = 1500;
 
 /** Pregunta de una actividad ya cerrada: la misma medida que le dan las entradas mientras está abierta (26 px). */
 const PROMPT = "font-display text-[1.625rem] leading-[1.12] font-bold font-stretch-[88%] tracking-[-0.01em] text-balance break-words";
+/** Con resultados, la pregunta pasa a la línea pequeña de la tarjeta (maqueta `phone-feedback.png`): el veredicto sube. */
+const PROMPT_SMALL = "text-[1.0625rem] leading-snug font-bold text-muted text-balance break-words";
 
 /*
  * La actividad va directa sobre el tablero, como en la maqueta: la barra fija de «Enviar» lleva el color del
@@ -25,6 +27,12 @@ const PROMPT = "font-display text-[1.625rem] leading-[1.12] font-bold font-stret
  * sangra contra el margen de la página para que su línea llegue a los bordes de la pantalla.
  */
 const ROOT = "grid min-w-0 gap-4 [&_[data-submit-bar][data-sticky=true]]:-mx-4 [&_[data-submit-bar][data-sticky=true]]:px-4";
+/*
+ * Ya respondida y sin cambios posibles: «Enviar» sigue presente y deshabilitado (spec 11.1), pero compacto y con el
+ * borde quieto, para que no se lea como otra acción pendiente; la confirmación es la protagonista.
+ */
+const SETTLED =
+  "[&_[data-submit-bar]_button]:min-h-12 [&_[data-submit-bar]_button]:text-lg [&_[data-submit-bar]_button]:border-line [&_[data-submit-bar]_button]:shadow-none";
 
 /** Confirmación (spec 7.6): bloque `success` con tinta y ✓ en disco de tinta. Es el estado, no un aviso pasajero. */
 function Confirmation({ children, ref }: { children: string; ref?: Ref<HTMLParagraphElement> }) {
@@ -57,7 +65,10 @@ function ribbonOf(activity: NonNullable<PublicState["activity"]>, revealed: bool
 /**
  * Actividad del slide actual en el teléfono (spec 11.1). La página la monta con `key` = id de la actividad.
  * Mientras está abierta: la cinta con el tipo, la entrada y, al enviar, la línea de estado. Cerrada: la
- * pregunta y «La actividad se cerró». Debajo, los resultados cuando el presentador los publica.
+ * pregunta y «La actividad se cerró». Debajo, los resultados cuando el presentador los publica; con ellos la
+ * pregunta pasa a la línea pequeña de su tarjeta y, en un quiz revelado, la cinta ya dice que se cerró: Geeky va
+ * justo bajo la cinta y el veredicto sube (maqueta `phone-feedback.png`).
+ * - Un envío fallido trae su aviso a la vista, como la confirmación: la barra fija de «Enviar» lo dejaría debajo.
  * - `own` es la respuesta propia que se conoce: la recién enviada en esta pestaña o la que trae el servidor.
  * - `mascot` es la fila de estado de Geeky (spec 9.10): va tras la línea de estado y antes de los resultados,
  *   hermana del `role="status"` y nunca dentro. No se pinta mientras la persona tiene delante la actividad
@@ -92,6 +103,7 @@ export function ActivityView({
   // Mismo requestId al reintentar el mismo valor tras un fallo; uno nuevo si el valor cambia.
   const attemptRef = useRef<{ key: string; requestId: string } | null>(null);
   const confirmation = useRef<HTMLParagraphElement>(null);
+  const root = useRef<HTMLElement>(null);
   // Un envío puede resolverse cuando la actividad ya no está en pantalla: entonces Geeky no reacciona.
   const alive = useRef(true);
   useEffect(() => {
@@ -117,6 +129,12 @@ export function ActivityView({
     if (sentTurn === 0) return;
     confirmation.current?.scrollIntoView?.({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [sentTurn]);
+
+  // Lo mismo con el aviso de un envío fallido: sin esto queda bajo la barra fija y la persona cree que respondió.
+  useEffect(() => {
+    if (failure === null) return;
+    root.current?.querySelector('[role="alert"]')?.scrollIntoView?.({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }, [failure]);
 
   const activity = state.activity;
   if (!activity || !state.activityId) return null;
@@ -160,12 +178,16 @@ export function ActivityView({
     }
   }
 
-  const ribbon = ribbonOf(activity, results?.type === "quiz");
+  const revealed = results?.type === "quiz";
+  const ribbon = ribbonOf(activity, revealed);
   // Geeky solo acompaña cuando ya no se está respondiendo (o cuando el envío falló y hay un aviso a su lado).
   const showMascot = pending || done || failure !== null || !open;
+  // Cerrada con resultados: la pregunta va pequeña en la tarjeta de resultados, no como titular.
+  const promptInResults = !open && results !== null && Boolean(Results);
+  const settled = open && done && !activity.allowUpdate;
 
   return (
-    <section className={ROOT}>
+    <section ref={root} className={settled ? `${ROOT} ${SETTLED}` : ROOT}>
       {/* Al revelarse el quiz la cinta cambia de texto y de color: entra con `rise` (spec 8.5). */}
       {ribbon ? (
         <Ribbon tone={ribbon.tone} className={ribbon.tone === "success" ? "motion-safe:animate-rise" : ""}>
@@ -180,8 +202,9 @@ export function ActivityView({
           teams={teams}
           teamId={teamId}
           answered={done}
+          own={own}
         />
-      ) : (
+      ) : promptInResults ? null : (
         <h2 className={PROMPT}>{activity.prompt}</h2>
       )}
       {open ? <ErrorBanner message={failure} /> : null}
@@ -195,13 +218,16 @@ export function ActivityView({
         ) : answered ? (
           <Confirmation>Ya respondiste</Confirmation>
         ) : null
-      ) : phase === "closed" ? (
+      ) : phase === "closed" && !revealed ? (
+        // En un quiz revelado la cinta «Quiz · respuesta revelada» ya lo dice.
         <p className="font-semibold text-muted">La actividad se cerró</p>
       ) : null}
       {showMascot && mascot ? <div className="flex min-w-0">{mascot}</div> : null}
       {results && Results ? (
-        <Card>
-          <Results results={results} activity={activity} own={own} teams={teams} />
+        <Card className={promptInResults ? "grid gap-3" : ""}>
+          {/* El quiz la pone él mismo entre el veredicto y las barras: el veredicto queda arriba (V-telefono-2). */}
+          {promptInResults && !revealed ? <p className={PROMPT_SMALL}>{activity.prompt}</p> : null}
+          <Results results={results} activity={activity} own={own} teams={teams} caption={promptInResults && revealed ? activity.prompt : undefined} />
         </Card>
       ) : null}
     </section>

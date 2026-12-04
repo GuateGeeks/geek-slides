@@ -36,6 +36,21 @@ describe("SlideNavigator", () => {
     expect(within(nav).getByRole("button", { name: /^1\. Bienvenida/ }).getAttribute("aria-current")).toBeNull();
   });
 
+  it("sin caja dentro de la caja: la lista no lleva borde ni fondo propios; tipo y minuto van juntos a la derecha", () => {
+    render(<SlideNavigator slides={slides} currentSlideId="s2" disabled={false} onNavigate={vi.fn()} />);
+    const list = within(screen.getByRole("navigation", { name: "Slides" })).getByRole("list");
+    const classes = list.className.split(" ");
+    expect(classes.some((c) => c === "border" || c.startsWith("border-"))).toBe(false);
+    expect(classes).not.toContain("bg-surface");
+    // «Quiz · min 35» en un mismo elemento, a la derecha del título (como en la maqueta).
+    const quizRow = screen.getByRole("button", { name: /^3\. Quiz final/ });
+    const meta = within(quizRow).getByText("Quiz · min 35");
+    expect(meta.compareDocumentPosition(within(quizRow).getByText("3. Quiz final")) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    // Solo tipo, o solo minuto, sin separador suelto.
+    expect(within(screen.getByRole("button", { name: /^2\. Puntos/ })).getByText("Tabla de puntos")).toBeTruthy();
+    expect(within(screen.getByRole("button", { name: /^1\. Bienvenida/ })).getByText("min 0")).toBeTruthy();
+  });
+
   it("navegar desde la lista envía navigate con el slide elegido", async () => {
     const onNavigate = vi.fn();
     render(<SlideNavigator slides={slides} currentSlideId="s1" disabled={false} onNavigate={onNavigate} />);

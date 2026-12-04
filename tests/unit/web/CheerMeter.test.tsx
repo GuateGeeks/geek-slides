@@ -64,6 +64,19 @@ describe("CheerMeter", () => {
     expect(lit()).toHaveLength(24);
   });
 
+  it("mascot: Geeky va a la izquierda del título, dentro de la franja; sin mascot no hay hueco", () => {
+    const { rerender } = render(<CheerMeter level={40} peak={70} running endsAtMs={T0 + 8000} mascot={<span data-geeky="" />} />);
+    const slot = meter().querySelector("[data-geeky]")!.parentElement!;
+    expect(meter().contains(slot)).toBe(true);
+    expect(slot.compareDocumentPosition(screen.getByText("Aplausómetro")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(slot.className).toContain("shrink-0");
+    // la caja de Geeky crece en la franja (como en la cabecera de la tabla de puntos)
+    expect(slot.className).toContain("[--geeky-md:clamp(6rem,8vw,9.5rem)]");
+    rerender(<CheerMeter level={40} peak={70} running endsAtMs={T0 + 8000} />);
+    expect(meter().querySelector("[data-geeky]")).toBeNull();
+    expect(meter().firstElementChild!.textContent).toContain("Aplausómetro");
+  });
+
   it("24 celdas: con level 50 hay 12 encendidas; las seis últimas usan accent; la celda del pico va marcada en inverse", () => {
     const { rerender } = render(<CheerMeter level={50} peak={50} running endsAtMs={T0 + 8000} />);
     expect(cells()).toHaveLength(24);

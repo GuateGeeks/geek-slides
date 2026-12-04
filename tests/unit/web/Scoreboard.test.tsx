@@ -16,11 +16,12 @@ const board = {
 
 const classes = (el: Element | null | undefined) => (el?.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
 
+// Cinco puestos distintos: con un empate arriba nadie lleva la losa (V-proyector-2, prueba propia más abajo).
 const five = [
-  { name: "Ana", points: 300 },
+  { name: "Ana", points: 400 },
   { name: "Beto", points: 300 },
   { name: "Caro", points: 200 },
-  { name: "Dani", points: 200 },
+  { name: "Dani", points: 150 },
   { name: "Fer", points: 100 },
 ];
 
@@ -53,9 +54,9 @@ describe("Scoreboard", () => {
     expect(screen.getByText("7,5 pts")).toBeTruthy();
     const bars = container.querySelectorAll<HTMLElement>("[data-bar]");
     expect(bars).toHaveLength(2);
-    // Escala contra maxPoints (30): 7,5 → 25 %, 15 → 50 %.
-    expect(bars[0]?.style.width).toBe("25%");
-    expect(bars[1]?.style.width).toBe("50%");
+    // Escala contra el mejor promedio (15), no contra los puntos posibles: 7,5 → 50 %, 15 → 100 % (V-proyector-7).
+    expect(bars[0]?.style.width).toBe("50%");
+    expect(bars[1]?.style.width).toBe("100%");
     const swatch = document.createElement("div");
     swatch.style.backgroundColor = teamColor(1).bg;
     expect(bars[1]?.style.backgroundColor).toBe(swatch.style.backgroundColor);
@@ -318,5 +319,80 @@ describe("Scoreboard", () => {
     expect(screen.getByRole("region", { name: "Mejores puntajes" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Promedio por equipo" })).toBeTruthy();
     expect(container.innerHTML).not.toMatch(/opacity-|border-current|bg-current/);
+  });
+  it("los empates comparten puesto (1, 1, 3) y nadie gana la losa entre iguales", () => {
+    const tied = [
+      { name: "Ana", points: 100 },
+      { name: "Beto", points: 100 },
+      { name: "Caro", points: 80 },
+      { name: "Dani", points: 80 },
+      { name: "Fer", points: 50 },
+    ];
+    const { container } = render(<Scoreboard scoreboard={{ ...board, individuals: tied }} teams={teams} />);
+    const rows = [...container.querySelectorAll<HTMLElement>("section:first-of-type li")];
+    expect(rows.map((row) => row.querySelector("[data-rank]")!.textContent)).toEqual(["1", "1", "3", "3", "5"]);
+    expect(screen.getAllByText("Puesto 1:")).toHaveLength(2);
+    expect(screen.getAllByText("Puesto 3:")).toHaveLength(2);
+    expect(screen.queryByText("Puesto 2:")).toBeNull();
+    // Empate arriba: ninguna losa accent; los empatados se ven iguales (filas surface-2) y el resto según su puesto.
+    for (const row of rows) expect(classes(row)).not.toContain("bg-accent");
+    for (const row of rows.slice(0, 4)) for (const c of ["bg-surface-2", "border-line-strong"]) expect(classes(row)).toContain(c);
+    expect(classes(rows[4])).not.toContain("bg-surface-2");
+    expect(classes(rows[0])).toEqual(classes(rows[1]));
+    expect(classes(rows[2])).toEqual(classes(rows[3]));
+  });
+
+  it("con ventaja el primero lleva la losa; un empate más abajo comparte puesto y aspecto", () => {
+    const lead = [
+      { name: "Ana", points: 300 },
+      { name: "Beto", points: 200 },
+      { name: "Caro", points: 200 },
+      { name: "Dani", points: 100 },
+    ];
+    const { container } = render(<Scoreboard scoreboard={{ ...board, individuals: lead }} teams={teams} />);
+    const rows = [...container.querySelectorAll<HTMLElement>("section:first-of-type li")];
+    expect(rows.map((row) => row.querySelector("[data-rank]")!.textContent)).toEqual(["1", "2", "2", "4"]);
+    expect(classes(rows[0])).toContain("bg-accent");
+    for (const row of rows.slice(1)) expect(classes(row)).not.toContain("bg-accent");
+    expect(classes(rows[1])).toEqual(classes(rows[2]));
+    expect(classes(rows[3])).not.toContain("bg-surface-2");
+  });
+
+  it("el nombre de la losa se achica con su largo en vez de cortarse: «Participante 12» cabe entero", () => {
+    const size = (name: string) => {
+      const { unmount } = render(<Scoreboard scoreboard={{ ...board, individuals: [{ name, points: 300 }, { name: "Beto", points: 100 }] }} teams={teams} />);
+      const el = screen.getByText(name);
+      const px = Number.parseFloat(el.style.fontSize);
+      expect(el.style.fontSize.endsWith("em"), name).toBe(true);
+      expect(classes(el), name).toContain("truncate");
+      unmount();
+      return px;
+    };
+    // Corto: el tamaño de la spec (96 px sobre 38). Largo: más pequeño, nunca por debajo de 1.3em.
+    expect(size("Ana")).toBe(2.53);
+    const participant = size("Participante 12");
+    expect(participant).toBeLessThan(2.53);
+    expect(participant).toBeGreaterThanOrEqual(1.6);
+    expect(size("x".repeat(40))).toBe(1.3);
+    expect(size("Participante 1")).toBeGreaterThanOrEqual(participant);
+  });
+
+  it("teléfono: «Tu equipo» va junto al nombre y la barra propia ocupa todo el ancho, como las demás", () => {
+    const { container } = render(<Scoreboard scoreboard={board} teams={teams} ownTeamId="t1" />);
+    const label = screen.getByText("Tu equipo");
+    const name = screen.getByText("Equipo 1 · Jade");
+    // misma caja que el nombre, después de él; la pista no comparte fila con la etiqueta
+    expect(label.parentElement).toBe(name.parentElement);
+    expect(name.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const tracks = [...container.querySelectorAll<HTMLElement>("[data-bar]")].map((bar) => bar.parentElement!.parentElement!);
+    for (const meter of tracks) expect(meter.contains(label)).toBe(false);
+    // todas las pistas iguales: el contenedor de cada una es el mismo en la fila propia y en la ajena
+    expect(classes(tracks[0])).toEqual(classes(tracks[1]));
+  });
+
+  it("teléfono: el nombre de equipo parte en dos líneas antes de recortarse; en el proyector, una línea", () => {
+    render(<Scoreboard scoreboard={board} teams={teams} />);
+    const name = screen.getByText("Equipo 2 · Maíz");
+    for (const c of ["truncate", "whitespace-normal!", "line-clamp-2", "@[30em]/board:whitespace-nowrap!", "@[30em]/board:block"]) expect(classes(name)).toContain(c);
   });
 });

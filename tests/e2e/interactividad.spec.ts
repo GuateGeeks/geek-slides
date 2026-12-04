@@ -17,9 +17,8 @@ async function watchConfetti(page: Page): Promise<void> {
 test("interactividad: reacciones, estado rápido, Aplausómetro, Celebrar y Geeky por slide", async ({ browser }) => {
   test.setTimeout(180_000);
   const { presenter, projector, code, close } = await startDemoSession(browser);
-  const alicia = await phone(browser, code, "Alicia");
-  const beto = await phone(browser, code, "Beto");
-  const phones = [alicia, beto];
+  // Los teléfonos se abren dentro del `try`: si falla el segundo, el `finally` cierra el primero y el presentador.
+  const phones: Page[] = [];
 
   const stageGeeky = projector.locator('[data-geeky][data-size="stage"]');
   const meter = projector.getByRole("meter", { name: "Aplausómetro" });
@@ -30,6 +29,11 @@ test("interactividad: reacciones, estado rápido, Aplausómetro, Celebrar y Geek
   const moment = (name: string) => presenter.getByRole("button", { name, exact: true });
 
   try {
+    const alicia = await phone(browser, code, "Alicia");
+    phones.push(alicia);
+    const beto = await phone(browser, code, "Beto");
+    phones.push(beto);
+
     await test.step("1. Sesión, proyector, dos teléfonos e iniciar: Geeky ocupa el margen del slide", async () => {
       for (const page of phones) await expect(page.getByText("Esperando a que empiece la presentación")).toBeVisible();
       // En la sala de espera no hay reacciones ni avisos: la pantalla es el QR.
@@ -151,10 +155,6 @@ test("interactividad: reacciones, estado rápido, Aplausómetro, Celebrar y Geek
       await expect(alicia.locator("[data-geeky]")).toHaveCount(0);
       await expect(reactionBar(alicia)).toHaveCount(0);
 
-      // Precondición: el Geeky del proyector en reposo (cola vacía). Aquí aún suena el `celebrate` del paso 9
-      // (prioridad 4) y el `cheerEnded` del paso 7 ocupa el único puesto de espera (prioridad 3): por la regla 6
-      // de la cola (spec 9.8) la señal del slide (prioridad 2) se descartaría. En reposo, empieza al instante.
-      await expect(projector.locator("[data-geeky]")).toHaveAttribute("data-action", "idle");
       await presenter.getByRole("button", { name: "Anterior" }).click();
       await expect(projector.locator("[data-geeky]")).toHaveAttribute("data-action", "waving");
       await expect(projector.locator("[data-geeky-balloon]")).toContainText("Hola. Qué bueno verlos.");

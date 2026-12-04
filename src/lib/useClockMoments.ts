@@ -10,8 +10,10 @@ const MAX_DELAY_MS = 2_147_483_647;
 /**
  * «Últimos 10 s» y «se acabó» a partir de una hora límite (spec 9.8): dos temporizadores, a `endsAtMs − 10 000`
  * y a `endsAtMs`, con la hora que eligió `pickClock` (`null` sin reloj). Cada uno solo llama si el cruce se
- * observa: con la pestaña oculta, o si el temporizador llega más de 1500 ms tarde (teléfono bloqueado que se
- * desbloquea después), no dispara. Los dos callbacks se leen por `ref`: el efecto depende solo de `endsAtMs`.
+ * observa: un cruce que ya pasó (o es ahora mismo) al programar no se programa, aunque sea de hace un instante
+ * (recargar justo en 0:00 no vibra «¡Tiempo!»); y con la pestaña oculta, o si el temporizador llega más de
+ * 1500 ms tarde (teléfono bloqueado que se desbloquea después), no dispara. Los dos callbacks se leen por `ref`:
+ * el efecto depende solo de `endsAtMs`.
  */
 export function useClockMoments(endsAtMs: number | null, on: { last10(): void; timeUp(): void }): void {
   const latest = useRef(on);
@@ -22,15 +24,16 @@ export function useClockMoments(endsAtMs: number | null, on: { last10(): void; t
     const timers: ReturnType<typeof setTimeout>[] = [];
     const schedule = (target: number, moment: "last10" | "timeUp") => {
       const delay = target - Date.now();
-      // Un cruce que ya pasó no se puede observar: ni se programa.
-      if (delay < -LATE_MS || delay > MAX_DELAY_MS) return;
+      // Un cruce que ya pasó no se pudo observar desde aquí: ni se programa. La tolerancia de 1500 ms es solo
+      // para el temporizador que se entrega tarde.
+      if (delay <= 0 || delay > MAX_DELAY_MS) return;
       timers.push(
         setTimeout(
           () => {
             if (document.hidden || Math.abs(Date.now() - target) > LATE_MS) return;
             latest.current[moment]();
           },
-          Math.max(0, delay),
+          delay,
         ),
       );
     };

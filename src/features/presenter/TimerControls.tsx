@@ -32,14 +32,16 @@ export function TimerControls({
           </Button>
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
-        {suggested !== null && suggestedSeconds !== null && (
-          <Button disabled={disabled} aria-label={`Iniciar cronómetro de ${suggested}`} onClick={() => onStart(suggestedSeconds)}>
-            Iniciar <span className="numerals ml-1.5">{suggested}</span>
-          </Button>
-        )}
+      {/* Tecla quieta: la acción principal del panel es «Siguiente» o la de la actividad, no el cronómetro. */}
+      {suggested !== null && suggestedSeconds !== null && (
+        <Button variant="ghost" disabled={disabled} aria-label={`Iniciar cronómetro de ${suggested}`} onClick={() => onStart(suggestedSeconds)} className="w-full">
+          Iniciar <span className="numerals ml-1.5">{suggested}</span>
+        </Button>
+      )}
+      {/* Los cuatro preajustes en una fila: sin «10 min» huérfano en una segunda línea. */}
+      <div className="grid grid-cols-4 gap-2">
         {PRESETS.map((m) => (
-          <Button key={m} variant="ghost" disabled={disabled} onClick={() => onStart(m * 60)} className="numerals px-3">
+          <Button key={m} variant="ghost" disabled={disabled} onClick={() => onStart(m * 60)} className="numerals px-1! whitespace-nowrap">
             {m} min
           </Button>
         ))}

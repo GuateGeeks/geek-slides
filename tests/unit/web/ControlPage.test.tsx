@@ -519,9 +519,13 @@ describe("ControlPage", () => {
       await u2.keyboard("{Control>}{ArrowRight}{/Control}");
       await u2.keyboard("{Shift>}{ArrowRight}{/Shift}");
       await u2.keyboard("{Meta>}{ArrowRight}{/Meta}");
-      // Con el foco en un campo no.
-      (screen.getByLabelText("Resultados en vivo en el proyector") as HTMLInputElement).focus();
+      // Con el foco en un campo de texto no (una casilla sí navega: ver la prueba siguiente).
+      const field = document.createElement("input");
+      field.type = "text";
+      document.body.appendChild(field);
+      field.focus();
       await u2.keyboard("{ArrowRight}");
+      field.remove();
       const area = document.createElement("textarea");
       document.body.appendChild(area);
       area.focus();
@@ -536,6 +540,36 @@ describe("ControlPage", () => {
       editable.remove();
       expect(callFunction).not.toHaveBeenCalled();
       expect(screen.getByText("Atajos: ← →")).toBeTruthy();
+    });
+
+    it("flechas: una casilla con el foco (tras pulsarla) no bloquea la navegación; un campo de rango sí", async () => {
+      show({ currentSlideId: "s2", horizontalIndex: 1 });
+      const u = setup();
+      // Lo que pasa en vivo: el presentador desmarca «Reacciones en el proyector» y luego pulsa →.
+      await u.click(screen.getByRole("checkbox", { name: "Reacciones en el proyector" }));
+      await waitFor(() => expect((screen.getByRole("button", { name: "Siguiente" }) as HTMLButtonElement).disabled).toBe(false));
+      callFunction.mockClear();
+      (screen.getByRole("checkbox", { name: "Resultados en vivo en el proyector" }) as HTMLInputElement).focus();
+      await u.keyboard("{ArrowRight}");
+      expect(callFunction).toHaveBeenLastCalledWith("controlSession", expect.objectContaining({ command: "navigate", targetSlideId: "s3" }));
+      await waitFor(() => expect((screen.getByRole("button", { name: "Siguiente" }) as HTMLButtonElement).disabled).toBe(false));
+      callFunction.mockClear();
+      // Un control de rango usa las flechas para su valor: ahí no se navega.
+      const range = document.createElement("input");
+      range.type = "range";
+      document.body.appendChild(range);
+      range.focus();
+      await u.keyboard("{ArrowLeft}");
+      range.remove();
+      expect(callFunction).not.toHaveBeenCalled();
+      // Un botón de opción también usa las flechas: se mueve por su grupo.
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      document.body.appendChild(radio);
+      radio.focus();
+      await u.keyboard("{ArrowRight}");
+      radio.remove();
+      expect(callFunction).not.toHaveBeenCalled();
     });
 
     it("flechas: nada en sala de espera ni con un comando en curso", async () => {
@@ -939,6 +973,39 @@ describe("ControlPage", () => {
         expect(clearLiveNodes).toHaveBeenCalledWith("S1");
       });
 
+      it("una segunda pasada ~5 s después borra lo que los teléfonos escribieron antes de enterarse del final; sigue aunque el panel se desmonte", () => {
+        vi.useFakeTimers();
+        try {
+          setup();
+          act(() => pushSnapshot({ ...base, revision: 5, status: "ended" }));
+          expect(clearLiveNodes).toHaveBeenCalledTimes(1);
+          act(() => void vi.advanceTimersByTime(4_999));
+          expect(clearLiveNodes).toHaveBeenCalledTimes(1);
+          act(() => void vi.advanceTimersByTime(1));
+          expect(clearLiveNodes).toHaveBeenCalledTimes(2);
+          expect(clearLiveNodes).toHaveBeenLastCalledWith("S1");
+          // Solo dos pasadas en total, por muchas instantáneas que lleguen después.
+          act(() => pushSnapshot({ ...base, revision: 6, status: "ended" }));
+          act(() => void vi.advanceTimersByTime(60_000));
+          expect(clearLiveNodes).toHaveBeenCalledTimes(2);
+          cleanup();
+
+          // Tras «Finalizar» lo habitual es pulsar «Ver reporte» enseguida: el panel se desmonta, pero la segunda
+          // pasada corre igual (un borrado en RTDB no toca la página) y sigue siendo una sola.
+          clearLiveNodes.mockClear();
+          show();
+          setup();
+          act(() => pushSnapshot({ ...base, revision: 5, status: "ended" }));
+          expect(clearLiveNodes).toHaveBeenCalledTimes(1);
+          cleanup();
+          act(() => void vi.advanceTimersByTime(60_000));
+          expect(clearLiveNodes).toHaveBeenCalledTimes(2);
+          expect(clearLiveNodes).toHaveBeenLastCalledWith("S1");
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
       it("no limpia si end falla, si se cancela la confirmación ni con otros comandos", async () => {
         const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
         const u = setup();
@@ -1076,6 +1143,208 @@ describe("ControlPage", () => {
       expect(primary("Ocultar resultados")).toBe(false);
       expect(primary("Actualizar resultados")).toBe(false);
       expect(primary("Siguiente")).toBe(true);
+    });
+
+    it("en todo el panel hay una sola tecla primaria: la próxima acción (con la actividad abierta, «Siguiente» queda quieta)", () => {
+      const primaries = () =>
+        [...document.querySelectorAll<HTMLElement>("button, a")].filter((el) => el.className.split(" ").includes("bg-primary")).map((el) => el.textContent);
+      // s2 sugiere un cronómetro: «Iniciar 2:00» nunca compite con la acción siguiente.
+      versionHook = {
+        version: { title: "Demo", slides: [slides[0]!, { ...slides[1]!, timerSeconds: 120 } as Slide, slides[2]!, { id: "s4", h: 3, v: 0, title: "Puntos", interaction: null, scoreboard: true } as unknown as Slide] },
+        error: null,
+        retry: retryVersion,
+      };
+      // Sala de espera: «Iniciar».
+      show({ status: "lobby", currentSlideId: null });
+      setup();
+      expect(primaries()).toEqual(["Iniciar"]);
+      cleanup();
+      // Slide sin actividad: «Siguiente».
+      show();
+      setup();
+      expect(primaries()).toEqual(["Siguiente"]);
+      cleanup();
+      // Actividad abierta: «Cerrar actividad»; «Siguiente» e «Iniciar 2:00» son teclas quietas.
+      show({ ...openActivity, activityPhase: "open" });
+      setup();
+      expect(primaries()).toEqual(["Cerrar actividad"]);
+      expect(button("Siguiente").className.split(" ")).toContain("bg-surface-2");
+      expect(button("Iniciar cronómetro de 2:00").className.split(" ")).toContain("bg-surface-2");
+      cleanup();
+      // Cerrada con respuestas: «Publicar resultados».
+      records = [{ id: "r1", value: { optionIds: ["o1"] }, moderation: null, updatedAtMs: 1 }];
+      show({ ...openActivity, activityPhase: "closed" });
+      setup();
+      expect(primaries()).toEqual(["Publicar resultados"]);
+      cleanup();
+      // Publicados: otra vez «Siguiente».
+      show({ ...openActivity, activityPhase: "closed", resultsVisible: true });
+      setup();
+      expect(primaries()).toEqual(["Siguiente"]);
+      cleanup();
+      // Tabla de puntos: «Actualizar tabla» es una tecla quieta.
+      records = [];
+      show({ currentSlideId: "s4", horizontalIndex: 3 });
+      setup();
+      expect(primaries()).toEqual(["Siguiente"]);
+      expect(button("Actualizar tabla").className.split(" ")).toContain("bg-surface-2");
+      cleanup();
+
+      // Con equipos (el mazo de la charla trae `settings.teams`), la tarjeta «Equipos» del lateral sale siempre: sus
+      // teclas son quietas, antes y después de formarlos, y nunca compiten con la acción siguiente.
+      const teams = [
+        { id: "t1", name: "Jaguares", mission: "m1" },
+        { id: "t2", name: "Quetzales", mission: "m2" },
+      ];
+      versionHook = { version: { ...(versionHook.version as object), settings: { teams } }, error: null, retry: retryVersion };
+      show({ status: "lobby", currentSlideId: null });
+      setup();
+      expect(button("Formar equipos").className.split(" ")).toContain("bg-surface-2");
+      expect(primaries()).toEqual(["Iniciar"]);
+      cleanup();
+      show({ ...openActivity, activityPhase: "open" });
+      setup();
+      expect(primaries()).toEqual(["Cerrar actividad"]);
+      cleanup();
+      sessionHook = { ...sessionHook, session: { ...(sessionHook.session as object), teamsFormed: true, teamSizes: { t1: 2, t2: 1 } } };
+      for (const [over, expected] of [
+        [{ ...openActivity, activityPhase: "open" as const }, "Cerrar actividad"],
+        [{}, "Siguiente"],
+      ] as const) {
+        show(over);
+        setup();
+        expect(button("Asignar a quienes no tienen equipo").className.split(" ")).toContain("bg-surface-2");
+        expect(primaries()).toEqual([expected]);
+        cleanup();
+      }
+    });
+
+    it("con resultados privados, en laptop van en dos columnas: actividad y resultados a la izquierda; notas y casillas a la derecha", () => {
+      const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+      /** La columna de la rejilla de dos columnas (`data-split`) que contiene `el`. */
+      const columnOf = (el: Element) => {
+        const split = el.closest("[data-split]");
+        expect(split).not.toBeNull();
+        expect(split!.className.split(" ")).toContain("lg:grid-cols-2");
+        return [...split!.children].find((col) => col.contains(el));
+      };
+      versionHook = {
+        version: { title: "Demo", slides: [slides[0]!, { ...slides[1]!, notes: "Pausa para comentar" } as Slide, slides[2]!] },
+        error: null,
+        retry: retryVersion,
+      };
+      records = [{ id: "r1", value: { optionIds: ["o1"] }, moderation: null, updatedAtMs: 1 }];
+      show({ ...openActivity, activityPhase: "open" });
+      setup();
+      const activity = screen.getByRole("region", { name: "Opción múltiple" });
+      const results = screen.getByRole("region", { name: "Resultados (privados)" });
+      const notes = screen.getByRole("region", { name: "Notas privadas" });
+      const toggle = screen.getByRole("checkbox", { name: "Resultados en vivo en el proyector" });
+      // Las notas (el guion de ese momento) quedan junto a los votos, no debajo: las dos cosas entran en la primera pantalla.
+      expect(columnOf(activity)).toBe(columnOf(results));
+      expect(columnOf(notes)).toBe(columnOf(toggle));
+      expect(columnOf(notes)).not.toBe(columnOf(results));
+      expect(follows(activity, results)).toBe(true);
+      expect(follows(notes, toggle)).toBe(true);
+      // Las casillas salen de la tarjeta: entre las teclas de la actividad y los resultados no queda nada.
+      expect(activity.contains(toggle)).toBe(false);
+      // En pantalla estrecha conservan su puesto: las notas tras la isla y las casillas con la actividad.
+      expect(notes.className.split(" ")).toContain("order-2");
+      expect(toggle.closest("[class~='order-3']")).toBeTruthy();
+      cleanup();
+
+      // Sin notas, la columna derecha lleva solo las casillas.
+      versionHook = { version: { title: "Demo", slides }, error: null, retry: retryVersion };
+      show({ ...openActivity, activityPhase: "open" });
+      setup();
+      expect(screen.queryByRole("region", { name: "Notas privadas" })).toBeNull();
+      expect(columnOf(screen.getByRole("checkbox", { name: "Reacciones en el proyector" }))).not.toBe(columnOf(screen.getByRole("region", { name: "Resultados (privados)" })));
+      cleanup();
+
+      // Nube de palabras con muchas palabras pendientes: aprobar es la tarea en vivo. La moderación va justo tras la
+      // actividad, con alto acotado en laptop, y los resultados (que crecen con cada aprobación) debajo (I3).
+      const wc = { id: "w1", type: "word-cloud", prompt: "Una palabra", config: { maxWords: 3, maxWordLength: 20 }, resultMode: "word-cloud", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null };
+      versionHook = {
+        version: { title: "Demo", slides: [...slides, { id: "s4", h: 3, v: 0, title: "Nube", notes: "Aprueba 4–6 palabras variadas", interaction: wc } as unknown as Slide] },
+        error: null,
+        retry: retryVersion,
+      };
+      records = Array.from({ length: 20 }, (_, i) => ({ id: `r${i}`, value: { words: [`palabra${i}`] }, moderation: i < 2 ? "approved" : "pending", updatedAtMs: i, teamId: null }));
+      show({ currentSlideId: "s4", horizontalIndex: 3, activityId: "w1", activityPhase: "open", activity: { id: "w1", type: "word-cloud", prompt: "Una palabra", config: wc.config, resultMode: "word-cloud" } as never });
+      setup();
+      const cloudResults = screen.getByRole("region", { name: "Resultados (privados)" });
+      const moderation = screen.getByRole("region", { name: "Palabras recibidas" });
+      const cloudNotes = screen.getByRole("region", { name: "Notas privadas" });
+      const cloudActivity = screen.getByRole("region", { name: "Nube de palabras" });
+      expect(follows(cloudActivity, moderation)).toBe(true);
+      expect(follows(moderation, cloudResults)).toBe(true);
+      expect(columnOf(cloudResults)).toBe(columnOf(moderation));
+      expect(columnOf(cloudActivity)).toBe(columnOf(moderation));
+      expect(columnOf(cloudNotes)).not.toBe(columnOf(moderation));
+      // En laptop la lista de la moderación tiene alto acotado y se desplaza dentro.
+      const scroll = moderation.querySelector("[data-moderation-scroll]")!;
+      expect(scroll.className.split(" ")).toEqual(expect.arrayContaining(["lg:max-h-[24rem]", "lg:overflow-y-auto"]));
+      expect(scroll.contains(screen.getByRole("heading", { name: "Pendientes (18)" }))).toBe(true);
+      // En pantalla estrecha, el orden de siempre: moderación (8) y después resultados (9).
+      expect(moderation.className.split(" ")).toContain("order-8");
+      expect(cloudResults.className.split(" ")).toContain("order-9");
+      cleanup();
+
+      // Entrega por equipos con 8 equipos: la galería de resultados apila 8 tarjetas; la moderación va antes que ella.
+      const eight = Array.from({ length: 8 }, (_, i) => ({ id: `t${i + 1}`, name: `Equipo${i + 1}`, mission: "m" }));
+      const tl = { id: "l1", type: "team-link", prompt: "Su póster", config: { noteMaxLength: 80 }, resultMode: "gallery", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null };
+      versionHook = {
+        version: { title: "Demo", slides: [...slides, { id: "s5", h: 3, v: 0, title: "Entrega", notes: "Aprueba cada entrega", interaction: tl } as unknown as Slide], settings: { teams: eight } },
+        error: null,
+        retry: retryVersion,
+      };
+      records = eight.map((t, i) => ({ id: `e${i}`, value: { url: `https://canva.com/p${i}`, note: "" }, moderation: i < 3 ? "approved" : "pending", updatedAtMs: i, teamId: t.id }));
+      show({ currentSlideId: "s5", horizontalIndex: 3, activityId: "l1", activityPhase: "open", activity: { id: "l1", type: "team-link", prompt: "Su póster", config: tl.config, resultMode: "gallery" } as never });
+      setup();
+      const linkActivity = screen.getByRole("region", { name: "Entrega por equipo" });
+      const deliveries = screen.getByRole("region", { name: "Entregas recibidas" });
+      const gallery = screen.getByRole("region", { name: "Resultados (privados)" });
+      expect(follows(linkActivity, deliveries)).toBe(true);
+      expect(follows(deliveries, gallery)).toBe(true);
+      expect(columnOf(deliveries)).toBe(columnOf(gallery));
+      expect(columnOf(screen.getByRole("region", { name: "Notas privadas" }))).not.toBe(columnOf(deliveries));
+      expect(within(gallery).getAllByRole("listitem")).toHaveLength(8);
+      cleanup();
+      // Sin actividad: las notas siguen justo debajo de la isla y las casillas dentro de la tarjeta.
+      show();
+      setup();
+      const island = screen.getByRole("region", { name: "Slide actual" });
+      const notes2 = screen.getByRole("region", { name: "Notas privadas" });
+      const card = screen.getByRole("region", { name: "Actividad" });
+      expect(follows(island, notes2)).toBe(true);
+      expect(follows(notes2, card)).toBe(true);
+      expect(card.contains(screen.getByRole("checkbox", { name: "Reacciones en el proyector" }))).toBe(true);
+    });
+
+    it("cabecera e isla: la ficha de la sala de espera lleva punto; «n de N» se lee de un vistazo", () => {
+      show({ status: "lobby", currentSlideId: null });
+      setup();
+      const chip = document.querySelector("header [data-chip]")!;
+      expect(chip.querySelector("[aria-hidden='true']")?.className).toContain("bg-warning");
+      expect(chip.textContent).toBe("Sala de espera");
+      cleanup();
+      show({ currentSlideId: "s2", horizontalIndex: 1 });
+      setup();
+      const position = within(screen.getByRole("region", { name: "Slide actual" })).getByText((_, el) => el?.tagName === "P" && el.textContent === "2 de 3");
+      expect(position.className.split(" ")).toEqual(expect.arrayContaining(["numerals", "text-lg", "font-semibold"]));
+    });
+
+    it("en la sala de espera el código va primero en el lateral; en vivo, al final", () => {
+      const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+      const heading = (name: string) => screen.getByRole("heading", { name });
+      show({ status: "lobby", currentSlideId: null });
+      setup();
+      expect(follows(heading("Código para unirse"), heading("Ritmo"))).toBe(true);
+      expect(follows(heading("Código para unirse"), heading("Cronómetro"))).toBe(true);
+      cleanup();
+      show();
+      setup();
+      expect(follows(heading("Slides"), heading("Código para unirse"))).toBe(true);
     });
 
     it("«Conectados (aprox.)» sigue en un solo nodo de texto, dentro del tramo del código", () => {

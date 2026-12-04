@@ -77,6 +77,21 @@ describe("sin clases indigo del tema anterior", () => {
     expect(mine.className).toContain("focus-visible:focus-ring");
     expect(mine.className).not.toContain("bg-primary");
   });
+
+  it("inicio: el título da la bienvenida en vez de repetir «Geek Slides» de la barra, con una línea muted", () => {
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title.textContent).toBe("Tu charla, interactiva");
+    const lead = title.nextElementSibling!;
+    expect(lead.tagName).toBe("P");
+    expect(lead.className).toContain("text-muted");
+    // Sin Geeky animado ni escenografía en las herramientas (spec 9.10 y 11.3).
+    expect(document.querySelector("[data-geeky]")).toBeNull();
+  });
 });
 
 describe("reportes", () => {

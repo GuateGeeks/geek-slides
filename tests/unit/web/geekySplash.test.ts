@@ -213,6 +213,26 @@ describe("geekySplash (plugin de Vite)", () => {
     expect(INDEX).toMatch(/splash-breathe 2\.4s cubic-bezier\(0\.4, 0, 0\.2, 1\) var\(--splash-in\) 6;/);
     expect(INDEX).toContain("@media (prefers-reduced-motion: reduce) { #splash .splash-geeky { animation: none; } #splash[data-leaving] { transition: none; } }");
     expect(INDEX).toContain("z-index: 2147483000");
-    expect(INDEX).toContain("html, body { margin: 0; background: var(--splash-bg); }");
+    // el fondo del escenario solo mientras el splash existe: después lo pone theme.css según la ruta (claro en las herramientas)
+    expect(INDEX).toContain("html, body { margin: 0; }");
+    expect(INDEX).toContain("html:has(#splash) { background: var(--splash-bg); }");
+    expect(INDEX).not.toMatch(/html, body \{[^}]*background/);
+  });
+
+  it("sin JavaScript: el aviso de <noscript> no se pisa con «Esto está tardando…» y usa la letra de la marca", () => {
+    // en <head>, un <noscript> con un <style> que esconde el aviso de los 12 s (con JS bloqueado nunca ayuda recargar)
+    const head = INDEX.slice(0, INDEX.indexOf("</head>"));
+    expect(head).toMatch(/<noscript><style>#splash-help \{ display: none; \}<\/style><\/noscript>/);
+    const noscript = /<noscript><p id="splash-nojs">([^<]*)<\/p><\/noscript>/.exec(INDEX);
+    expect(noscript?.[1]).toBe("Geek Slides necesita JavaScript para funcionar.");
+    // la regla vive en el <style> del splash: Atkinson (la hoja del build se enlaza en <head> y carga sin JS), con respaldo
+    const rule = /#splash-nojs \{([^}]*)\}/.exec(head)?.[1] ?? "";
+    expect(rule).toContain('"Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif');
+    expect(rule).toContain("color: var(--splash-fg)");
+    expect(rule).toContain("z-index: 2147483001");
+    // el aviso de los 12 s usa la misma letra
+    expect(/#splash-help \{([^}]*)\}/.exec(head)?.[1]).toContain('"Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif');
+    // ningún color suelto en el marcado: todo sale de los tokens del splash
+    expect(INDEX.slice(INDEX.indexOf("<body>"))).not.toMatch(/#[0-9a-f]{3,8}\b|style="/i);
   });
 });

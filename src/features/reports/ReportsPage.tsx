@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { aggregate, isModerated, orderSlides, type Interaction, type Team } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
+import { Chip } from "../../components/Chip";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { PAGE_TITLE, SECTION_TITLE } from "../../components/Layout";
 import { callFunction } from "../../lib/callFunction";
@@ -16,6 +17,8 @@ import { downloadText } from "./download";
 import { useAllResponses, type ReportRecord } from "./useAllResponses";
 
 const STATUS_LABEL = { lobby: "En espera", live: "En vivo", ended: "Finalizada" } as const;
+/** Ficha de estado con los mismos tonos que la cabecera del panel (spec 11.3). */
+const STATUS_TONE = { lobby: "quiet", live: "success", ended: "inverse" } as const;
 
 type Format = "csv" | "json";
 
@@ -65,28 +68,49 @@ export function ReportsPage() {
 
   return (
     <section className="grid gap-6" aria-label="Reporte de la sesión">
-      <div className="grid gap-1">
-        <h1 className={`${PAGE_TITLE} mb-1 [overflow-wrap:anywhere]`}>{version?.title ? `Reporte: ${version.title}` : "Reporte"}</h1>
-        {session && <p className="font-semibold">Estado: {STATUS_LABEL[session.status]}</p>}
-        {session?.createdAt && <p className="text-muted">Creada: {new Date(session.createdAt.toMillis()).toLocaleString("es")}</p>}
-        {session?.updatedAt && <p className="text-muted">Última actividad: {new Date(session.updatedAt.toMillis()).toLocaleString("es")}</p>}
+      <div className="grid justify-items-start gap-3">
+        <h1 className={`${PAGE_TITLE} [overflow-wrap:anywhere]`}>{version?.title ? `Reporte: ${version.title}` : "Reporte"}</h1>
+        {/* Estado en ficha y fechas en una sola línea apagada: la cabecera se lee de un vistazo. */}
+        {session && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Chip tone={STATUS_TONE[session.status]}>{STATUS_LABEL[session.status]}</Chip>
+            {(session.createdAt || session.updatedAt) && (
+              <p className="flex flex-wrap gap-x-2 text-muted">
+                {session.createdAt && <span>Creada: {new Date(session.createdAt.toMillis()).toLocaleString("es")}</span>}
+                {session.createdAt && session.updatedAt && <span aria-hidden="true">·</span>}
+                {session.updatedAt && <span>Última actividad: {new Date(session.updatedAt.toMillis()).toLocaleString("es")}</span>}
+              </p>
+            )}
+          </div>
+        )}
       </div>
       <LoadError error={sessionError} message="No pudimos cargar la sesión." onRetry={retrySession} />
       <LoadError error={versionError} message="No pudimos cargar la presentación." onRetry={retryVersion} />
       <LoadError error={responsesError} message="No pudimos cargar las respuestas." onRetry={retryResponses} />
       <ErrorBanner message={failure} />
-      {/* Tres acciones del mismo peso: teclas quietas (ninguna es «la acción siguiente» de la página). */}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="ghost" disabled={!ready || downloading !== null} onClick={() => void download("csv")}>
-          Descargar CSV
-        </Button>
-        <Button variant="ghost" disabled={!ready || downloading !== null} onClick={() => void download("json")}>
-          Descargar JSON
-        </Button>
-        <Button variant="ghost" disabled={!ended || !ready || deleting} aria-describedby={session && !ended ? "delete-hint" : undefined} onClick={() => void remove()}>
-          Borrar sesión
-        </Button>
-        {session && !ended && <p id="delete-hint" className="text-sm text-muted">Finaliza la sesión para poder borrarla</p>}
+      {/* Teclas quietas (ninguna es «la acción siguiente» de la página). Las descargas van juntas; borrar, que no se
+          deshace, va aparte y con texto danger (además pide confirmación). */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="ghost" disabled={!ready || downloading !== null} onClick={() => void download("csv")}>
+            Descargar CSV
+          </Button>
+          <Button variant="ghost" disabled={!ready || downloading !== null} onClick={() => void download("json")}>
+            Descargar JSON
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {session && !ended && <p id="delete-hint" className="text-sm text-muted">Finaliza la sesión para poder borrarla</p>}
+          <Button
+            variant="ghost"
+            className="text-danger-fg! disabled:text-muted!"
+            disabled={!ended || !ready || deleting}
+            aria-describedby={session && !ended ? "delete-hint" : undefined}
+            onClick={() => void remove()}
+          >
+            Borrar sesión
+          </Button>
+        </div>
       </div>
       {!loaded && !responsesError && <p role="status" className="font-semibold text-muted">Cargando respuestas…</p>}
       {loaded && !responsesError && activities.map((interaction) => (
@@ -114,7 +138,10 @@ function ActivityReport({ interaction, records, allRecords, teams }: { interacti
         <p className="text-sm font-semibold text-muted">
           {TYPE_LABEL[interaction.type]} · {n} {n === 1 ? "respuesta" : "respuestas"}
         </p>
-        {isModerated(interaction.type) && <TextGroups records={records} />}
+        {/* Sin respuestas, tres listas vacías solo serían ruido: la gráfica ya lo dice, y el texto libre (que no tiene
+            gráfica) lo dice aquí. */}
+        {isModerated(interaction.type) && n > 0 && <TextGroups records={records} />}
+        {interaction.type === "free-text" && n === 0 && <p>Sin respuestas todavía</p>}
         {/* El texto libre ya se ve completo en los grupos: su resultado agregado repetiría los aprobados. */}
         {interaction.type !== "free-text" && Results && (
           <Results results={aggregate(interaction, records, { teams: teams ?? undefined, baseline })} activity={interaction} teams={teams} />

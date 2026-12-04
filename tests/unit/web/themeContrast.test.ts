@@ -113,7 +113,8 @@ function annexA(): Row[] {
     add(`${ctx}: tinta sobre relleno`, "texto tenue sobre inverse", ctx === "Escenario" ? "surface-2" : "muted(escenario)", ctx === "Escenario" ? T["surface-2"] : stage.muted, "inverse", T.inverse, 4.5);
     for (const k of ["primary", "secondary", "accent", "danger", "success", "warning", "sky", "pink"])
       for (const bg of ["canvas", "surface"]) add(`${ctx}: gráficos y límites (3:1)`, "relleno vs fondo", k, T[k], bg, T[bg], 3);
-    for (const bg of [...bgs, ...(ctx === "Escenario" ? ["well"] : [])]) add(`${ctx}: gráficos y límites (3:1)`, "borde de pieza quieta, campo, anillo de opción", "line-strong", T["line-strong"], bg, T[bg], 3);
+    // `well` en los dos contextos: la cuadrícula del plano del pin (M15) es `line-strong` sobre `well` también en la herramienta.
+    for (const bg of [...bgs, "well"]) add(`${ctx}: gráficos y límites (3:1)`, "borde de pieza quieta, campo, anillo de opción, cuadrícula del plano", "line-strong", T["line-strong"], bg, T[bg], 3);
     for (const bg of bgs) add(`${ctx}: gráficos y límites (3:1)`, "contorno de foco", "focus", T.focus, bg, T[bg], 3);
     for (const bg of bgs) add(`${ctx}: gráficos y límites (3:1)`, "montura de Geeky", "geeky", T.geeky, bg, T[bg], 4.5);
     for (const bg of ["canvas", "surface"]) add(`${ctx}: gráficos y límites (3:1)`, "pieza inverse vs fondo", "inverse", T.inverse, bg, T[bg], 3);
@@ -188,12 +189,12 @@ describe("contraste (Anexo A)", () => {
     return found[0]!.ratio;
   };
 
-  it("262 pares comprobados en los dos contextos, 0 fallos", () => {
+  it("263 pares comprobados en los dos contextos, 0 fallos", () => {
     const rows = all();
     const checked = rows.filter((r) => r.min !== null).length;
     const failures = rows.filter((r) => r.min !== null && r.ratio < r.min).map((r) => `${r.group} | ${r.use} | ${r.fgName} ${r.fg} / ${r.bgName} ${r.bg} = ${r.ratio.toFixed(2)} < ${r.min}`);
-    expect(rows).toHaveLength(270);
-    expect(checked).toBe(262);
+    expect(rows).toHaveLength(271);
+    expect(checked).toBe(263);
     expect(failures).toEqual([]);
   });
   it("los pares más justos quedan donde dice la spec 7.4", () => {
@@ -203,6 +204,10 @@ describe("contraste (Anexo A)", () => {
     expect(pair("Herramienta: texto", "primary-fg", "surface-2")).toBeCloseTo(4.74, 2);
     expect(pair("Escenario: texto", "primary-fg", "surface-2")).toBeCloseTo(4.94, 2);
     expect(pair("Escenario: gráficos", "line-strong", "surface-2")).toBeCloseTo(3.25, 2);
+  });
+  it("la cuadrícula del plano del pin (line-strong sobre well) llega a 3:1 en los dos contextos (M15)", () => {
+    expect(pair("Escenario: gráficos", "line-strong", "well")).toBeGreaterThanOrEqual(3);
+    expect(pair("Herramienta: gráficos", "line-strong", "well")).toBeGreaterThanOrEqual(3);
   });
   it("foco y montura de Geeky sobre cada superficie (7.8 y 9.4)", () => {
     expect(["canvas", "surface", "surface-2"].map((bg) => pair("Escenario: gráficos", "focus", bg).toFixed(2))).toEqual(["18.18", "15.50", "12.73"]);
@@ -276,6 +281,13 @@ const HEX_ALLOWED = new Set([
   "src/components/brand/prepareLogoSvg.ts", // spec 7.9
   "src/components/brand/BrandLogo.tsx", // spec 7.9
 ]);
+/**
+ * Una clase de movimiento (animate-*, transition, transition-*, transition-[…], duration-(…), ease-<curva>) cuya cadena
+ * de variantes no incluye motion-safe: ni motion-reduce:. La clase empieza tras un espacio, una comilla, un acento
+ * grave o una llave y termina antes de uno de ellos: «transitionend» u «onTransitionEnd» no cuentan.
+ */
+const MOTION_WITHOUT_PREFIX =
+  /(?<=^|[\s"'`{])(?![^\s"'`{}]*motion-(?:safe|reduce):)(?:[\w\-[\]&>*():.=!/,#%@]+:)*(?:animate-[\w-]+|transition(?:-\[[^\]\s]*\]|-[a-z]+)?|duration-\([^)\s]*\)|ease-(?:standard|responsive|enter|exit|spring))(?=$|[\s"'`}])/;
 const RULES: { name: string; pattern: RegExp; allowed: (path: string) => boolean }[] = [
   { name: "color hex", pattern: /#[0-9a-fA-F]{3,8}\b/, allowed: (path) => HEX_ALLOWED.has(path) || path.startsWith("src/assets/") },
   { name: "clase de la paleta de Tailwind", pattern: /\b(?:slate|amber|red|emerald|violet|indigo)-\d{2,3}\b/, allowed: () => false },
@@ -285,6 +297,9 @@ const RULES: { name: string; pattern: RegExp; allowed: (path: string) => boolean
   { name: "foco antiguo", pattern: /ring-secondary|focus-visible:outline-none/, allowed: () => false },
   { name: "bucle infinito", pattern: /animate-pulse/, allowed: () => false },
   { name: "desenfoque", pattern: /backdrop-blur/, allowed: () => false },
+  // 8.1: toda clase de animación o transición lleva motion-safe: (o motion-reduce:, que solo la apaga), con cualquier
+  // cadena de variantes delante. Solo en .ts/.tsx: en CSS las propiedades se escriben con «:» y viven en su @media.
+  { name: "movimiento sin motion-safe:", pattern: MOTION_WITHOUT_PREFIX, allowed: (path) => !/\.tsx?$/.test(path) },
 ];
 
 function sweep(skip: Set<string>): string[] {
@@ -301,6 +316,20 @@ function sweep(skip: Set<string>): string[] {
 describe("barrido de src/: solo tokens", () => {
   it("ni hex, ni paleta de Tailwind, ni duraciones sueltas, ni foco antiguo, ni pulso, ni desenfoque", () => {
     expect(sweep(pendingPaths())).toEqual([]);
+  });
+  it("la regla de movimiento caza la clase sin prefijo y deja pasar la que lo lleva", () => {
+    const caught = [
+      'className="animate-rise"', "`flex motion-safe:stagger animate-drop-in`", '"transition"', '"transition-[width] w-full"',
+      '"hover:transition-colors"', '"duration-(--duration-slow)"', '"ease-standard"', '"group-hover:animate-stamp"', "{ ok: 'ease-spring' }",
+    ];
+    const passed = [
+      'className="motion-safe:animate-rise"', '"motion-safe:transition-[width] motion-safe:duration-(--duration-slow) motion-safe:ease-standard"',
+      '"motion-safe:active:ease-responsive motion-safe:active:duration-(--duration-instant)"', '"dark-ctx:motion-safe:animate-stamp"',
+      '"motion-safe:group-has-[:checked]:animate-stamp"', '"motion-reduce:transition-none"', 'el.addEventListener("transitionend", fin)',
+      "onTransitionEnd={terminar}", "style={{ transition: 'none' }}", 'const EASE = "cubic-bezier(0, 0, 0, 1)";', '"ease-linear"',
+    ];
+    expect(caught.filter((line) => !MOTION_WITHOUT_PREFIX.test(line))).toEqual([]);
+    expect(passed.filter((line) => MOTION_WITHOUT_PREFIX.test(line))).toEqual([]);
   });
   it("los archivos del tema no están en ninguna lista de pendientes", () => {
     const pending = pendingPaths();

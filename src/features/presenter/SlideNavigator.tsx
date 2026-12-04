@@ -37,10 +37,15 @@ export function SlideNavigator({
 
   return (
     <nav aria-label="Slides">
-      <ol ref={listRef} className="grid max-h-[26rem] gap-1.5 overflow-y-auto overscroll-contain rounded-key border-(length:--stroke-quiet) border-line bg-surface p-1.5">
+      {/* Sin borde ni fondo propios: la lista ya vive dentro de un tramo con marco (lateral o tarjeta). El margen
+          interior deja sitio al contorno de foco, que la lista recortaría al desplazarse. */}
+      <ol ref={listRef} className="-mx-1.5 grid max-h-[26rem] gap-1 overflow-y-auto overscroll-contain p-1.5">
         {ordered.map((slide, i) => {
           const current = slide.id === currentSlideId;
           const badge = badgeOf(slide);
+          const minute = slide.plannedMinute !== undefined ? `min ${slide.plannedMinute}` : null;
+          // Tipo y minuto juntos a la derecha («Opción múltiple · min 57», como en la maqueta).
+          const meta = [badge, minute].filter((part): part is string => part !== null).join(" · ");
           return (
             <li key={slide.id}>
               <button
@@ -61,16 +66,9 @@ export function SlideNavigator({
                   <span className="break-words font-semibold leading-snug">
                     {i + 1}. {slide.title}
                   </span>
-                  {slide.kicker && <span className={`order-first truncate text-xs font-semibold ${current ? "text-on-inverse" : "text-muted"}`}>{slide.kicker}</span>}
-                  {badge && (
-                    <span className={`justify-self-start rounded-md border px-1.5 text-xs font-semibold ${current ? "border-on-inverse text-on-inverse" : "border-line bg-surface-2 text-fg"}`}>
-                      {badge}
-                    </span>
-                  )}
+                  {slide.kicker && <span className={`order-first truncate text-[0.8125rem] font-semibold ${current ? "text-on-inverse" : "text-muted"}`}>{slide.kicker}</span>}
                 </span>
-                {slide.plannedMinute !== undefined && (
-                  <span className={`numerals pt-0.5 text-sm ${current ? "text-on-inverse" : "text-muted"}`}>min {slide.plannedMinute}</span>
-                )}
+                {meta && <span className={`numerals max-w-[9.5rem] pt-0.5 text-right text-[0.8125rem] font-semibold leading-snug ${current ? "text-on-inverse" : "text-muted"}`}>{meta}</span>}
               </button>
             </li>
           );

@@ -5,6 +5,7 @@ import {
   HomePage,
   NotFoundPage,
   PresenterGate,
+  PresenterLoadError,
   PresenterLoading,
   ProjectorLoadError,
   ProjectorLoading,
@@ -37,9 +38,11 @@ export const routes: RouteObject[] = [
           },
           {
             // El panel solo lo abre quien presenta: va en su propio chunk para no pesar en la entrada que bajan
-            // los teléfonos (presupuesto de la spec 14). Sin errorElement propio: si el chunk no llega, RootError.
+            // los teléfonos (presupuesto de la spec 14). Si el chunk no llega, su propio aviso con la barra y
+            // «Reintentar» (no RootError, que quita la barra y no dice qué falló).
             path: "/control/:sessionId",
             HydrateFallback: PresenterLoading,
+            errorElement: <PresenterLoadError />,
             lazy: async () => ({ Component: (await import("../features/presenter/ControlPage")).ControlPage }),
           },
           { path: "/reports/:sessionId", element: <ReportsPage /> },

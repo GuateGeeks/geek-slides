@@ -79,7 +79,9 @@ function mechanics(get: () => Harness, keyframes: readonly string[]) {
   it("keyframes y @starting-style existen", () => {
     const { css } = get();
     for (const name of keyframes) expect(css).toContain(`@keyframes ${name}`);
-    expect(css).toMatch(/prefers-reduced-motion: no-preference[^}]*\{[^}]*@starting-style\s*\{\s*\[data-bar\]\s*\{\s*width: 0/);
+    // `!important`: las barras llevan el ancho en línea, y un `width: 0` normal pierde contra el atributo `style`
+    // (también dentro de @starting-style), así que nunca crecerían. Tailwind tiene que conservarlo al compilar.
+    expect(css).toMatch(/prefers-reduced-motion: no-preference[^}]*\{[^}]*@starting-style\s*\{\s*\[data-bar\]\s*\{\s*width: 0 !important/);
   });
 }
 
@@ -101,7 +103,7 @@ const PROBE = `
 @utility focus-ring { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 @utility stagger { animation-delay: calc(min(var(--i, 0), 4) * var(--stagger)); }
 @custom-variant dark-ctx (&:where(.theme-dark, .theme-dark *));
-@media (prefers-reduced-motion: no-preference) { [data-bar] { @starting-style { width: 0; } } }
+@media (prefers-reduced-motion: no-preference) { [data-bar] { @starting-style { width: 0 !important; } } }
 `;
 
 describe("mecánica de Tailwind 4", async () => {
@@ -331,6 +333,34 @@ describe("src/styles/theme.css", async () => {
     expect(theme).toMatch(/\.projector-root \.geeky-balloon--end\s*\{[^}]*max-inline-size: 24ch/);
     expect(theme).toMatch(/\.projector-root \.geeky-balloon--above\s*\{[^}]*max-inline-size: 100%/);
     expect(theme.match(/max-inline-size: 24ch/g)).toHaveLength(1);
+  });
+
+  it("barras: el ancho de partida es 0 !important y solo con movimiento permitido", () => {
+    const safe = block(theme, /\n@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\[data-bar\]/);
+    expect(safe).toMatch(/@starting-style\s*\{\s*width: 0 !important;\s*\}/);
+    // fuera de la consulta de movimiento no hay ningún ancho de partida
+    const code = theme.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(without(code, /@media \(prefers-reduced-motion: no-preference\)\s*\{/)).not.toContain("@starting-style");
+  });
+
+  it("fondo de la página: claro en las herramientas, el del escenario en /join y /s/*, sin colores sueltos", () => {
+    const base = block(theme, /@layer base\s*\{/);
+    expect(base).toMatch(/(?:^|\n)\s*html\s*\{\s*background-color: var\(--color-canvas\);\s*\}/);
+    // la raíz de Layout es hija directa de #root; una isla theme-dark dentro de una herramienta no cuenta
+    expect(base).toMatch(/html:has\(> body > #root > \.theme-dark\),\s*html:has\(\.projector-root\)\s*\{\s*background-color: var\(--color-ink\);\s*\}/);
+    // la tinta es el lienzo del escenario: así el fondo de la raíz coincide con el de la página oscura
+    expect(declarations(light, "--color-")["--color-ink"]).toBe(declarations(dark, "--color-")["--color-canvas"]);
+    expect(base).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+  });
+
+  it("confeti del proyector: piezas más grandes para leerse desde el fondo de la sala", () => {
+    const projector = theme.match(/\.projector-root\s*\{([^}]*)\}/)?.[1] ?? "";
+    const scale = Number(projector.match(/--confetti-scale:\s*([\d.]+);/)?.[1]);
+    // 1.8 aún se veía escaso desde el fondo (V-proyector-10): 2.6, es decir, piezas de 26 a 68 px.
+    expect(scale).toBeGreaterThanOrEqual(2.4);
+    expect(scale).toBeLessThanOrEqual(2.8);
+    // fuera del proyector no se fija: el teléfono usa el respaldo 1 de Confetti
+    expect(theme.match(/--confetti-scale:/g)).toHaveLength(1);
   });
 
   it("interruptor de movimiento reducido completo", () => {

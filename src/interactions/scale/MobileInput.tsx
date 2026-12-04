@@ -21,15 +21,20 @@ const KEY =
   "numerals flex min-h-14 min-w-14 cursor-pointer items-center justify-center rounded-key border-(length:--stroke-quiet) border-line-strong bg-surface-2 px-2 text-[1.375rem] leading-none font-extrabold text-fg shadow-key-sm select-none " +
   "active:translate-y-(--drop-sm) active:shadow-none " +
   "has-[:checked]:translate-y-0.5 has-[:checked]:border-edge has-[:checked]:bg-primary has-[:checked]:text-on-primary has-[:checked]:shadow-[0_2px_0_var(--color-edge)] " +
-  "has-[:focus-visible]:focus-ring " +
+  "has-[:focus-visible]:focus-ring has-[:disabled]:cursor-default " +
+  // Con colores forzados el relleno y la caída desaparecen: la elegida toma el par del sistema Highlight.
+  "forced-colors:has-[:checked]:forced-color-adjust-none forced-colors:has-[:checked]:bg-[Highlight] forced-colors:has-[:checked]:text-[HighlightText] " +
   "motion-safe:transition-[translate,box-shadow,background-color] motion-safe:duration-(--duration-fast) motion-safe:ease-standard motion-safe:active:duration-(--duration-instant) motion-safe:active:ease-responsive";
 
 const ENDS = "flex justify-between gap-4 text-sm font-semibold text-muted";
 
-export function MobileInput({ activity, disabled, onSubmit, answered }: MobileInputProps) {
+export function MobileInput({ activity, disabled, onSubmit, answered, own }: MobileInputProps) {
   const config = activity.config as ScaleConfig;
   const values = scaleValues(config);
-  const [value, setValue] = useState<number | null>(null);
+  // Sin tocar nada vale lo enviado (`own`, que puede llegar después del primer pintado): tras recargar se ve marcado.
+  const [touched, setValue] = useState<number | null>(null);
+  const sent = own && "value" in own && values.includes(own.value) ? own.value : null;
+  const value = touched ?? sent;
   const asRange = values.length > MAX_BUTTONS;
   const labelId = `scale-${activity.id}`;
   return (
@@ -51,7 +56,8 @@ export function MobileInput({ activity, disabled, onSubmit, answered }: MobileIn
             <input
               id={labelId}
               type="range"
-              className="block h-11 w-full cursor-pointer accent-primary focus-visible:focus-ring"
+              disabled={disabled}
+              className="block h-11 w-full cursor-pointer accent-primary focus-visible:focus-ring disabled:cursor-default"
               min={config.min}
               max={config.max}
               step={config.step}
@@ -80,13 +86,14 @@ export function MobileInput({ activity, disabled, onSubmit, answered }: MobileIn
           </p>
         </div>
       ) : (
-        <fieldset className="grid min-w-0 grid-cols-1 gap-3">
+        // Se bloquea con «Enviar», como el deslizador: lo elegido es lo enviado.
+        <fieldset disabled={disabled} className="grid min-w-0 grid-cols-1 gap-3">
           <legend className={`mb-4 ${PROMPT}`}>{activity.prompt}</legend>
           {/* Fila de teclas que se reparte el ancho: las etiquetas de los extremos quedan bajo la primera y la última. */}
           <div className="grid grid-cols-[repeat(auto-fit,minmax(3.5rem,1fr))] gap-2 pb-(--drop-sm)">
             {values.map((v) => (
               <label key={v} className={KEY}>
-                <input type="radio" name={labelId} className="sr-only" checked={value === v} onChange={() => setValue(v)} />
+                <input type="radio" name={labelId} className="sr-only" checked={value === v} disabled={disabled} onChange={() => setValue(v)} />
                 <span>{fmt(v)}</span>
               </label>
             ))}

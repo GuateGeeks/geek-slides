@@ -26,12 +26,20 @@ export interface MobileInputProps {
   teamId?: string | null;
   /** La persona ya respondió esta actividad: la entrada deja de fijar «Enviar» abajo (`SubmitBar` pasa al flujo). */
   answered?: boolean;
+  /**
+   * Respuesta propia ya enviada (la de esta pestaña o la que trae el servidor tras recargar). Opción múltiple, quiz y
+   * escala parten de ella mientras la persona no toque nada: tras recargar, lo marcado es lo enviado (C3).
+   */
+  own?: ResponseValue | null;
 }
 
 export interface InteractionUi {
   MobileInput?: ComponentType<MobileInputProps>;
-  /** `own`: respuesta del propio participante (solo en el teléfono). `stage`: se pinta en el proyector (nadie hace clic). */
-  Results?: ComponentType<{ results: ActivityResults; activity: PublicActivity; own?: ResponseValue | null; teams?: Team[] | null; stage?: boolean }>;
+  /**
+   * `own`: respuesta del propio participante (solo en el teléfono). `stage`: se pinta en el proyector (nadie hace clic).
+   * `caption`: la pregunta en pequeño, que el quiz pone entre el veredicto y las barras (los demás no la usan).
+   */
+  Results?: ComponentType<{ results: ActivityResults; activity: PublicActivity; own?: ResponseValue | null; teams?: Team[] | null; stage?: boolean; caption?: string }>;
   /** Los resultados piden un panel ancho. */
   wide?: boolean;
 }

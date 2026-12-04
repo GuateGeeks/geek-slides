@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { CheerState } from "@geek-slides/shared";
+import { REDUCED_MOTION_QUERY, installMatchMedia } from "../helpers/domShims";
 
 /*
  * Tarjeta del aplauso del teléfono (spec 10.5). Se simulan el reloj de servidor (A4a) y el emisor de aplausos
@@ -40,6 +41,35 @@ afterEach(() => {
 });
 
 describe("ClapCard", () => {
+  it("al empezar cada ronda la tarjeta se trae a la vista (bajo la cabecera fija); otra instantánea de la misma ronda no desplaza", () => {
+    const scroll = vi.fn();
+    const previous = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
+    Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, writable: true, value: scroll });
+    let media: { restore(): void } | null = null;
+    try {
+      const { rerender } = render(card());
+      const button = screen.getByRole("button", { name: "Aplaudir" });
+      const root = button.closest<HTMLElement>('[aria-live="off"]')!;
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll.mock.contexts[0]).toBe(root);
+      expect(scroll.mock.calls[0]).toEqual([{ block: "start", behavior: "smooth" }]);
+      // el margen de desplazamiento deja la tarjeta bajo la cabecera fija
+      expect(root.className.split(" ")).toContain("scroll-mt-20");
+      // «Terminar ahora» cambia endsAtMs, no la ronda: no vuelve a desplazar
+      rerender(card({ ...CHEER, endsAtMs: 12_000 }));
+      expect(scroll).toHaveBeenCalledTimes(1);
+      // ronda nueva: otra vez, y con movimiento reducido sin animación
+      media = installMatchMedia({ [REDUCED_MOTION_QUERY]: true });
+      rerender(card({ ...CHEER, id: 8 }));
+      expect(scroll).toHaveBeenCalledTimes(2);
+      expect(scroll.mock.calls[1]).toEqual([{ block: "start", behavior: "auto" }]);
+    } finally {
+      media?.restore();
+      if (previous) Object.defineProperty(Element.prototype, "scrollIntoView", previous);
+      else Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
+  });
+
   it("botón «Aplaudir» con «¡Aplaude!» y «Quedan 7 s» en un solo nodo con numerals", () => {
     render(card());
     const button = screen.getByRole("button", { name: "Aplaudir" }) as HTMLButtonElement;

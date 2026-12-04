@@ -25,9 +25,13 @@ function slideGeeky(state: PublicState): { action: GeekyActionId; say?: string }
   return geeky.say ? { action, say: geeky.say } : { action };
 }
 
-/** Slide sin nada que hacer en el teléfono: sin actividad y sin contenido `phone` útil (texto, o algún enlace https). */
+/**
+ * Slide sin nada que hacer en el teléfono: sin actividad, sin contenido `phone` útil (texto, o algún enlace https) y
+ * sin tabla de puntos (el teléfono pinta la tabla, spec 10.7). La misma regla que `isHintSlide` de `liveLayout.ts`.
+ */
 function isHint(state: PublicState): boolean {
   if (state.activity && state.activityId) return false;
+  if ((state.scoreboard ?? null) !== null) return false;
   const phone = state.slide?.phone ?? null;
   if (!phone) return true;
   return (phone.body ?? "").trim() === "" && !(phone.links ?? []).some((link) => isHttpsUrl(link.url));
@@ -102,7 +106,12 @@ export function deriveRoomEvents(prev: RoomSnapshot | null, next: RoomSnapshot, 
     events.push({ type: "scoreboardShown", slideId: b.currentSlideId, hasPoints: scoreboard.individuals.length > 0 });
   }
 
-  if (next.cheerRound !== null && next.cheerRound !== prev.cheerRound) events.push({ type: "cheerStarted" });
+  // Ronda nueva: su id no estaba ya en el estado anterior. Si estaba (se recargó a mitad de la ronda y el reloj de
+  // servidor se asentó después), `cheerRound` cambia sin que la ronda empiece: es estado, no evento (spec 10.5).
+  const cheerWas = a.cheer?.id ?? null;
+  if (next.cheerRound !== null && next.cheerRound !== prev.cheerRound && next.cheerRound !== cheerWas) {
+    events.push({ type: "cheerStarted" });
+  }
   // Terminó por tiempo o por `stopCheer` (la marca sigue en el estado); si cambió el slide, la ronda se fue con él.
   if (prev.cheerRound !== null && next.cheerRound === null && (b.cheer ?? null) !== null && !slideChanged) {
     events.push({ type: "cheerEnded" });

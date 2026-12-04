@@ -133,7 +133,7 @@ describe("Pin MobileInput", () => {
     expect(container.querySelector("[data-pin]")).toBe(pin);
     expect([pin.style.left, pin.style.bottom].map(parseFloat)).toEqual([25, 75]);
   });
-  it("el plano es un pozo con retícula en line; el foco se pinta en la caja del plano, que no lo recorta", () => {
+  it("el plano es un pozo con retícula en line-strong (≥ 3:1 sobre el pozo); el foco se pinta en la caja del plano, que no lo recorta", () => {
     const { container } = render(<MobileInput activity={activity} disabled={false} onSubmit={vi.fn()} />);
     const box = plane().parentElement!;
     expect(classTokens(box)).toEqual(expect.arrayContaining(["bg-well", "border-line-strong", "rounded-key", "has-[:focus-visible]:focus-ring"]));
@@ -141,7 +141,9 @@ describe("Pin MobileInput", () => {
     expect(lines).toHaveLength(2);
     for (const line of lines) {
       expect(line.getAttribute("aria-hidden")).toBe("true");
-      expect(classTokens(line)).toContain("bg-line");
+      // `line` sobre `well` queda en 2.29:1 (escenario) y 1.30:1 (herramienta): la retícula es la única referencia de cuadrante.
+      expect(classTokens(line)).toContain("bg-line-strong");
+      expect(classTokens(line)).not.toContain("bg-line");
     }
     // Nada del plano se anima ni hereda opacidades de currentColor.
     expect(container.querySelector("form")!.innerHTML).not.toMatch(/current\/|animate-pulse/);

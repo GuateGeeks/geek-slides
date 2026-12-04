@@ -42,22 +42,26 @@ const TEAMS_BANNER_MS = 20_000;
 const ROOT = "projector-root theme-dark board fixed inset-0 text-fg";
 
 /**
- * Franja «Equipos formados» durante 20 s cuando `teams` pasa de null a lista con la página abierta.
+ * Franja «Equipos formados» durante 20 s cuando `teams` pasa de null a lista con la página abierta, o hasta que
+ * cambia el slide (V-proyector-8: no debe seguir empujando la tabla de puntos ni el slide siguiente).
  * Al cargar con los equipos ya formados no aparece.
  */
 function useTeamsBanner(state: PublicState | null): boolean {
   const formed = state ? (state.teams ?? null) !== null : undefined;
+  const slideId = state?.currentSlideId ?? null;
   const previous = useRef<boolean | undefined>(undefined);
-  const [formedAt, setFormedAt] = useState<number | null>(null);
+  const [formedAt, setFormedAt] = useState<{ at: number; slideId: string | null } | null>(null);
   useEffect(() => {
     if (formed === undefined) return;
-    if (previous.current === false && formed) setFormedAt(Date.now());
+    if (previous.current === false && formed) setFormedAt({ at: Date.now(), slideId });
     if (!formed) setFormedAt(null);
     previous.current = formed;
+    // El slide se lee al formarse los equipos (solo depende de `formed`): cambiarlo después no vuelve a abrir la franja.
   }, [formed]);
+  if (formedAt !== null && formedAt.slideId !== slideId) setFormedAt(null);
   useEffect(() => {
     if (formedAt === null) return;
-    const id = setTimeout(() => setFormedAt(null), Math.max(0, formedAt + TEAMS_BANNER_MS - Date.now()));
+    const id = setTimeout(() => setFormedAt(null), Math.max(0, formedAt.at + TEAMS_BANNER_MS - Date.now()));
     return () => clearTimeout(id);
   }, [formedAt]);
   return formedAt !== null;
@@ -208,12 +212,45 @@ export function ProjectorPage() {
 /** ¿El hueco que Geeky ocupa sigue existiendo y cabe en él? Si no, no puede esperar al siguiente reposo. */
 function slotStillFits(slot: ProjectorGeekySlot, layout: { panel: "none" | "side" | "wide" | "scoreboard"; gutterPx: number; meter: boolean }): boolean {
   if (slot === "bar") return true;
+  if (slot === "meter") return layout.meter;
   if (slot === "panel") return layout.panel === "scoreboard";
   return layout.panel === "none" && !layout.meter && layout.gutterPx >= STAGE_EXIT_GUTTER_PX;
 }
 
 /** Tope del hueco `stage` (spec 9.10): los slides de contenido dejan menos aire que una portada. */
 const STAGE_CAP: Record<NonNullable<Slide["layout"]>, string> = { content: "16rem", title: "22.5rem", section: "22.5rem", statement: "22.5rem" };
+
+/*
+ * Globo en el margen del slide (V-proyector-3): el hueco deja 2vw libres hasta el borde físico de la pantalla (el
+ * sobrebarrido de un proyector corta unos píxeles) y el globo usa una letra algo menor que en la sala de espera
+ * (34 px a 1920, frente a 40) con las líneas equilibradas, para que una frase de tres o cuatro palabras no quede
+ * en renglones de dos. La reserva de tres líneas del hueco del globo usa la misma letra.
+ */
+const STAGE_BALLOON =
+  "max-w-full [&_.geeky-balloon]:text-balance [&_.geeky-balloon]:text-[clamp(1.25rem,1.8vw,2.5rem)] [&_.geeky-balloon-slot]:text-[clamp(1.25rem,1.8vw,2.5rem)]";
+
+/*
+ * Globo en la franja del Aplausómetro (M29): a la derecha de Geeky, con un ancho fijo para que las celdas no se
+ * muevan al aparecer y desaparecer la frase, y sin la reserva de cuatro líneas de las filas `md` del teléfono (la
+ * franja tiene su propio alto).
+ */
+const METER_BALLOON =
+  "[&_.geeky-balloon-slot]:min-h-0 [&_.geeky-balloon-slot]:flex-none [&_.geeky-balloon-slot]:w-[clamp(9rem,13vw,16rem)] [&_.geeky-balloon-slot]:text-[clamp(1.125rem,1.45vw,1.75rem)] [&_.geeky-balloon]:text-[clamp(1.125rem,1.45vw,1.75rem)] [&_.geeky-balloon]:text-balance";
+
+/*
+ * Sin panel, la ficha del reloj flota arriba a la derecha. Mientras hay reloj el deck reserva a su derecha el ancho
+ * de la ficha más ancha («¡Tiempo!», unas 4.2 veces su cifra de 84 px a 1920) y su margen (M10): en 16:9 el slide,
+ * que manda por alto, solo se corre a la izquierda y no encoge; así la ficha nunca tapa su esquina superior derecha.
+ */
+const DECK_PAD = "pe-[2vw]";
+const DECK_PAD_CLOCK = "pe-[calc(clamp(2.75rem,4.375vw,5.25rem)*4.2+3rem)]";
+
+/*
+ * Banda de puntos del tablero a la izquierda (spec 7.5: nunca debajo del texto). La de `board--left` se apagaba al
+ * 40 % del ancho (unos 820 px a 1920) y dejaba puntos detrás del título del slide, que empieza hacia los 330 px. Aquí
+ * se apaga al 18 % (unos 370 px): ocupa el carril de reacciones y el margen izquierdo (V-proyector-12).
+ */
+const LEFT_BAND = "[--board-mask:linear-gradient(100deg,black_0,transparent_18%)]";
 
 /** Proyector en vivo: deck, panel, ficha del reloj, carril de reacciones, medidor y barra de unión, con Geeky en su hueco. */
 function LiveView({
@@ -290,16 +327,23 @@ function LiveView({
   if (free.on !== freeNow) setFree({ on: freeNow, sinceMs: freeSinceMs ?? 0 });
   const acting = direction.action !== "idle";
   const bornFree = freeSinceMs !== null && direction.cueAt !== undefined && direction.cueAt >= freeSinceMs;
-  const slot = acting && slotStillFits(held, layout) && !(wanted === "stage" && bornFree) ? held : wanted;
+  // El medidor es el centro de la pantalla mientras está: Geeky va a su franja aunque esté actuando (la señal que lo
+  // acompaña, `cheerStarted`, nace con él y debe sonar allí, con su frase).
+  const slot = wanted !== "meter" && acting && slotStillFits(held, layout) && !(wanted === "stage" && bornFree) ? held : wanted;
   const [quietKey, setQuietKey] = useState<number | null>(null);
   if (slot !== held) {
     setHeld(slot);
-    if (slot === "stage" && !acting) setQuietKey(direction.playKey);
+    // Llegar en reposo a un hueco con globo no resucita una frase que quedó de otra señal.
+    if ((slot === "stage" || slot === "meter") && !acting) setQuietKey(direction.playKey);
   }
-  // En el margen del slide Geeky es grande y habla; en la barra y en el panel es pequeño y calla.
+  const say = direction.playKey === quietKey ? null : direction.say;
+  // En el margen del slide Geeky es grande y habla; en la franja del medidor es mediano y habla; en la barra y en el
+  // panel es pequeño y calla.
   const geeky =
     slot === "stage" ? (
-      <Geeky {...direction} say={direction.playKey === quietKey ? null : direction.say} size="stage" balloon="above" className="max-w-full" />
+      <Geeky {...direction} say={say} size="stage" balloon="above" className={STAGE_BALLOON} />
+    ) : slot === "meter" ? (
+      <Geeky {...direction} say={say} size="md" balloon="end" className={METER_BALLOON} />
     ) : (
       <Geeky {...direction} size="md" balloon="none" />
     );
@@ -325,7 +369,7 @@ function LiveView({
   const stageCap = STAGE_CAP[state.slide?.layout ?? current?.layout ?? "content"] ?? STAGE_CAP.content;
 
   return (
-    <div data-reactions={reactions ? "on" : "off"} className={`group/live ${ROOT} board--left flex flex-col`}>
+    <div data-reactions={reactions ? "on" : "off"} data-panel={panelKind} className={`group/live ${ROOT} board--left ${LEFT_BAND} flex flex-col`}>
       <h1 className="sr-only">{title ?? "Proyector"}</h1>
       {teamsBanner ? (
         <p
@@ -337,11 +381,11 @@ function LiveView({
       ) : null}
       <div className="relative flex min-h-0 flex-1">
         {/* El deck deja libre el carril de reacciones a la izquierda; a su derecha queda el margen de Geeky. */}
-        <div ref={deckRef} className="relative min-w-0 flex-1 ps-[2vw] pe-[2vw] group-data-[reactions=on]/live:ps-(--reaction-lane)">
+        <div ref={deckRef} className={`relative min-w-0 flex-1 ps-[2vw] ${clock && !panel ? DECK_PAD_CLOCK : DECK_PAD} group-data-[reactions=on]/live:ps-(--reaction-lane)`}>
           {slides ? <RevealDeck slides={slides} h={state.horizontalIndex} v={state.verticalIndex} /> : null}
           {slot === "stage" ? (
             <div
-              className="pointer-events-none absolute right-0 bottom-[clamp(1rem,3vh,2.5rem)] flex justify-center"
+              className="pointer-events-none absolute right-0 bottom-[clamp(1rem,3vh,2.5rem)] flex justify-center pe-[2vw]"
               style={{ width: `${gutterPx}px`, "--geeky-stage": `min(${gutterPx - 24}px, ${stageCap})` } as CSSProperties}
             >
               {geeky}
@@ -351,7 +395,7 @@ function LiveView({
         {panel}
         {clock && !panel ? <ClockChip className="absolute right-6 top-6 z-20">{clock}</ClockChip> : null}
         <ReactionLane sessionId={sessionId} active={reactions} />
-        {meterOn ? <CheerMeter level={meter.level} peak={meter.peak} running={meter.running} endsAtMs={cheer.endsAtMs} /> : null}
+        {meterOn ? <CheerMeter level={meter.level} peak={meter.peak} running={meter.running} endsAtMs={cheer.endsAtMs} mascot={slot === "meter" ? geeky : null} /> : null}
       </div>
       {join ? (
         <JoinBar

@@ -129,12 +129,10 @@ export function usePhoneGeeky(input: {
     return () => clearTimeout(timer);
   }, [offline, emit]);
 
-  // Reloj: el mismo que pinta la cabecera. En la sala de espera solo existe el cronómetro «Empezamos en».
+  // Reloj: el mismo que pinta la cabecera, solo en vivo. El «Empezamos en» de la sala de espera no es un
+  // ejercicio: sin frases de últimos segundos («Cierra tu idea.») ni vibración en cero (spec 9.8, 9.10).
   const [, repick] = useReducer((n: number) => n + 1, 0);
-  const clock =
-    state && (screen === "live" || screen === "lobby")
-      ? pickClock(state.timer ?? null, screen === "live" ? (state.activityEndsAtMs ?? null) : null, Date.now())
-      : null;
+  const clock = state && screen === "live" ? pickClock(state.timer ?? null, state.activityEndsAtMs ?? null, Date.now()) : null;
   // Los últimos segundos importan si no hay nada abierto que responder, o si la respuesta aún se puede cambiar.
   const relevant = !activityOpen || (answered && editable);
   useClockMoments(clock?.endsAtMs ?? null, {

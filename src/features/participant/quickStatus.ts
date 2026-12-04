@@ -8,6 +8,11 @@ import { isRealtimeConnected, startServerClock } from "../../lib/serverClock";
 
 /** Tope de las reglas para `h` y `v`. */
 const MAX_SLIDE_INDEX = 199;
+/**
+ * Lo que espera una escritura desde el acuse de la anterior: la regla exige `at + 1000 <= now` y el acuse llega
+ * después de que el servidor selló la anterior, así que contar desde él con un margen basta.
+ */
+const ACK_GAP_MS = 1100;
 
 const isSlideIndex = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= MAX_SLIDE_INDEX;
@@ -18,32 +23,62 @@ const isQuickStatusValue = (value: unknown): value is QuickStatusValue =>
  * Como mucho una escritura cada `STATUS_DEBOUNCE_MS`: la primera llamada abre la ventana y al cerrarse se
  * escribe el último valor recibido, con el `(h, v)` de esa llamada. «ninguno» se escribe, no se borra.
  * Sin conexión RTDB no se escribe: el último valor espera (se reintenta cada ventana) y sale una sola vez
- * al volver, sellado entonces. Una escritura rechazada se pierde en silencio. `stop` cancela lo pendiente.
+ * al volver, sellado entonces. Las escrituras van encadenadas: mientras la anterior no tiene acuse (un corte de la
+ * salida a internet que `.info/connected` no ve encola en el SDK), el último valor espera igual, y sale a más de
+ * `ACK_GAP_MS` del acuse; si no, las dos llegarían juntas, la regla rechazaría la segunda y el SDK devolvería la
+ * tecla sola al valor viejo. Una escritura rechazada se pierde en silencio. `cancel` descarta lo pendiente
+ * («Limpiar» del panel) y `stop` además apaga el emisor.
  */
 export function createQuickStatusSender(
   sessionId: string,
   uid: string,
-): { set(value: QuickStatusValue, h: number, v: number): void; stop(): void } {
+): { set(value: QuickStatusValue, h: number, v: number): void; cancel(): void; stop(): void } {
   startServerClock();
   const node = ref(rtdb, `liveSessions/${sessionId}/status/${uid}`);
   let stopped = false;
   let pending: { s: QuickStatusValue; h: number; v: number } | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /** Hay una escritura sin acuse (ni confirmada ni rechazada). */
+  let inFlight = false;
+  /** Cuándo llegó el último acuse (reloj del dispositivo). */
+  let ackedAtMs: number | null = null;
+
+  const settle = (acked: boolean) => {
+    inFlight = false;
+    if (acked) ackedAtMs = Date.now();
+  };
 
   const flush = () => {
     timer = null;
     if (stopped || pending === null) return;
-    if (!isRealtimeConnected()) {
+    if (!isRealtimeConnected() || inFlight) {
       timer = setTimeout(flush, STATUS_DEBOUNCE_MS);
+      return;
+    }
+    // Un reloj que retrocede (transcurrido negativo) no frena: solo cuenta lo transcurrido hacia delante.
+    const sinceAck = ackedAtMs === null ? Number.POSITIVE_INFINITY : Date.now() - ackedAtMs;
+    if (sinceAck >= 0 && sinceAck < ACK_GAP_MS) {
+      timer = setTimeout(flush, ACK_GAP_MS - sinceAck);
       return;
     }
     const { s, h, v } = pending;
     pending = null;
+    inFlight = true;
     try {
-      void set(node, { s, h, v, at: serverTimestamp() }).catch(() => undefined);
+      void set(node, { s, h, v, at: serverTimestamp() }).then(
+        () => settle(true),
+        () => settle(false),
+      );
     } catch {
       // Igual que un rechazo: se pierde.
+      settle(false);
     }
+  };
+
+  const clear = () => {
+    pending = null;
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
   };
 
   return {
@@ -52,11 +87,12 @@ export function createQuickStatusSender(
       pending = { s: value, h, v };
       if (timer === null) timer = setTimeout(flush, STATUS_DEBOUNCE_MS);
     },
+    cancel() {
+      clear();
+    },
     stop() {
       stopped = true;
-      pending = null;
-      if (timer !== null) clearTimeout(timer);
-      timer = null;
+      clear();
     },
   };
 }

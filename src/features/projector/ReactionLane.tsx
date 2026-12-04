@@ -24,12 +24,14 @@ const RISE = "calc(-1 * clamp(6rem, 16vh, 12rem))";
 /*
  * Disco: `surface-2` con aro `inverse` y contorno `edge`. El diámetro va de `clamp(3rem, 3.2vw, 4rem)` a
  * `clamp(4.5rem, 4.8vw, 6rem)` (el segundo es 1.5 veces el primero: basta un factor) y nace en una altura
- * al azar del 80 % inferior del carril, sin salirse de su ancho.
+ * al azar del 80 % inferior del carril, sin salirse de su ancho. En horizontal guarda `--lane-pad` (15 px a 1920)
+ * con los bordes del carril: con `--disc-x` = 0 tocaba el borde físico y el sobrebarrido del proyector lo cortaba
+ * (V-proyector-9). Si el disco más grande no deja sitio para los dos rellenos, queda pegado al relleno izquierdo.
  */
 const DISC =
   "absolute grid place-items-center rounded-full border-[0.2em] border-inverse bg-surface-2 leading-none shadow-[0_0_0_0.15em_var(--color-edge)] " +
-  "font-(family-name:--font-emoji) " +
-  "size-(--disc) left-[calc((100%_-_var(--disc))*var(--disc-x))] bottom-[calc((80%_-_var(--disc))*var(--disc-y))] " +
+  "font-(family-name:--font-emoji) [--lane-pad:0.75em] " +
+  "size-(--disc) left-[calc(var(--lane-pad)_+_max(0px,100%_-_var(--disc)_-_2*var(--lane-pad))*var(--disc-x))] bottom-[calc((80%_-_var(--disc))*var(--disc-y))] " +
   "[--disc:calc(clamp(3rem,3.2vw,4rem)*var(--disc-scale))]";
 
 /** «Flotar» (spec 8.2): entra con un `stamp` corto, sube (`epic` · enter) y se desvanece (`slow` · exit). */

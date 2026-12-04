@@ -7,6 +7,19 @@ import { rtdb } from "./firebase";
 /** Sin desfase real tras este tiempo se da el reloj por asentado: vale el del dispositivo. */
 const SETTLE_WITHOUT_OFFSET_MS = 3000;
 
+/**
+ * Evento de ventana que se emite cada vez que el desfase cambia (también si llega después de darse el reloj por
+ * asentado): quien midió un plazo con el valor viejo vuelve a medir. Es un evento y no una suscripción exportada
+ * para que las pruebas que sustituyen este módulo sigan valiendo sin conocerlo; `useCheerRunning` repite el nombre.
+ */
+export const SERVER_CLOCK_EVENT = "gs:server-clock";
+
+function announceChange(): void {
+  // Fuera de un navegador no hay a quién avisar.
+  if (typeof globalThis.dispatchEvent !== "function" || typeof Event !== "function") return;
+  globalThis.dispatchEvent(new Event(SERVER_CLOCK_EVENT));
+}
+
 let started = false;
 let startedAtMs = 0;
 /** `null` hasta el saludo de la conexión: `.info/serverTimeOffset` no tiene valor antes. */
@@ -21,7 +34,9 @@ export function startServerClock(): void {
   onValue(ref(rtdb, ".info/serverTimeOffset"), (snap) => {
     const value: unknown = snap.val();
     // Lo que no es un número finito no es un desfase; el último bueno se conserva.
-    if (typeof value === "number" && Number.isFinite(value)) offsetMs = value;
+    if (typeof value !== "number" || !Number.isFinite(value) || value === offsetMs) return;
+    offsetMs = value;
+    announceChange();
   });
   onValue(ref(rtdb, ".info/connected"), (snap) => {
     connected = snap.val() === true;

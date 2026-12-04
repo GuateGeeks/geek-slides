@@ -16,17 +16,22 @@ const WAIT_AFTER_GAIN = "calc(var(--duration-base) + var(--duration-slow))";
  * `own` solo llega en el teléfono: añade el veredicto (`role="status"`), los puntos ganados y «Tu respuesta» en la
  * fila elegida; si falló, esa fila lleva además «✕ » y su tecla en `danger`, pero el titular no lleva rojo.
  * `stage` lo pasa el proyector. Ni este componente ni ningún otro de resultados monta a Geeky.
+ * Con un rótulo corto, «✓ Correcta» (y «Tu respuesta») van en la línea del rótulo, antes de «conteo · %», en todas las
+ * superficies: la fila correcta no queda más alta que las demás (V-herramientas-19). Si no caben, parten la línea.
  */
 export function QuizResults({
   results,
   activity,
   own,
   stage = false,
+  caption,
 }: {
   results: ActivityResults;
   activity: PublicActivity;
   own?: ResponseValue | null;
   stage?: boolean;
+  /** La pregunta en pequeño, entre el veredicto y las barras (teléfono): el veredicto queda arriba, como en la maqueta. */
+  caption?: string;
 }) {
   if (results.type !== "quiz") return null;
   const { options, points } = activity.config as PublicQuizConfig;
@@ -66,6 +71,7 @@ export function QuizResults({
             {`La respuesta era ${correct?.label ?? ""}`}
           </p>
         ))}
+      {caption ? <p className="text-[1.0625em] leading-snug font-bold text-muted text-balance break-words">{caption}</p> : null}
       <BarList stage={stage} rows={options.length}>
         {options.map((o, i) => {
           const count = results.counts[o.id] ?? 0;
@@ -104,7 +110,6 @@ export function QuizResults({
                   </>
                 ) : null
               }
-              tagsBelow={!stage}
               count={count}
               pct={pct}
               barClassName={isCorrect ? "bg-success" : "bg-line-strong"}

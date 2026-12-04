@@ -9,7 +9,7 @@ export type ConfettiPiece = {
   /** Posición final, en % de la ventana. */
   x: number;
   y: number;
-  /** Lado en px, de 10 a 26. */
+  /** Lado en px, de 10 a 26 (antes de `--confetti-scale`). */
   size: number;
   /** Giro final en grados. */
   turn: number;
@@ -94,6 +94,12 @@ function shapeClasses({ shape, tone }: ConfettiPiece): string {
   }
 }
 
+/**
+ * Lado en px multiplicado por `--confetti-scale`: 1 si nadie la fija (teléfono); `.projector-root` la sube para que
+ * las piezas se lean desde el fondo de la sala. Solo cambia el tamaño: el número de piezas y los tiempos son los mismos.
+ */
+const scaled = (px: number) => `calc(${px}px * var(--confetti-scale, 1))`;
+
 // Curvas `enter` y `exit` del tema (spec 8.1): la Web Animations API no lee las utilidades de CSS.
 const EASE_ENTER = "cubic-bezier(0, 0, 0, 1)";
 const EASE_EXIT = "cubic-bezier(0.3, 0, 1, 1)";
@@ -112,7 +118,8 @@ function flight(piece: ConfettiPiece, riseMs: number, fadeMs: number): Keyframe[
 
 /**
  * Confeti plano de «Celebrar» (spec 8.3): una capa fija, decorativa y sin eventos de puntero, con 24 piezas
- * en el teléfono y 48 en el proyector. Salen de las dos esquinas inferiores hacia arriba y al centro.
+ * en el teléfono y 48 en el proyector (allí, más grandes: `--confetti-scale`). Salen de las dos esquinas
+ * inferiores hacia arriba y al centro.
  * Se quita sola con un temporizador (`epic + slow + 100` ms; no depende de `animationend`) y avisa con `onDone`.
  * Con movimiento reducido, o sin Web Animations API, las piezas nacen quietas en su sitio; con movimiento
  * reducido duran 900 ms.
@@ -168,8 +175,8 @@ export function Confetti({ effectId, pieces, onDone }: { effectId: number; piece
           style={{
             left: `${piece.x}%`,
             top: `${piece.y}%`,
-            width: piece.size,
-            height: piece.shape === "bar" ? Math.round(piece.size * 0.4) : piece.size,
+            width: scaled(piece.size),
+            height: scaled(piece.shape === "bar" ? Math.round(piece.size * 0.4) : piece.size),
             transform: `rotate(${piece.turn}deg)`,
           }}
         />

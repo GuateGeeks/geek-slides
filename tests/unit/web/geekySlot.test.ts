@@ -3,21 +3,23 @@ import { MIN_STAGE_GUTTER_PX, STAGE_EXIT_GUTTER_PX, pickProjectorSlot } from "..
 
 /*
  * Hueco de Geeky en el proyector en vivo (spec 9.10): margen del slide (`stage`), cabecera de la tabla de
- * puntos (`panel`) o barra de unión (`bar`). Función pura.
+ * puntos (`panel`), franja del Aplausómetro (`meter`, M29) o barra de unión (`bar`). Función pura.
  */
 describe("pickProjectorSlot", () => {
-  it("tabla de puntos → panel; medidor → bar; panel lateral o ancho → bar", () => {
+  it("tabla de puntos → panel; medidor → meter; panel lateral o ancho → bar", () => {
     expect(pickProjectorSlot({ panel: "scoreboard", gutterPx: 300, meter: false })).toBe("panel");
     // la tabla manda aunque no haya margen medible
     expect(pickProjectorSlot({ panel: "scoreboard", gutterPx: 0, meter: false })).toBe("panel");
-    expect(pickProjectorSlot({ panel: "none", gutterPx: 300, meter: true })).toBe("bar");
+    // el medidor tiene su propio hueco, con globo: las frases del Aplausómetro (Anexo B) se ven (M29)
+    expect(pickProjectorSlot({ panel: "none", gutterPx: 300, meter: true })).toBe("meter");
+    expect(pickProjectorSlot({ panel: "side", gutterPx: 0, meter: true })).toBe("meter");
     expect(pickProjectorSlot({ panel: "side", gutterPx: 300, meter: false })).toBe("bar");
     expect(pickProjectorSlot({ panel: "wide", gutterPx: 300, meter: false })).toBe("bar");
     // ni viniendo de `stage` se queda en el margen con un panel abierto
     expect(pickProjectorSlot({ panel: "side", gutterPx: 300, meter: false, previous: "stage" })).toBe("bar");
     expect(pickProjectorSlot({ panel: "wide", gutterPx: 300, meter: false, previous: "stage" })).toBe("bar");
   });
-  it("tabla de puntos con medidor → bar", () => expect(pickProjectorSlot({ panel: "scoreboard", gutterPx: 300, meter: true })).toBe("bar"));
+  it("tabla de puntos con medidor → meter", () => expect(pickProjectorSlot({ panel: "scoreboard", gutterPx: 300, meter: true })).toBe("meter"));
   it("sin panel: 152 px → stage; 151 → bar", () => {
     expect(MIN_STAGE_GUTTER_PX).toBe(152);
     expect(pickProjectorSlot({ panel: "none", gutterPx: 152, meter: false })).toBe("stage");

@@ -37,6 +37,11 @@ interface Banco {
   sembrar(path: string, value: unknown): Promise<void>;
   /** Lee con las reglas desactivadas, con prioridades (`exportVal`). */
   leer(path: string): Promise<unknown>;
+  /**
+   * Con las reglas desactivadas, lleva el `at` del nodo 10 s atrás: la separación ya no es el motivo de ningún
+   * rechazo, sin dormir. Las únicas esperas reales quedan en las pruebas que miden la separación.
+   */
+  envejecer(path: string): Promise<void>;
 }
 
 function crearBanco(entorno: () => RulesTestEnvironment): Banco {
@@ -70,6 +75,9 @@ function crearBanco(entorno: () => RulesTestEnvironment): Banco {
         valor = (await get(ref(ctx.database(), path))).exportVal();
       });
       return valor;
+    },
+    async envejecer(path) {
+      await sembrar(`${path}/at`, Date.now() - 10_000);
     },
   };
 }
@@ -176,7 +184,7 @@ const reaction = (e: unknown = 0) => ({ e, at: serverTimestamp() });
 const status = (s: unknown = "perdido", h: unknown = 0, v: unknown = 0) => ({ s, h, v, at: serverTimestamp() });
 const clap = (c: unknown = 1, n: unknown = 1) => ({ c, n, at: serverTimestamp() });
 
-const { miembro, sembrar, leer } = real;
+const { miembro, sembrar, leer, envejecer } = real;
 const ruta = (route: Ruta, uid: string, sid = "s1") => `liveSessions/${sid}/${route}/${uid}`;
 const padre = (uid: string | null, route: Ruta, sid = "s1") => ref(real.db(uid), `liveSessions/${sid}/${route}`);
 
@@ -186,8 +194,6 @@ const valido: Record<Ruta, () => Record<string, unknown>> = {
   status: () => status(),
   claps: () => clap(),
 };
-/** Separación de la regla (700 / 1000 / 300 ms) más 100 ms de margen. */
-const ESPERA: Record<Ruta, number> = { reactions: 800, status: 1100, claps: 400 };
 /** Una hoja de valor de cada ruta y otro valor válido para ella. */
 const HOJA: Record<Ruta, { llave: string; otro: unknown }> = {
   reactions: { llave: "e", otro: 1 },
@@ -236,8 +242,8 @@ function comunes(route: Ruta) {
     const hoja = ref(dbOf(uid), `${ruta(route, uid)}/${llave}`);
     await assertFails(set(hoja, otro)); // sin nodo: quedaría incompleto
     await assertSucceeds(set(own(uid, route), valido[route]()));
+    await envejecer(ruta(route, uid)); // desde aquí la separación ya no es el motivo del rechazo
     const antes = await leer(ruta(route, uid));
-    await wait(ESPERA[route]); // desde aquí la separación ya no es el motivo del rechazo
     await assertFails(set(hoja, otro));
     await assertFails(update(own(uid, route), { [llave]: otro }));
     expect(await leer(ruta(route, uid))).toEqual(antes);
@@ -252,8 +258,8 @@ function comunes(route: Ruta) {
     expect(await leer(ruta(route, uid))).toBeNull();
     // con el nodo completo y pasada la separación, renovar solo `at` es reenviar el mismo valor: pasa y sigue completo
     await assertSucceeds(set(own(uid, route), valido[route]()));
+    await envejecer(ruta(route, uid));
     const antes = (await leer(ruta(route, uid))) as Record<string, unknown>;
-    await wait(ESPERA[route]);
     await assertSucceeds(update(own(uid, route), { at: serverTimestamp() }));
     const despues = (await leer(ruta(route, uid))) as Record<string, unknown>;
     expect(Object.keys(despues).sort()).toEqual(Object.keys(antes).sort());
@@ -276,7 +282,7 @@ function comunes(route: Ruta) {
     await assertFails(set(own(uid, route), { ...valido[route](), alias: "x" }));
     expect(await leer(ruta(route, uid))).toBeNull();
     await assertSucceeds(set(own(uid, route), valido[route]()));
-    await wait(ESPERA[route]);
+    await envejecer(ruta(route, uid));
     await assertFails(update(own(uid, route), { x: 1, at: serverTimestamp() }));
   });
 
@@ -363,7 +369,7 @@ describe("reacciones", () => {
     expect(await leer(ruta("reactions", uid))).toBeNull();
     // los dos extremos pasan
     await assertSucceeds(set(own(uid, "reactions"), reaction(4)));
-    await wait(800);
+    await envejecer(ruta("reactions", uid));
     await assertSucceeds(set(own(uid, "reactions"), reaction(0)));
   });
 
@@ -403,11 +409,13 @@ describe("estado rápido", () => {
   });
 
   test("estado rápido: los cuatro valores de s y ninguno más; h y v en 0..199", async () => {
-    const uid = await miembro("q-valores");
+    // un uid por valor válido: sin nodo previo no hay separación que esperar
     for (const s of ["pregunta", "perdido", "listo", "ninguno"]) {
-      await assertSucceeds(set(own(uid, "status"), status(s)));
-      await wait(1100);
+      const propio = await miembro(`q-valores-${s}`);
+      await assertSucceeds(set(own(propio, "status"), status(s)));
     }
+    // los inválidos, en un uid sin nodo: solo el valor puede ser el motivo del rechazo
+    const uid = await miembro("q-valores");
     for (const s of ["otro", "", "Listo", "listo ", 1, true, null]) {
       await assertFails(set(own(uid, "status"), status(s)));
     }
@@ -415,7 +423,7 @@ describe("estado rápido", () => {
       await assertFails(set(own(uid, "status"), status("listo", n, 0)));
       await assertFails(set(own(uid, "status"), status("listo", 0, n)));
     }
-    // el extremo de h y v pasa (y demuestra que lo anterior no falló por la separación); 0 y 0 ya pasaron arriba
+    // el extremo de h y v pasa (y demuestra que lo anterior no falló por otra cosa); 0 y 0 ya pasaron arriba
     await assertSucceeds(set(own(uid, "status"), status("listo", 199, 199)));
   });
 
@@ -512,7 +520,7 @@ async function ataquesX1(banco: Banco, route: Ruta) {
     ),
     despues: "falla" as Resultado,
   };
-  await wait(ESPERA[route]);
+  await banco.envejecer(ruta(route, uids.despues));
   resultados.despues = await resultado(setPriority(nodo(uids.despues), "x"));
   const guardado = await Promise.all(Object.values(uids).map((uid) => banco.leer(ruta(route, uid))));
   return { ...resultados, conPrioridad: JSON.stringify(guardado).includes(".priority") };
@@ -529,8 +537,8 @@ async function ataquesX2(banco: Banco, route: Ruta) {
   const bajoAt = await banco.miembro(`x2-${route}-bajo-at`);
   const uids = [raiz, nodo, bajoAt];
   for (const uid of uids) await assertSucceeds(set(ref(banco.db(uid), ruta(route, uid)), valido[route]()));
+  for (const uid of uids) await banco.envejecer(ruta(route, uid));
   const antes = await Promise.all(uids.map((uid) => banco.leer(ruta(route, uid))));
-  await wait(ESPERA[route]);
   const resultados = {
     raiz: await resultado(
       update(ref(banco.db(raiz)), {
@@ -597,7 +605,7 @@ describe("ataques X1–X10", () => {
   test("X2: tras los ataques el nodo sigue siendo { e, at } con números", async () => {
     const uid = await miembro("x2-forma");
     await assertSucceeds(set(own(uid, "reactions"), reaction(2)));
-    await wait(800);
+    await envejecer(ruta("reactions", uid));
     await assertFails(
       update(ref(dbOf(uid)), {
         [`${ruta("reactions", uid)}/e/x`]: 1,
@@ -629,8 +637,8 @@ describe("ataques X1–X10", () => {
   test("X3: update(nodo, { e: null, at }) falla", async () => {
     const uid = await miembro("x3");
     await assertSucceeds(set(own(uid, "reactions"), reaction(2)));
+    await envejecer(ruta("reactions", uid));
     const antes = await leer(ruta("reactions", uid));
-    await wait(800);
     await assertFails(update(own(uid, "reactions"), { e: null, at: serverTimestamp() }));
     expect(await leer(ruta("reactions", uid))).toEqual(antes);
     await assertSucceeds(set(own(uid, "reactions"), reaction(3)));
@@ -653,8 +661,8 @@ describe("ataques X1–X10", () => {
     const a = await miembro("x5-a");
     const b = await miembro("x5-b");
     await assertSucceeds(set(own(a, "reactions"), reaction(0)));
+    await envejecer(ruta("reactions", a));
     const antes = await leer(ruta("reactions", a));
-    await wait(800);
     await assertFails(
       update(ref(dbOf(a)), { [ruta("reactions", a)]: reaction(1), [ruta("reactions", b)]: reaction(1) }),
     );
@@ -666,8 +674,8 @@ describe("ataques X1–X10", () => {
   test("X6: e: increment(1) sobre e: 4 y at: increment(1) fallan", async () => {
     const uid = await miembro("x6");
     await assertSucceeds(set(own(uid, "reactions"), reaction(4)));
+    await envejecer(ruta("reactions", uid));
     const antes = await leer(ruta("reactions", uid));
-    await wait(800);
     await assertFails(update(own(uid, "reactions"), { e: increment(1), at: serverTimestamp() }));
     await assertFails(update(own(uid, "reactions"), { at: increment(1) }));
     await assertFails(set(own(uid, "reactions"), { e: 0, at: increment(1) }));
@@ -710,7 +718,7 @@ describe("ataques X1–X10", () => {
     await assertSucceeds(onDisconnect(own(previo, "reactions")).set(reaction(3)));
     await assertSucceeds(set(own(previo, "reactions"), reaction(0)));
     for (const uid of [control, tras, previo]) goOffline(dbOf(uid));
-    await wait(400);
+    await wait(400); // no es la separación: el tiempo que tarda el servidor en ejecutar los onDisconnect del corte
     expect(await leer(ruta("reactions", control))).toMatchObject({ e: 3 });
     expect(await leer(ruta("reactions", tras))).toMatchObject({ e: 0 });
     expect(await leer(ruta("reactions", previo))).toMatchObject({ e: 0 });

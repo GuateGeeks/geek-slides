@@ -75,6 +75,16 @@ describe("ReactionLane", () => {
     expect(discs().map((d) => d.textContent)).toEqual([REACTIONS[3].emoji, REACTIONS[0].emoji, REACTIONS[4].emoji]);
   });
 
+  it("el disco guarda un margen con el borde físico de la pantalla, también en x = 0 (V-proyector-9)", () => {
+    render(<ReactionLane sessionId="S1" active />);
+    react(1);
+    const classes = discs()[0]!.className.split(/\s+/);
+    // la posición parte de un relleno del carril y nunca de su borde: x = 0 queda a --lane-pad del borde
+    expect(classes).toContain("[--lane-pad:0.75em]");
+    const left = classes.find((c) => c.startsWith("left-["));
+    expect(left).toBe("left-[calc(var(--lane-pad)_+_max(0px,100%_-_var(--disc)_-_2*var(--lane-pad))*var(--disc-x))]");
+  });
+
   it("el disco se quita a los 1420 ms por temporizador; con movimiento reducido queda quieto 900 ms y se quita", () => {
     const animate = installAnimate();
     restores.push(animate.restore);

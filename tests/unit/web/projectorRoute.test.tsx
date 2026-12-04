@@ -2,7 +2,7 @@
 import { isValidElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { PresenterGate, PresenterLoading, ProjectorLoadError, ProjectorLoading } from "../../../src/pages/pages";
+import { PresenterGate, PresenterLoadError, PresenterLoading, ProjectorLoadError, ProjectorLoading } from "../../../src/pages/pages";
 import { useAuthUser } from "../../../src/features/auth/useAuthUser";
 import { RootError } from "../../../src/app/RootError";
 import { routes } from "../../../src/app/routes";
@@ -45,21 +45,33 @@ describe("ruta del proyector", () => {
     expect(projector.HydrateFallback).toBe(ProjectorLoading);
     expect((projector.errorElement as { type?: unknown }).type).toBe(ProjectorLoadError);
     expect(typeof projector.lazy).toBe("function");
-    // ninguna otra ruta gana un errorElement: los errores suben a la raíz
-    const others = [...root.children!, ...gate.children!].filter((c) => c !== projector);
+    // fuera de las dos rutas lazy (proyector y panel, que pueden quedarse sin chunk), los errores suben a la raíz
+    const control = gate.children!.find((c) => c.path === "/control/:sessionId")!;
+    const others = [...root.children!, ...gate.children!].filter((c) => c !== projector && c !== control);
     for (const route of others) expect(route.errorElement).toBeUndefined();
   });
 });
 
 describe("ruta del panel del presentador", () => {
-  it("va en su propio chunk: es lazy, espera con el aviso de la puerta y sus errores suben a la raíz", () => {
+  // Antes sus errores subían a RootError, que quita la barra y solo dice «Algo salió mal.»: con la Wi-Fi de la sede
+  // el presentador no sabría qué falló (hallazgo M12). Ahora tiene su propio aviso, como el proyector.
+  it("va en su propio chunk: es lazy, espera con el aviso de la puerta y si el chunk no llega avisa con «Reintentar»", () => {
     const gate = routes[0]!.children!.find((c) => !c.path && c.children)!;
     const control = gate.children!.find((c) => c.path === "/control/:sessionId")!;
     // el panel solo lo abre quien presenta: fuera de la entrada que bajan los teléfonos (spec 14)
     expect(typeof control.lazy).toBe("function");
     expect(control.element).toBeUndefined();
     expect(control.HydrateFallback).toBe(PresenterLoading);
-    expect(control.errorElement).toBeUndefined();
+    expect((control.errorElement as { type?: unknown }).type).toBe(PresenterLoadError);
+  });
+  it("el aviso del panel: «No pudimos cargar el panel.» y «Reintentar» recarga", () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+    render(<PresenterLoadError />);
+    expect(screen.getByRole("alert").textContent).toContain("No pudimos cargar el panel.");
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }));
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("[data-geeky]")).toBeNull();
   });
   it("la espera del chunk es el mismo aviso que pinta la puerta mientras carga la cuenta", () => {
     vi.mocked(useAuthUser).mockReturnValue({ user: null, loading: true });

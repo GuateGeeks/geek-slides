@@ -1,28 +1,47 @@
 import type { ReactNode } from "react";
-import { isHttpsUrl, type PublicState, type ResponseValue, type Team } from "@geek-slides/shared";
+import type { PublicState, ResponseValue, Team } from "@geek-slides/shared";
 import { Card } from "../../components/Card";
 import { Countdown } from "../../components/Countdown";
+import { Scenery } from "../../components/Scenery";
 import { TimerFuse } from "../../components/TimerFuse";
 import type { RoomEvent } from "../../lib/geeky/director";
 import { pickClock } from "../../lib/pickClock";
+import { isServerClockSettled } from "../../lib/serverClock";
 import { quickStatusActive, reactionsActive } from "../../lib/roomFeatures";
 import { useNow } from "../../lib/useNow";
 import { Scoreboard } from "../projector/Scoreboard";
 import type { Connection } from "../sessions/usePublicState";
 import { ActivityView } from "./ActivityView";
 import { ClapCard } from "./ClapCard";
+import { hasPhoneContent, isHintSlide } from "./liveLayout";
 import { QuickStatusRow } from "./QuickStatusRow";
 import { ReactionBar } from "./ReactionBar";
 import { SlideCard } from "./SlideCard";
 import { TeamBadge } from "./TeamBadge";
 import type { PhoneGeekySlot } from "./usePhoneGeeky";
 
+/*
+ * Hueco de Geeky en un slide sin actividad (spec 9.10, ajustado a la maqueta). Va como hermano tras la tarjeta del
+ * slide, siempre en el mismo sitio del árbol, para que pasar de un slide a otro no vuelva a montar a Geeky:
+ * - Slide sin nada que hacer en el teléfono (la pantalla más frecuente de la charla): escenario que ocupa el alto
+ *   libre, con Geeky centrado y su globo debajo, y dos bloques de escenografía quietos en los bordes. Los bloques
+ *   se anclan a una capa que llega a los bordes de la pantalla y se recortan al escenario: nunca quedan bajo un texto.
+ *   En un teléfono bajo, sin escenografía ni alto mínimo: Geeky en fila, centrado.
+ * - Slide con contenido o con la tabla de puntos: fila compacta `[Geeky][globo]` bajo la tarjeta.
+ */
+const STAGE = "relative grid flex-1 place-items-center min-h-72";
+const STAGE_SHORT = "grid flex-1 place-items-center";
+const ROW = "flex min-w-0";
+
 /**
  * Vista en vivo del teléfono (spec 11.1). Devuelve sus piezas como hijos directos de la columna de la página,
- * en este orden: cabecera fija, tarjeta del aplauso (solo durante una ronda), tarjeta del slide, actividad,
+ * en este orden: cabecera fija, tarjeta del aplauso (solo durante una ronda), tarjeta del slide, Geeky, actividad,
  * tabla de puntos, fila «Avisar al presentador», «Tu misión» y, al final, la barra de reacciones.
- * - `mascot` es el único `<Geeky>` de la página y `slot` dice a qué hueco va (spec 9.10): la fila de slide, la
- *   de estado de la actividad o la del aplauso. Mientras se responde una actividad no hay Geeky.
+ * - Con una actividad la pantalla es la actividad: la tarjeta del slide solo aparece si trae instrucciones para el
+ *   teléfono, y sin su cinta (una sola cinta y un solo titular por pantalla, como en la maqueta).
+ * - `mascot` es el único `<Geeky>` de la página y `slot` dice a qué hueco va (spec 9.10): el escenario o la fila
+ *   de slide, la fila de estado de la actividad o la del aplauso. Mientras se responde una actividad no hay Geeky.
+ *   `short` (teléfono bajo, decidido al montar la página) quita el alto mínimo y la escenografía del escenario.
  * - Sin `uid` no se dibuja nada que escriba en nombre de la persona: ni barra, ni fila, ni tarjeta de aplauso.
  * - La barra de reacciones nunca convive con un botón «Enviar» ni con el botón de aplauso (spec 10.3): los
  *   localizadores de «Enviar» casan por subcadena y cada tecla se llama «Enviar reacción: …».
@@ -38,6 +57,7 @@ export function LiveView({
   onMissionToggle,
   slot,
   mascot,
+  short = false,
   onSent,
   emit,
 }: {
@@ -51,6 +71,7 @@ export function LiveView({
   onMissionToggle(open: boolean): void;
   slot: PhoneGeekySlot;
   mascot: ReactNode;
+  short?: boolean;
   onSent(value: ResponseValue): void;
   emit(...events: RoomEvent[]): void;
 }) {
@@ -65,25 +86,39 @@ export function LiveView({
   const team = teams && teamId ? teams.find((t) => t.id === teamId) : undefined;
   const hasActivity = Boolean(state.activity && state.activityId);
   // Un `phone` sin texto ni enlaces https no muestra nada: cuenta como slide sin `phone`.
-  const phone = slide?.phone ?? null;
-  const hasPhone = phone !== null && ((phone.body ?? "").trim() !== "" || (phone.links ?? []).some((l) => isHttpsUrl(l.url)));
-  const hint = !hasActivity && !hasPhone;
+  const hasPhone = hasPhoneContent(state);
+  // Ni actividad, ni contenido, ni tabla: se manda a mirar la pantalla principal (la tabla ya está aquí, spec 10.7).
+  const hint = isHintSlide(state);
   // El hueco «cheer» lo decide el mismo gancho que usan el proyector y el panel: hay una ronda en curso.
   const clapping = slot === "cheer" && cheer !== null;
+  // Con una ronda en el estado y el reloj de servidor aún sin asentar no se sabe si la ronda sigue: la barra espera
+  // (como mucho 3 s) en vez de aparecer y desaparecer al recargar a mitad de ronda. `useCheerRunning`, en la página,
+  // vuelve a pintar cuando el reloj se asienta.
+  const cheerUnknown = cheer !== null && !isServerClockSettled();
   const slideMascot = slot === "slide" ? mascot : null;
+  const stage = hint ? (short ? STAGE_SHORT : STAGE) : ROW;
   return (
     <>
       {team || hasClock ? (
         <LiveHeader teams={teams} teamId={teamId} timer={timer} activityEndsAtMs={activityEndsAtMs} timeLimitSeconds={state.activity?.timeLimitSeconds ?? null} />
       ) : null}
       {clapping && uid ? <ClapCard sessionId={sessionId} uid={uid} cheer={cheer} mascot={mascot} /> : null}
-      {slide ? (
-        <SlideCard slide={slide} hint={hint} mascot={slideMascot} slideId={state.currentSlideId} />
-      ) : hint ? (
-        <>
-          <p className="font-display text-2xl font-bold font-stretch-[90%]">Mira la pantalla principal</p>
-          {slideMascot ? <div className="flex min-w-0">{slideMascot}</div> : null}
-        </>
+      {slide && (!hasActivity || hasPhone) ? (
+        <SlideCard slide={slide} hint={hint} ribbon={!hasActivity} slideId={state.currentSlideId} />
+      ) : !slide && hint ? (
+        <p className="font-display text-2xl font-bold font-stretch-[90%]">Mira la pantalla principal</p>
+      ) : null}
+      {slideMascot ? (
+        <div data-geeky-slot={hint ? "stage" : "row"} className={stage}>
+          {hint && !short ? (
+            // Capa de la escenografía: llega a los bordes de la pantalla y recorta los bloques al escenario. En una
+            // columna centrada (pantalla ancha) no hay borde por el que salirse: no se pinta.
+            <div className="absolute inset-y-0 -inset-x-4 sm:hidden">
+              <Scenery variant="phone-ended" />
+            </div>
+          ) : null}
+          {slideMascot}
+        </div>
       ) : null}
       {hasActivity ? (
         <ActivityView
@@ -108,7 +143,7 @@ export function LiveView({
       ) : null}
       {uid && quickStatusActive(state) ? <QuickStatusRow sessionId={sessionId} uid={uid} h={state.horizontalIndex} v={state.verticalIndex} /> : null}
       {team ? <MissionCard team={team} open={missionOpen} onToggle={onMissionToggle} /> : null}
-      {uid && reactionsActive(state) && state.activityPhase !== "open" && !clapping ? <ReactionBar sessionId={sessionId} uid={uid} /> : null}
+      {uid && reactionsActive(state) && state.activityPhase !== "open" && !clapping && !cheerUnknown ? <ReactionBar sessionId={sessionId} uid={uid} /> : null}
     </>
   );
 }

@@ -16,7 +16,9 @@ const MAX_CHARS = 90;
 
 /**
  * Globo de Geeky (spec 9.6): en flujo normal, hermano flex de la caja; nunca flota ni tapa un control.
- * La frase tiene vida propia (`balloonMs`) y una nueva la sustituye al instante. Decorativo por defecto:
+ * La frase tiene vida propia (`balloonMs`), contada desde `at` (cuándo empezó su señal) si llega: un globo que se
+ * monta después, porque Geeky cambió de hueco, solo muestra lo que le queda, y nada si ya se cumplió. Una frase
+ * nueva la sustituye al instante. Decorativo por defecto:
  * con `announce` lo anuncia una sola región, la que ya lo contiene o, si no hay, él mismo (`role="status"`).
  * El texto es siempre un nodo de texto.
  */
@@ -25,9 +27,12 @@ export function GeekyBalloon({
   turn,
   side = "end",
   announce = false,
+  at,
 }: {
   text: string | null;
   turn?: string | number;
+  /** `Date.now()` de cuando empezó la señal de la frase. Sin él, la frase vive entera desde que llega. */
+  at?: number;
   side?: GeekyBalloonSide;
   announce?: boolean;
 }) {
@@ -40,7 +45,10 @@ export function GeekyBalloon({
   useEffect(() => {
     // Tras desvanecerse se quita el texto: un globo invisible no debe casar con localizadores ni lectores.
     const exitMs = motionMs("base");
-    const line = text ? clipLine(text, MAX_CHARS) : "";
+    const clipped = text ? clipLine(text, MAX_CHARS) : "";
+    // Lo que le queda a la frase: si ya se le acabó la vida (otro montaje, mucho después), no se pinta.
+    const stay = clipped ? balloonMs(clipped) - (at === undefined ? 0 : Math.max(0, Date.now() - at)) : 0;
+    const line = stay > 0 ? clipped : "";
     const clear = () => {
       hasText.current = false;
       setShown(null);
@@ -55,14 +63,13 @@ export function GeekyBalloon({
     hasText.current = true;
     setShown(line);
     setVisible(true);
-    const stay = balloonMs(line);
     const hide = setTimeout(() => setVisible(false), stay);
     const gone = setTimeout(clear, stay + exitMs);
     return () => {
       clearTimeout(hide);
       clearTimeout(gone);
     };
-  }, [text, turn]);
+  }, [text, turn, at]);
 
   useEffect(() => {
     if (!announce) {

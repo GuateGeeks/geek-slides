@@ -5,7 +5,8 @@ const SIDE = "max-w-[6.5em] break-words text-[0.75em] leading-tight sm:max-w-[8e
 
 /**
  * Cuadrado con las cuatro etiquetas de eje; `x` crece a la derecha e `y` hacia arriba. Hereda el color del texto.
- * El plano es un pozo con la retícula de los ejes en `line` (spec 11.1); nunca se anima. Si lo de dentro recibe el foco
+ * El plano es un pozo con la retícula de los ejes en `line-strong` (la spec 11.1 dice `line`, pero sobre el pozo
+ * queda bajo 3:1 y es la única referencia de cuadrante); nunca se anima. Si lo de dentro recibe el foco
  * (la entrada del pin), el contorno se pinta en la caja del plano: dentro quedaría recortado por su `overflow-hidden`.
  */
 export function Plane({ config, children }: { config: PinConfig; children?: ReactNode }) {
@@ -28,8 +29,8 @@ export function Plane({ config, children }: { config: PinConfig; children?: Reac
             onError={() => setImageFailed(true)}
           />
         )}
-        <div aria-hidden="true" data-axis="y" className="absolute inset-y-0 left-[calc(50%-1px)] w-0.5 bg-line" />
-        <div aria-hidden="true" data-axis="x" className="absolute inset-x-0 top-[calc(50%-1px)] h-0.5 bg-line" />
+        <div aria-hidden="true" data-axis="y" className="absolute inset-y-0 left-[calc(50%-1px)] w-0.5 bg-line-strong" />
+        <div aria-hidden="true" data-axis="x" className="absolute inset-x-0 top-[calc(50%-1px)] h-0.5 bg-line-strong" />
         {children}
       </div>
       <span aria-hidden="true" className={`col-start-3 row-start-2 text-left ${SIDE}`}>

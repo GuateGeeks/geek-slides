@@ -86,6 +86,49 @@ describe("reduceCueQueue", () => {
     expect(run(base, offer(cue("c", 1), 200)).next?.cue.key).toBe("b");
   });
 
+  it("un puesto de espera cuya señal ya no sonaría cuenta como libre: una oferta de menor prioridad lo toma", () => {
+    // «Terminar ahora» (cheerEnded, 3) espera detrás de «Celebrar» (4, larga); el cambio de slide (2) llega pasado su ttl
+    const long = cue("celebrate", 4, { action: "thinking" });
+    const base = run(emptyQueue, offer(long, 0), offer(cue("cheerEnded", 3), 0));
+    expect(base.next?.cue.key).toBe("cheerEnded");
+    // a los 4001 ya caducó: el puesto está libre
+    const taken = run(base, offer(cue("slide", 2), 4001));
+    expect(taken.next).toEqual({ cue: cue("slide", 2), eventAt: 4001 });
+    // y al terminar la actual suena la del slide, no la caducada
+    const promoted = run(taken, tick(base.current!.until));
+    expect(promoted.current).toMatchObject({ cue: { key: "slide" }, startedAt: 5400, eventAt: 4001 });
+    expect(promoted.next).toBeNull();
+    // la prioridad 0 sigue sin esperar aunque el puesto esté caducado
+    expect(run(base, offer(cue("ambiente", 0), 4001)).next?.cue.key).toBe("cheerEnded");
+  });
+
+  it("la que espera aún vigente pero que caducará antes de que termine la actual tampoco tapa a una más nueva (e2e, paso 11)", () => {
+    // Como en interactividad.spec.ts: cheerEnded (3) llega a los 0 detrás de una señal larga; «Celebrar» (4, 3 s) la
+    // interrumpe a los 1550 y termina a los 4550; «Anterior» ofrece la del slide (2, ttl 6 s) a los 3700. cheerEnded
+    // aún vale (3700 ≤ 4000) pero solo podría empezar a los 4550, pasada su vigencia: no sonaría nunca.
+    const base = run(emptyQueue, offer(cue("listen", 3, { action: "thinking" }), -2000), offer(cue("cheerEnded", 3), 0));
+    const celebrating = run(base, offer(cue("celebrate", 4, { action: "celebrate" }), 1550));
+    expect(celebrating.next?.cue.key).toBe("cheerEnded");
+    expect(celebrating.current?.until).toBe(4550);
+    const slide = cue("slide", 2, { action: "waving", ttlMs: 6000 });
+    const taken = run(celebrating, offer(slide, 3700));
+    expect(taken.next).toEqual({ cue: slide, eventAt: 3700 });
+    // al terminar «Celebrar» suena la del slide
+    expect(run(taken, tick(4550)).current).toMatchObject({ cue: { key: "slide" }, startedAt: 4550 });
+    // en cambio, si la que espera aún puede sonar al terminar la actual, una de menor prioridad no la desplaza
+    const short = run(emptyQueue, offer(cue("celebrate", 4), 0), offer(cue("cheerEnded", 3), 0));
+    expect(run(short, offer(slide, 1000)).next?.cue.key).toBe("cheerEnded");
+  });
+
+  it("la frase guarda cuándo empezó su señal (at): al empezar ya, al promoverse en tick, y no cambia al terminar", () => {
+    const first = run(emptyQueue, offer(cue("a", 2, { say: { line: "lobby" } }), 250));
+    expect(first.said).toMatchObject({ seq: 1, at: 250 });
+    const promoted = run(first, offer(cue("b", 2, { say: { line: "poke" } }), 300), tick(1750));
+    expect(promoted.current?.startedAt).toBe(1750);
+    expect(promoted.said).toMatchObject({ line: { line: "poke" }, seq: 2, at: 1750 });
+    expect(run(promoted, tick(promoted.current!.until)).said).toEqual(promoted.said);
+  });
+
   it("la que espera empieza en tick si sigue dentro de su ttl; si no, se descarta", () => {
     const base = run(emptyQueue, offer(cue("a", 2), 0), offer(cue("b", 2), 100));
     const promoted = run(base, tick(1500));
@@ -109,7 +152,7 @@ describe("reduceCueQueue", () => {
   it("tras tick en until, said sigue puesto; tras scope a otra pantalla es null", () => {
     const connecting = cue("connecting", 1, { action: "running", say: { line: "connecting" }, scope: "connecting", ttlMs: 15_000 });
     const started = run(emptyQueue, offer(connecting, 0));
-    expect(started.said).toEqual({ line: { line: "connecting" }, seq: 1, index: 0, scope: "connecting" });
+    expect(started.said).toEqual({ line: { line: "connecting" }, seq: 1, index: 0, at: 0, scope: "connecting" });
     const ended = run(started, tick(started.current!.until));
     expect(ended.current).toBeNull();
     expect(ended.said).toEqual(started.said);
@@ -122,7 +165,7 @@ describe("reduceCueQueue", () => {
 
   it("una señal sin frase borra la anterior; una sin ámbito sobrevive al cambio de pantalla", () => {
     const withLine = run(emptyQueue, offer(cue("a", 3, { say: { text: "Mira" } }), 0));
-    expect(withLine.said).toEqual({ line: { text: "Mira" }, seq: 1, index: 0 });
+    expect(withLine.said).toEqual({ line: { text: "Mira" }, seq: 1, index: 0, at: 0 });
     const afterScope = run(withLine, scope("slide:s2", 100));
     expect(afterScope).toBe(withLine);
     expect(run(withLine, offer(cue("b", 4), 200)).said).toBeNull();
@@ -133,7 +176,7 @@ describe("reduceCueQueue", () => {
     const lobbyEntered = cue("lobbyEntered", 1, { action: "waving", say: { line: "lobby" }, scope: "lobby", ttlMs: 15_000 });
     const s = run(emptyQueue, scope("connecting", 0), offer(connecting, 0), scope("lobby", 600), offer(lobbyEntered, 600));
     expect(s.current).toMatchObject({ cue: { key: "lobbyEntered" }, startedAt: 600, eventAt: 600 });
-    expect(s.said).toEqual({ line: { line: "lobby" }, seq: s.current!.seq, index: 0, scope: "lobby" });
+    expect(s.said).toEqual({ line: { line: "lobby" }, seq: s.current!.seq, index: 0, at: 600, scope: "lobby" });
     expect(s.next).toBeNull();
   });
 
@@ -158,7 +201,7 @@ describe("reduceCueQueue", () => {
     const back = run(offline, offer(restored, 1200));
     // sin `cancels` habría esperado: tiene menos prioridad que la que sonaba
     expect(back.current).toMatchObject({ cue: { key: "connectionRestored" }, startedAt: 1200, seq: 3 });
-    expect(back.said).toEqual({ line: { line: "connectionRestored" }, seq: 3, index: 0 });
+    expect(back.said).toEqual({ line: { line: "connectionRestored" }, seq: 3, index: 0, at: 1200 });
     expect(back.seq).toBe(3);
     expect(back.next).toBeNull();
   });

@@ -85,6 +85,17 @@ describe("createReactionSender", () => {
     sender.stop();
   });
 
+  it("reacción: un reloj del dispositivo que retrocede una hora no deja las teclas bloqueadas", () => {
+    const sender = createReactionSender("S", "u");
+    expect(sender.send(0)).toBe(true);
+    vi.setSystemTime(T0 - 3_600_000);
+    expect(sender.send(1)).toBe(true);
+    expect(set).toHaveBeenCalledTimes(2);
+    // Desde la hora nueva vuelve a contar la espera de un segundo.
+    expect(sender.send(2)).toBe(false);
+    sender.stop();
+  });
+
   it("reacción sin conexión RTDB: false, no escribe y no queda encolada al reconectar", () => {
     const sender = createReactionSender("S", "u");
     clock.connected = false;

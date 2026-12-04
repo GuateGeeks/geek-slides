@@ -31,6 +31,14 @@ describe("scale MobileInput", () => {
     await u.click(send);
     expect(onSubmit).toHaveBeenCalledWith({ value: 4 });
   });
+  it("tras recargar parte del valor enviado (own)", async () => {
+    const onSubmit = vi.fn();
+    render(<MobileInput activity={activity(1, 5, 1)} disabled={false} onSubmit={onSubmit} own={{ value: 3 }} answered />);
+    expect((screen.getByRole("radio", { name: "3" }) as HTMLInputElement).checked).toBe(true);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(onSubmit).toHaveBeenCalledWith({ value: 3 });
+  });
   it("−2..2 paso 0.5: valor exacto con coma decimal", async () => {
     const onSubmit = vi.fn();
     render(<MobileInput activity={activity(-2, 2, 0.5)} disabled={false} onSubmit={onSubmit} />);
@@ -144,6 +152,34 @@ describe("scale MobileInput", () => {
     expect(screen.queryByText("Elige un valor")).toBeNull();
     expect(classTokens(screen.getByText("Valor: 35"))).toContain("numerals");
   });
+  it("deshabilitada, ni las teclas ni el deslizador cambian el valor elegido", async () => {
+    const { rerender } = render(<MobileInput activity={activity(1, 5, 1)} disabled={false} onSubmit={vi.fn()} />);
+    const u = userEvent.setup();
+    await u.click(screen.getByRole("radio", { name: "2" }));
+    rerender(<MobileInput activity={activity(1, 5, 1)} disabled onSubmit={vi.fn()} answered />);
+    expect((screen.getByRole("group", { name: "¿Qué tal?" }) as HTMLFieldSetElement).disabled).toBe(true);
+    await u.click(screen.getByRole("radio", { name: "4" }));
+    expect((screen.getAllByRole("radio") as HTMLInputElement[]).map((r) => r.checked)).toEqual([false, true, false, false, false]);
+    cleanup();
+
+    render(<MobileInput activity={activity(0, 100, 5)} disabled onSubmit={vi.fn()} />);
+    const range = screen.getByLabelText("¿Qué tal?") as HTMLInputElement;
+    expect(range.disabled).toBe(true);
+    expect(screen.getByText("Elige un valor")).toBeTruthy();
+  });
+
+  it("con colores forzados la tecla elegida se sigue viendo (Highlight), no solo por el hundido", () => {
+    render(<MobileInput activity={activity(1, 5, 1)} disabled={false} onSubmit={vi.fn()} />);
+    const label = screen.getByRole("radio", { name: "3" }).closest("label")!;
+    expect(classTokens(label)).toEqual(
+      expect.arrayContaining([
+        "forced-colors:has-[:checked]:forced-color-adjust-none",
+        "forced-colors:has-[:checked]:bg-[Highlight]",
+        "forced-colors:has-[:checked]:text-[HighlightText]",
+      ]),
+    );
+  });
+
   it("la escala usa SubmitBar fijo", () => {
     for (const [min, max, step] of [[1, 5, 1], [0, 100, 5]] as const) {
       const { container, rerender } = render(<MobileInput activity={activity(min, max, step)} disabled={false} onSubmit={vi.fn()} />);

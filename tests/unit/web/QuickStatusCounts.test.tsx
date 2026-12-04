@@ -54,12 +54,30 @@ describe("QuickStatusCounts", () => {
     expect(screen.getByText("Listo: 1").tagName).toBe("LI");
   });
 
+  it("tres fichas lado a lado con la cifra grande pintada desde data-count; con gente, la ficha se enciende", () => {
+    render(view());
+    const list = screen.getByRole("list", { name: "Estado de la sala" });
+    expect(list.className.split(" ")).toContain("grid-cols-3");
+    const items = within(list).getAllByRole("listitem");
+    expect(items.map((li) => li.getAttribute("data-count"))).toEqual(["0", "2", "1"]);
+    for (const li of items) {
+      const classes = li.className.split(" ");
+      // La cifra es contenido generado con texto alternativo vacío: un lector de pantalla oye solo «Me perdí: 2».
+      expect(classes).toContain("before:content-[attr(data-count)_/_'']");
+      expect(classes).toContain("before:text-3xl");
+    }
+    // En cero la ficha queda apagada; con alguien, bloque vivo con tinta.
+    expect(items[0]!.className.split(" ")).toEqual(expect.arrayContaining(["bg-surface-2", "text-muted"]));
+    for (const li of items.slice(1)) expect(li.className.split(" ")).toEqual(expect.arrayContaining(["bg-accent", "text-on-accent", "border-edge"]));
+  });
+
   it("los conteos siguen a lo que devuelve el gancho", () => {
     const { rerender } = render(view());
     counts = { pregunta: 12, perdido: 0, listo: 31 };
     rerender(view());
     const items = within(screen.getByRole("list", { name: "Estado de la sala" })).getAllByRole("listitem");
     expect(items.map((li) => li.textContent)).toEqual(["Tengo una pregunta: 12", "Me perdí: 0", "Listo: 31"]);
+    expect(items.map((li) => li.getAttribute("data-count"))).toEqual(["12", "0", "31"]);
   });
 
   it("«Limpiar» llama a clearQuickStatus(sessionId) y queda deshabilitado mientras la promesa está pendiente", async () => {

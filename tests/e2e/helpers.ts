@@ -38,29 +38,41 @@ const DEMO_DECK = "examples/presentacion-demo.json";
  */
 export async function startDemoSession(browser: Browser): Promise<{ presenter: Page; projector: Page; code: string; close(): Promise<void> }> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-  const presenter = await context.newPage();
-  await presenter.goto("/presentations");
-  await signInPresenter(presenter);
+  // Si el arranque falla, nadie recibe `close()`: el contexto se cierra aquí antes de propagar el error.
+  try {
+    const presenter = await context.newPage();
+    await presenter.goto("/presentations");
+    await signInPresenter(presenter);
 
-  await expect(presenter.getByRole("heading", { name: "Mis presentaciones" })).toBeVisible();
-  await presenter.getByLabel("Importar presentación (JSON)").setInputFiles(DEMO_DECK);
-  await expect(presenter.getByText("Presentación importada")).toBeVisible();
-  await presenter.getByRole("button", { name: /Crear sesión: IA en la educación/ }).click();
-  await expect(presenter).toHaveURL(/\/control\//);
-  const code = (await presenter.getByLabel("Código de la sesión").first().textContent())!.trim();
-  expect(code).toMatch(/^[A-Z2-9]{6}$/);
-  const sessionId = presenter.url().split("/control/")[1];
+    await expect(presenter.getByRole("heading", { name: "Mis presentaciones" })).toBeVisible();
+    await presenter.getByLabel("Importar presentación (JSON)").setInputFiles(DEMO_DECK);
+    await expect(presenter.getByText("Presentación importada")).toBeVisible();
+    await presenter.getByRole("button", { name: /Crear sesión: IA en la educación/ }).click();
+    await expect(presenter).toHaveURL(/\/control\//);
+    const code = (await presenter.getByLabel("Código de la sesión").first().textContent())!.trim();
+    expect(code).toMatch(/^[A-Z2-9]{6}$/);
+    const sessionId = presenter.url().split("/control/")[1];
 
-  const projector = await context.newPage();
-  await projector.goto(`/present/${sessionId}`);
-  // Sala de espera: el título de la presentación ya está en pantalla.
-  await expect(projector.getByRole("heading", { level: 1, name: "IA en la educación" })).toBeVisible();
+    const projector = await context.newPage();
+    await projector.goto(`/present/${sessionId}`);
+    // Sala de espera: el título de la presentación ya está en pantalla.
+    await expect(projector.getByRole("heading", { level: 1, name: "IA en la educación" })).toBeVisible();
 
-  return { presenter, projector, code, close: () => context.close() };
+    return { presenter, projector, code, close: () => context.close() };
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
 }
 
 /** Teléfono (contexto Pixel 7 propio) que entra a la sesión con ese alias. `reducedMotion` solo cambia en la prueba de movimiento. */
 export async function phone(browser: Browser, code: string, alias: string, options?: { reducedMotion?: "reduce" | "no-preference" }): Promise<Page> {
   const context = await browser.newContext({ ...devices["Pixel 7"], ...(options?.reducedMotion ? { reducedMotion: options.reducedMotion } : {}) });
-  return joinAs(context, code, alias);
+  try {
+    return await joinAs(context, code, alias);
+  } catch (error) {
+    // quien llama solo recibe la página: si no llega a entrar, el contexto se cierra aquí
+    await context.close();
+    throw error;
+  }
 }

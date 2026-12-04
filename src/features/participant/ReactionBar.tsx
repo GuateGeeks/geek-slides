@@ -19,6 +19,7 @@ const KEY =
  * Barra de reacciones del teléfono (spec 10.3): cinco teclas con emoji y nombre en texto. La página la monta al
  * final de la vista en vivo, solo cuando no compite con «Enviar» ni con el botón de aplauso.
  * - Pegada abajo y en flujo (nunca tapa el final del contenido); sangra contra el margen de `Layout` (`px-4 py-6`).
+ *   Las cinco teclas caben en 360 px; por debajo (letra grande, zoom) bajan a una segunda fila centrada.
  * - Una reacción por segundo: durante la espera las cinco teclas llevan `aria-disabled` y un toque se ignora.
  * - El toque propio se ve en el acto (la tecla baja y su emoji se estampa); las reacciones de los demás solo
  *   están en la pantalla grande. Un toque que el emisor descarta (sin conexión) no abre la espera.
@@ -53,7 +54,7 @@ export function ReactionBar({ sessionId, uid }: { sessionId: string; uid: string
     <nav
       aria-label="Reacciones"
       aria-live="off"
-      className="sticky bottom-0 z-10 -mx-4 mt-auto -mb-6 flex justify-center gap-3 border-t-(length:--stroke-quiet) border-line bg-surface px-4 pt-3 pb-[calc(0.875rem+var(--drop-sm))]"
+      className="sticky bottom-0 z-10 -mx-4 mt-auto -mb-6 flex flex-wrap justify-center gap-3 border-t-(length:--stroke-quiet) border-line bg-surface px-4 pt-3 pb-[calc(0.875rem+var(--drop-sm))]"
     >
       {REACTIONS.map((reaction, index) => {
         const own = sent?.index === index;

@@ -265,6 +265,45 @@ describe("JoinPage: Geeky y campos", () => {
     expect(geekyOf(again.container).dataset.size).toBe("md");
   });
 
+  it("con un error el héroe pasa a md con el globo al lado, y así sigue: el aviso, el campo y «Unirme» caben en la primera pantalla", async () => {
+    rejectWith = new AppError("INVALID_CODE");
+    const { container } = mount();
+    const geeky = geekyOf(container);
+    expect(geeky.dataset.size).toBe("lg");
+    expect(container.querySelector("[data-scenery]")).toBeTruthy();
+    await submit();
+    expect(screen.getByRole("alert")).toBeTruthy();
+    // el mismo Geeky, más compacto; la escenografía (pensada para el héroe grande) se retira
+    expect(geekyOf(container)).toBe(geeky);
+    expect(geeky.dataset.size).toBe("md");
+    expect(geeky.dataset.action).toBe("shake");
+    expect(balloonOf(container).className.split(" ")).toContain("geeky-balloon--end");
+    expect(container.querySelector("[data-scenery]")).toBeNull();
+    // un nuevo intento no lo vuelve a agrandar
+    rejectWith = null;
+    callFunction.mockReturnValue(new Promise(() => undefined));
+    await act(async () => {
+      fireEvent.click(joinButton());
+    });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(geeky.dataset.size).toBe("md");
+  });
+
+  it("escenografía detrás del héroe: dos bloques quietos y decorativos, fuera del formulario; en un teléfono bajo no hay", () => {
+    const { container } = mount();
+    const scenery = container.querySelector<HTMLElement>("[data-scenery]")!;
+    expect(scenery.getAttribute("aria-hidden")).toBe("true");
+    expect(scenery.querySelectorAll("[data-block]")).toHaveLength(2);
+    expect(container.querySelector("form")!.contains(scenery)).toBe(false);
+    expect(geekyOf(container).contains(scenery)).toBe(false);
+    cleanup();
+    restoreMedia = installMatchMedia({ [SHORT_VIEWPORT_QUERY]: true }).restore;
+    const short = mount();
+    expect(short.container.querySelector("[data-scenery]")).toBeNull();
+    // fila compacta: la caja se recorta y el globo reserva tres líneas
+    expect(geekyOf(short.container).className).toContain("[&>.geeky-stage]:my-[calc(var(--geeky-md)*-0.25)]");
+  });
+
   it("el botón deshabilitado no usa opacidad y los campos llevan focus-ring", () => {
     mount();
     const button = joinButton();

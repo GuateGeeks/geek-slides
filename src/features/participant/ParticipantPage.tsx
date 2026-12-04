@@ -11,6 +11,7 @@ import { Geeky, type GeekyProps } from "../../components/geeky/Geeky";
 import { useRoomEffect } from "../../lib/useRoomEffect";
 import { useAuthUser } from "../auth/useAuthUser";
 import { usePublicState } from "../sessions/usePublicState";
+import { BAR_CHIP, isHintSlide, isShortViewport } from "./liveLayout";
 import { LiveView } from "./LiveView";
 import { startPresence } from "./presence";
 import { useOwnMember } from "./useOwnMember";
@@ -32,23 +33,45 @@ const PAGE = `${COLUMN} sm:[--board-mask:radial-gradient(ellipse_60%_24rem_at_50
 const PAGE_PLAIN = `${COLUMN} [--board-mask:linear-gradient(transparent,transparent)]`;
 /** Bloque héroe (spec 9.10): Geeky primero, centrado y a 2rem del borde (1.5rem del tablero más este margen). */
 const HERO = "grid justify-items-center gap-3 pt-2";
+/** Pantalla final: el bloque se centra en el alto libre (sin un vacío debajo) y la escenografía lo sigue. */
+const ENDED = "flex flex-1 flex-col justify-center-safe gap-4";
 
 /*
  * Propiedades de Geeky en cada hueco (spec 9.10). Con el globo debajo, este se monta sobre el 16 % inferior de
  * la caja, que está vacío (el tema no lo hace: sale de aquí, con el token del tamaño de cada hueco).
+ * En las filas `[Geeky][globo]` los anteojos ocupan la franja central de la caja cuadrada: la caja se recorta un
+ * 25 % arriba y abajo y el globo reserva dos líneas en vez de cuatro, para que un Geeky callado no deje un hueco
+ * muerto de 100 px (la frase más larga ocupa una línea más mientras dura).
  */
 const SLOT: Record<Exclude<PhoneGeekySlot, null>, GeekyProps> = {
   hero: { size: "lg", balloon: "below", className: "gap-1.5 [&>.geeky-stage]:mb-[calc(var(--geeky-lg)*-0.16)]" },
   lobby: { size: "xl", balloon: "below", interactive: true, ambient: "calm", className: "gap-1.5 [&>.geeky-stage]:mb-[calc(var(--geeky-xl)*-0.16)]" },
-  slide: { size: "md", balloon: "end", className: "w-full" },
-  cheer: { size: "md", balloon: "end", className: "w-full" },
-  status: { size: "sm", balloon: "end", className: "w-full" },
+  slide: {
+    size: "md",
+    balloon: "end",
+    className: "w-full [&>.geeky-stage]:my-[calc(var(--geeky-md)*-0.25)] [&>.geeky-balloon-slot]:[min-block-size:calc(2*1.3em+1.25rem)]",
+  },
+  cheer: {
+    size: "md",
+    balloon: "end",
+    className: "w-full [&>.geeky-stage]:my-[calc(var(--geeky-md)*-0.25)] [&>.geeky-balloon-slot]:[min-block-size:calc(2*1.3em+1.25rem)]",
+  },
+  status: {
+    size: "sm",
+    balloon: "end",
+    className: "w-full [&>.geeky-stage]:my-[calc(var(--geeky-sm)*-0.25)] [&>.geeky-balloon-slot]:[min-block-size:calc(2*1.3em+1.25rem)]",
+  },
 };
+/** Escenario de un slide sin nada que hacer en el teléfono (ver `LiveView`): Geeky grande y centrado, como el héroe. */
+const SLIDE_STAGE: GeekyProps = SLOT.hero;
 
-/** Aviso de conexión perdida: ficha `warning` con tinta. El glifo es decorativo y está quieto. */
-function Reconnecting() {
+/**
+ * Aviso de conexión perdida: ficha `warning` con tinta. El glifo es decorativo y está quieto.
+ * En la sala de espera va en la línea de la barra «Geek Slides», en el sitio de la ficha «Conectado» (`BAR_CHIP`).
+ */
+function Reconnecting({ className = "flex min-h-9" }: { className?: string }) {
   return (
-    <p role="status" className="flex min-h-9">
+    <p role="status" className={className}>
       <Chip tone="warning">
         <span aria-hidden="true">⟳</span>Reconectando…
       </Chip>
@@ -71,6 +94,8 @@ export function ParticipantPage() {
   const { teamId, alias, loaded: memberLoaded } = useOwnMember(sessionId, uid);
   // «Tu misión» se abre la primera vez; si la persona la cierra, sigue cerrada al cambiar de slide o actividad.
   const [missionOpen, setMissionOpen] = useState(true);
+  // Teléfono bajo: se decide una vez, al montar (como en /join).
+  const [short] = useState(isShortViewport);
   // Lo último que esta pestaña envió: el veredicto del quiz no espera a la instantánea de la respuesta propia.
   const [lastSent, setLastSent] = useState<{ activityId: string; value: ResponseValue } | null>(null);
   const [celebration, setCelebration] = useState<number | null>(null);
@@ -100,7 +125,8 @@ export function ParticipantPage() {
   if (error?.code === "FORBIDDEN" || slot === null) return <Navigate to="/join" replace />;
 
   // Un solo Geeky por pantalla, con las propiedades de su hueco. Solo el de la sala de espera se puede tocar.
-  const mascot = <Geeky {...direction} {...SLOT[slot]} onPoke={slot === "lobby" ? (count, total) => emit({ type: "poked", count, total }) : undefined} />;
+  const props = slot === "slide" && state && isHintSlide(state) && !short ? SLIDE_STAGE : SLOT[slot];
+  const mascot = <Geeky {...direction} {...props} onPoke={slot === "lobby" ? (count, total) => emit({ type: "poked", count, total }) : undefined} />;
 
   if (error?.code === "SESSION_ENDED") {
     return (
@@ -116,11 +142,12 @@ export function ParticipantPage() {
   }
 
   const answering = state?.status === "live" && state.activityPhase === "open";
+  const lobby = state?.status === "lobby";
   return (
     <>
       {celebration !== null ? <Confetti effectId={celebration} pieces={24} onDone={() => setCelebration(null)} /> : null}
       <section aria-live="polite" className={answering ? PAGE_PLAIN : PAGE}>
-        {connection === "offline" ? <Reconnecting /> : null}
+        {connection === "offline" ? <Reconnecting className={lobby ? `${BAR_CHIP} flex` : undefined} /> : null}
         {state && error ? (
           // Falló el oyente con el estado ya leído: el aviso va arriba y reacciona el Geeky del hueco actual.
           <>
@@ -147,16 +174,21 @@ export function ParticipantPage() {
             ) : null}
           </div>
         ) : state.status === "ended" ? (
-          <>
-            {/* Los bloques se salen por los bordes de la pantalla: en una columna centrada (pantalla ancha) no se pintan. */}
-            <div className="contents sm:hidden">
-              <Scenery variant="phone-ended" />
+          <div className={ENDED}>
+            <div className={`relative ${HERO}`}>
+              {/*
+                Los bloques se salen por los bordes de la pantalla: en una columna centrada (pantalla ancha) no se
+                pintan. Su capa se ancla al héroe (no a la página), para que sigan a Geeky cuando el bloque se centra.
+              */}
+              <div className="absolute -inset-x-4 -top-6 h-80 sm:hidden">
+                <Scenery variant="phone-ended" />
+              </div>
+              {mascot}
             </div>
-            <div className={HERO}>{mascot}</div>
             <Card>
               <p className="font-display text-2xl leading-tight font-bold font-stretch-[90%] text-balance motion-safe:animate-rise">La sesión terminó. ¡Gracias por participar!</p>
             </Card>
-          </>
+          </div>
         ) : state.status === "lobby" ? (
           <WaitingRoom alias={alias} timer={state.timer ?? null} connection={connection} teams={state.teams ?? null} teamId={teamId} mascot={mascot} />
         ) : (
@@ -171,6 +203,7 @@ export function ParticipantPage() {
             onMissionToggle={setMissionOpen}
             slot={slot}
             mascot={mascot}
+            short={short}
             onSent={(value) => {
               if (activityId !== null) setLastSent({ activityId, value });
             }}

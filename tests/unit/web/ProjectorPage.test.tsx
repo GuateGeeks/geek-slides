@@ -472,6 +472,174 @@ describe("ProjectorPage", () => {
     expect(wide.className).toMatch(/text-\[clamp\([^)]*vw[^)]*\)\]/);
     expect(wide.style.getPropertyValue("--cloud-max")).not.toBe("");
   });
+  it("el panel lateral queda centrado en vertical en su columna, con la ficha del reloj arriba (V-proyector-5)", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(1_000_000);
+    show({ resultsVisible: true, liveResults: false, results: published as never });
+    const { rerender } = renderPage();
+    const aside = screen.getByRole("complementary", { name: "Resultados" });
+    const room = aside.parentElement!;
+    for (const c of ["flex", "flex-col", "justify-center", "flex-1", "min-h-0", "w-full"]) expect(room.className.split(/\s+/)).toContain(c);
+    // con reloj, la ficha va encima de la columna centrada, fuera de ella
+    show({ resultsVisible: true, liveResults: false, results: published as never, timer: { endsAtMs: 1_000_000 + 60_000, totalSec: 60 } });
+    rerender(tree());
+    const chip = document.querySelector("[data-clock-chip]")!;
+    const column = screen.getByRole("complementary", { name: "Resultados" }).parentElement!;
+    expect(column.contains(chip)).toBe(false);
+    expect(chip.parentElement).toBe(column.parentElement);
+    expect(chip.compareDocumentPosition(column) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it("si las filas no caben, el panel lateral encoge su letra hasta caber en el alto (C6); si caben, no la toca", () => {
+    restores.push(installResizeObserver().restore);
+    const heights = { room: 700, aside: 1000, inner: 960 };
+    const client = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight");
+    const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.firstElementChild?.tagName === "ASIDE" ? heights.room : 0;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.tagName === "ASIDE") return heights.aside;
+        return this.hasAttribute("data-fit") ? heights.inner : 0;
+      },
+    });
+    restores.push(() => {
+      // jsdom los define en Element.prototype: se quita la sombra puesta en HTMLElement.prototype
+      for (const [name, previous] of [["clientHeight", client], ["scrollHeight", scroll]] as const) {
+        if (previous) Object.defineProperty(HTMLElement.prototype, name, previous);
+        else Reflect.deleteProperty(HTMLElement.prototype, name);
+      }
+    });
+    const eight = Array.from({ length: 8 }, (_, i) => ({ id: `t${i + 1}`, name: `Nombre ${i + 1}`, mission: "m" }));
+    const vote = { ...activity, id: "a1", type: "team-vote", prompt: "¿Qué propuesta te gustó más?", config: {} } as never;
+    const votes = { type: "team-vote", respondents: 8, counts: Object.fromEntries(eight.map((t) => [t.id, 1])) } as never;
+    show({ teams: eight, resultsVisible: true, liveResults: false, activity: vote, results: votes });
+    renderPage();
+    const aside = screen.getByRole("complementary", { name: "Resultados" });
+    const inner = aside.querySelector<HTMLElement>("[data-fit]")!;
+    // el título y las filas escalan juntos; el aside conserva su base en vw
+    expect(inner.contains(screen.getByRole("heading", { level: 2 }))).toBe(true);
+    expect(within(inner).getByText("Equipo 8 · Nombre 8")).toBeTruthy();
+    const scale = Number.parseFloat(inner.style.fontSize);
+    expect(inner.style.fontSize.endsWith("em")).toBe(true);
+    // (700 − 40 de relleno) / 960 × 0.98 ≈ 0.674
+    expect(scale).toBeGreaterThan(0.6);
+    expect(scale).toBeLessThan(0.7);
+    cleanup();
+
+    // con sitio de sobra no hay estilo en línea: manda la clase del panel
+    Object.assign(heights, { aside: 520, inner: 480 });
+    show({ resultsVisible: true, liveResults: false, results: published as never });
+    renderPage();
+    expect(screen.getByRole("complementary", { name: "Resultados" }).querySelector<HTMLElement>("[data-fit]")!.style.fontSize).toBe("");
+  });
+  it("la tabla de puntos parte de la base de 38 px, encoge hasta caber en el alto (C5) y se alinea arriba (V-proyector-8)", () => {
+    restores.push(installResizeObserver().restore);
+    const heights = { body: 500, inner: 800 };
+    const client = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight");
+    const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.firstElementChild?.hasAttribute("data-fit") ? heights.body : 0;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.hasAttribute("data-fit") ? heights.inner : 0;
+      },
+    });
+    restores.push(() => {
+      // jsdom los define en Element.prototype: se quita la sombra puesta en HTMLElement.prototype
+      for (const [name, previous] of [["clientHeight", client], ["scrollHeight", scroll]] as const) {
+        if (previous) Object.defineProperty(HTMLElement.prototype, name, previous);
+        else Reflect.deleteProperty(HTMLElement.prototype, name);
+      }
+    });
+    show(withBoard);
+    renderPage();
+    const inner = screen.getByRole("complementary", { name: "Resultados" }).querySelector<HTMLElement>("[data-fit]")!;
+    expect(inner.contains(screen.getByText("Mejores puntajes"))).toBe(true);
+    // base: 0.826em del panel ancho (46 px → 38 px a 1920, la base a la que está medida la tabla)
+    expect(inner.className.split(/\s+/)).toContain("text-[0.826em]");
+    // 800 px a 0.826em no caben en 500: baja a ≈ 500 / (800 / 0.826) × 0.98 ≈ 0.506
+    const scale = Number.parseFloat(inner.style.fontSize);
+    expect(scale).toBeGreaterThan(0.45);
+    expect(scale).toBeLessThan(0.55);
+    const body = inner.parentElement!;
+    expect(body.className).toContain("[align-content:start]");
+    expect(body.className).not.toContain("safe_center");
+    cleanup();
+
+    Object.assign(heights, { inner: 300 });
+    show(withBoard);
+    renderPage();
+    expect(screen.getByRole("complementary", { name: "Resultados" }).querySelector<HTMLElement>("[data-fit]")!.style.fontSize).toBe("");
+  });
+  it("la raíz en vivo dice qué panel hay en data-panel: none, side, wide o scoreboard", () => {
+    show({ ...intro });
+    const { rerender } = renderPage();
+    expect(liveRoot()!.getAttribute("data-panel")).toBe("none");
+    show({ resultsVisible: true, liveResults: false, results: published as never });
+    rerender(tree());
+    expect(liveRoot()!.getAttribute("data-panel")).toBe("side");
+    show({
+      resultsVisible: true,
+      liveResults: false,
+      activity: { ...activity, type: "word-cloud", config: {} } as never,
+      results: { type: "word-cloud", respondents: 1, approvedCount: 1, words: [{ text: "ia", count: 1 }] } as never,
+    });
+    rerender(tree());
+    expect(liveRoot()!.getAttribute("data-panel")).toBe("wide");
+    show(withBoard);
+    rerender(tree());
+    expect(liveRoot()!.getAttribute("data-panel")).toBe("scoreboard");
+  });
+  it("la banda de puntos del tablero se apaga antes del texto del slide (spec 7.5, V-proyector-12)", () => {
+    renderPage();
+    const classes = liveRoot()!.className.split(/\s+/);
+    expect(classes).toContain("board--left");
+    // la banda de board--left (transparente al 40 %, unos 820 px) llegaba hasta detrás del texto; aquí, al 18 %
+    expect(classes).toContain("[--board-mask:linear-gradient(100deg,black_0,transparent_18%)]");
+  });
+  it("la franja «Equipos formados» se va al cambiar de slide, sin esperar los 20 s (V-proyector-8)", () => {
+    vi.useFakeTimers();
+    show({ teams: null });
+    const { rerender } = renderPage();
+    show({ teams });
+    rerender(tree());
+    expect(screen.queryByText("Equipos formados: mira tu teléfono")).toBeTruthy();
+    // mismo slide, otra revisión: sigue
+    show({ teams, revision: 4 });
+    rerender(tree());
+    expect(screen.queryByText("Equipos formados: mira tu teléfono")).toBeTruthy();
+    show({ ...intro, teams });
+    rerender(tree());
+    expect(screen.queryByText("Equipos formados: mira tu teléfono")).toBeNull();
+  });
+  it("sin panel, con reloj, el deck reserva a la derecha el ancho de la ficha: el slide no queda debajo (M10)", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(1_000_000);
+    show({ ...intro });
+    const { rerender } = renderPage();
+    const deckBox = () => screen.getByTestId("deck").parentElement!;
+    expect(deckBox().className.split(/\s+/)).toContain("pe-[2vw]");
+    show({ ...intro, timer: { endsAtMs: 1_000_000 + 600_000, totalSec: 600 } });
+    rerender(tree());
+    const classes = deckBox().className.split(/\s+/);
+    expect(classes).not.toContain("pe-[2vw]");
+    // ancho de «¡Tiempo!» (4.2 veces la cifra de 84 px a 1920) más el margen de la ficha
+    expect(classes).toContain("pe-[calc(clamp(2.75rem,4.375vw,5.25rem)*4.2+3rem)]");
+    // con panel la ficha va sobre el panel y el deck no reserva nada
+    show({ resultsVisible: true, liveResults: false, results: published as never, timer: { endsAtMs: 1_000_000 + 600_000, totalSec: 600 } });
+    rerender(tree());
+    expect(deckBox().className.split(/\s+/)).toContain("pe-[2vw]");
+  });
   it("contadores de la barra y de la sala de espera usan numerales", () => {
     records = [rec("r1", { optionIds: ["o1"] }), rec("r2", { optionIds: ["o2"] })];
     const { rerender } = renderPage();
@@ -641,6 +809,9 @@ describe("ProjectorPage: Geeky, reacciones, Aplausómetro y «Tablero»", () => 
     expect(slot.className).toContain("right-0");
     expect(slot.className).toContain("pointer-events-none");
     expect(slot.style.width).toBe("230px");
+    // V-proyector-3: el globo no toca el borde físico (sobrebarrido) y no parte la frase en líneas de dos palabras
+    expect(slot.className.split(/\s+/)).toContain("pe-[2vw]");
+    for (const c of ["max-w-full", "[&_.geeky-balloon]:text-balance", "[&_.geeky-balloon]:text-[clamp(1.25rem,1.8vw,2.5rem)]"]) expect(geeky().className.split(/\s+/)).toContain(c);
     // --geeky-stage = min(margen − 24 px, tope): 16rem en `content`
     expect(slot.style.getPropertyValue("--geeky-stage")).toBe("min(206px, 16rem)");
     expect(balloon()!.className).toContain("geeky-balloon--above");
@@ -777,7 +948,7 @@ describe("ProjectorPage: Geeky, reacciones, Aplausómetro y «Tablero»", () => 
     expect(balloonText()).toBe("");
     expect(balloon()!.getAttribute("data-visible")).toBe("false");
   });
-  it("la frase del Aplausómetro no aparece al quitar el medidor: en la barra no hubo globo", () => {
+  it("en el Aplausómetro Geeky escucha en la franja del medidor y dice su frase; al quitar el medidor no la repite en el margen", () => {
     vi.useFakeTimers();
     const resize = installResizeObserver();
     restores.push(resize.restore);
@@ -797,13 +968,19 @@ describe("ProjectorPage: Geeky, reacciones, Aplausómetro y «Tablero»", () => 
     act(() => vi.advanceTimersByTime(50));
     expect(geeky().getAttribute("data-size")).toBe("stage");
 
-    // Empieza una ronda: el medidor manda a Geeky a la barra, donde escucha sin globo.
+    // Empieza una ronda: Geeky pasa a la franja del medidor (M29, V-proyector-13), a la izquierda del título, y habla.
     meterValue = { level: 10, peak: 10, running: true };
     show({ ...intro, slide: slideInfo(null), cheer: { id: 9, endsAtMs: Date.now() + 20_000, totalSec: 20 } });
     rerender(tree());
     expect(geeky().getAttribute("data-action")).toBe("listen");
-    expect(geeky().closest("footer")).not.toBeNull();
-    expect(balloon()).toBeNull();
+    const meter = screen.getByRole("meter", { name: "Aplausómetro" });
+    expect(meter.contains(geeky())).toBe(true);
+    expect(geeky().closest("footer")).toBeNull();
+    expect(geeky().getAttribute("data-size")).toBe("md");
+    expect(geeky().compareDocumentPosition(within(meter).getByText("Aplausómetro")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(GEEKY_LINES.projectorCheer as readonly string[]).toContain(balloon()!.textContent);
+    expect(balloon()!.className).toContain("geeky-balloon--end");
+    expect(balloon()!.getAttribute("aria-hidden")).toBe("true");
     act(() => vi.advanceTimersByTime(6000));
     expect(geeky().getAttribute("data-action")).toBe("idle");
 
@@ -1015,7 +1192,7 @@ describe("ProjectorPage: Geeky, reacciones, Aplausómetro y «Tablero»", () => 
     renderPage();
     expect(document.querySelector("[aria-pressed]")).toBeNull();
   });
-  it("con cheer en el estado hay medidor con los valores de useCheerMeter y Geeky pasa a la barra; sin cheer no hay medidor", () => {
+  it("con cheer en el estado hay medidor con los valores de useCheerMeter y Geeky pasa a su franja; sin cheer no hay medidor", () => {
     connected = 31;
     show(withBoard);
     const { rerender } = renderPage();
@@ -1039,8 +1216,10 @@ describe("ProjectorPage: Geeky, reacciones, Aplausómetro y «Tablero»", () => 
     expect(liveRoot()!.contains(meter)).toBe(true);
     expect(meter.closest("footer")).toBeNull();
     expect(screen.getByRole("complementary", { name: "Resultados" })).toBeTruthy();
-    // con medidor Geeky va en la barra
-    expect(geeky().closest("footer")).not.toBeNull();
+    // con medidor Geeky va en la franja del medidor (ni en la barra ni en la cabecera de la tabla)
+    expect(meter.contains(geeky())).toBe(true);
+    expect(geeky().closest("footer")).toBeNull();
+    expect(panel.contains(geeky())).toBe(false);
     expect(geeky().getAttribute("data-size")).toBe("md");
 
     // ronda terminada: el medidor sigue con su pico hasta que el presentador lo quita

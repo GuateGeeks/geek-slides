@@ -45,6 +45,20 @@ describe("TimerControls", () => {
     for (const b of screen.getAllByRole("button")) expect((b as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("«Iniciar m:ss» es una tecla quieta en su propia fila y los cuatro preajustes van en una fila de cuatro", () => {
+    render(<TimerControls suggestedSeconds={120} timer={null} disabled={false} onStart={vi.fn()} onStop={vi.fn()} />);
+    const suggested = screen.getByRole("button", { name: "Iniciar cronómetro de 2:00" });
+    // La acción principal del panel es otra («Siguiente» o la de la actividad): esta no compite.
+    expect(suggested.className.split(" ")).toContain("bg-surface-2");
+    expect(suggested.className.split(" ")).not.toContain("bg-primary");
+    expect(suggested.className.split(" ")).toContain("w-full");
+    const presets = ["1 min", "2 min", "5 min", "10 min"].map((name) => screen.getByRole("button", { name }));
+    const row = presets[0]!.parentElement!;
+    expect(row.className.split(" ")).toEqual(expect.arrayContaining(["grid", "grid-cols-4"]));
+    for (const b of presets) expect(b.parentElement).toBe(row);
+    expect(row.contains(suggested)).toBe(false);
+  });
+
   it("duraciones sugeridas que no son minutos exactos", () => {
     render(<TimerControls suggestedSeconds={95} timer={null} disabled={false} onStart={vi.fn()} onStop={vi.fn()} />);
     expect(screen.getByRole("button", { name: "Iniciar cronómetro de 1:35" })).toBeTruthy();

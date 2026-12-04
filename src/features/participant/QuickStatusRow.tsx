@@ -14,7 +14,9 @@ const KEY =
   "active:translate-y-(--drop-sm) active:shadow-none " +
   "motion-safe:transition-[translate,box-shadow] motion-safe:duration-(--duration-fast) motion-safe:ease-spring " +
   "motion-safe:active:duration-(--duration-instant) motion-safe:active:ease-responsive " +
-  "aria-pressed:translate-y-1 aria-pressed:border-edge aria-pressed:bg-accent aria-pressed:text-on-accent aria-pressed:shadow-[0_2px_0_var(--color-edge)]";
+  "aria-pressed:translate-y-1 aria-pressed:border-edge aria-pressed:bg-accent aria-pressed:text-on-accent aria-pressed:shadow-[0_2px_0_var(--color-edge)] " +
+  // Con colores forzados el relleno y la caída se pierden: la activa toma el par del sistema Highlight.
+  "forced-colors:aria-pressed:forced-color-adjust-none forced-colors:aria-pressed:bg-[Highlight] forced-colors:aria-pressed:text-[HighlightText]";
 
 type Mark = { s: QuickStatusValue; h: number; v: number };
 
@@ -27,7 +29,8 @@ const sameMark = (a: Mark, b: Mark) => a.s === b.s && a.h === b.h && a.v === b.v
  *   hay, el nodo propio del servidor, que es lo que cuenta el panel. Como el valor lleva su `(h, v)`, cambiar de
  *   slide lo suelta sin escribir nada y volver al slide lo muestra otra vez.
  * - El toque propio cede al servidor cuando este lo confirma o cuando el nodo se borra («Limpiar»); un eco
- *   atrasado de una escritura anterior no lo pisa.
+ *   atrasado de una escritura anterior no lo pisa. Si el borrado llega con el toque aún sin escribir, el emisor
+ *   lo descarta: si no, saldría después y la tecla volvería a marcarse sola sobre el panel recién limpiado.
  */
 export function QuickStatusRow({ sessionId, uid, h, v }: { sessionId: string; uid: string; h: number; v: number }) {
   const owner = `${sessionId}/${uid}`;
@@ -35,6 +38,8 @@ export function QuickStatusRow({ sessionId, uid, h, v }: { sessionId: string; ui
   const own = useOwnQuickStatus(sessionId, uid);
   const [mark, setMark] = useState<(Mark & { owner: string }) | null>(null);
   const [seenOwn, setSeenOwn] = useState(own);
+  /** Cuántas veces un borrado del nodo soltó un toque propio: cada una cancela lo pendiente del emisor. */
+  const [dropped, setDropped] = useState(0);
 
   useEffect(() => {
     const next = createQuickStatusSender(sessionId, uid);
@@ -51,10 +56,15 @@ export function QuickStatusRow({ sessionId, uid, h, v }: { sessionId: string; ui
   if (seenOwn !== own) {
     setSeenOwn(own);
     if (optimistic !== null && (own === null || sameMark(own, optimistic))) {
+      if (own === null) setDropped((n) => n + 1);
       setMark(null);
       optimistic = null;
     }
   }
+
+  useEffect(() => {
+    if (dropped > 0) sender.current?.cancel();
+  }, [dropped]);
 
   const current: Mark | null = optimistic ?? own;
   const active: QuickStatusValue = current !== null && current.h === h && current.v === v ? current.s : "ninguno";

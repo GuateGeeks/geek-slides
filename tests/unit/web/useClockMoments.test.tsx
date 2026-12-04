@@ -76,6 +76,34 @@ describe("useClockMoments", () => {
     expect(past.timeUp).not.toHaveBeenCalled();
   });
 
+  it("al montar, un cruce que pasó hace menos de 1500 ms tampoco se dispara: la página no lo vio", () => {
+    // se recarga (o se reconecta) justo cuando el cronómetro llega a 0:00
+    const justNow = spies();
+    renderHook(() => useClockMoments(T0 - 500, justNow));
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(5_000);
+    expect(justNow.timeUp).not.toHaveBeenCalled();
+    expect(justNow.last10).not.toHaveBeenCalled();
+    cleanup();
+
+    // exactamente en la hora: tampoco se observó un cruce
+    vi.setSystemTime(T0);
+    const exact = spies();
+    renderHook(() => useClockMoments(T0, exact));
+    vi.advanceTimersByTime(5_000);
+    expect(exact.timeUp).not.toHaveBeenCalled();
+    cleanup();
+
+    // «últimos 10 s» empezó hace 500 ms: no suena; el final, que aún no llega, sí
+    vi.setSystemTime(T0);
+    const mid = spies();
+    renderHook(() => useClockMoments(T0 + 9_500, mid));
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(9_500);
+    expect(mid.last10).not.toHaveBeenCalled();
+    expect(mid.timeUp).toHaveBeenCalledTimes(1);
+  });
+
   it("no dispara si el documento está oculto ni si el temporizador llega más de 1500 ms tarde", () => {
     // oculto en el momento del cruce (teléfono bloqueado)
     const hidden = spies();

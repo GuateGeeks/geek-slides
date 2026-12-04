@@ -83,6 +83,19 @@ describe("Confetti", () => {
     });
   });
 
+  it("el tamaño de cada pieza se multiplica por --confetti-scale (1 si nadie la fija; el proyector la sube)", () => {
+    const { container } = render(<Confetti effectId={6} pieces={48} onDone={() => undefined} />);
+    const expected = confettiPieces(6, 48);
+    piecesOf(container).forEach((el, i) => {
+      const piece = expected[i]!;
+      const height = piece.shape === "bar" ? Math.round(piece.size * 0.4) : piece.size;
+      expect(el.style.width).toBe(`calc(${piece.size}px * var(--confetti-scale, 1))`);
+      expect(el.style.height).toBe(`calc(${height}px * var(--confetti-scale, 1))`);
+    });
+    // la escala no añade piezas: siguen siendo 48 como mucho (spec 14)
+    expect(piecesOf(container)).toHaveLength(48);
+  });
+
   it("se quita sola a los 1420 ms (epic + slow + 100) sin depender de animationend", () => {
     const onDone = vi.fn();
     const { container, rerender } = render(<Confetti effectId={9} pieces={24} onDone={() => onDone()} />);

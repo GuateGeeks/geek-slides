@@ -14,6 +14,8 @@ export type GeekyDirection = {
   ttlMs?: number;
   mood: GeekyMood;
   say: string | null;
+  /** `Date.now()` de cuando empezó la señal de la frase (solo si hay frase): un globo que se monta después no la repite entera. */
+  sayAt?: number;
   announce: boolean;
 };
 
@@ -46,7 +48,8 @@ function textOf(said: QueueState["said"], lineOffset: number): string | null {
  * - `mood` es el ánimo de reposo (`baseMood`); `scope`, la pantalla o el slide actual: al cambiar se retiran las
  *   señales y la frase de otro ámbito; `ctx` se lee en cada `emit`.
  * - `emit` es estable y admite varios eventos de una vez (la cola decide).
- * - En reposo conserva `playKey` y la frase: el globo decide con su propio temporizador cuándo ocultarla.
+ * - En reposo conserva `playKey` y la frase: el globo decide con su propio temporizador cuándo ocultarla, y con
+ *   `sayAt` (cuándo empezó) un globo que se monta después (Geeky cambia de hueco) solo muestra lo que le queda.
  */
 export function useGeekyDirector(
   surface: Surface,
@@ -84,9 +87,10 @@ export function useGeekyDirector(
   }, [until]);
 
   const say = textOf(queue.said, lineOffset);
+  const sayAt = say !== null && queue.said ? { sayAt: queue.said.at } : {};
   const announce = queue.said !== null && queue.said.seq === announcedSeq;
   const playing = queue.current;
-  if (!playing) return { direction: { action: "idle", playKey: queue.seq, mood, say, announce }, emit };
+  if (!playing) return { direction: { action: "idle", playKey: queue.seq, mood, say, ...sayAt, announce }, emit };
 
   const { cue } = playing;
   const direction: GeekyDirection = {
@@ -98,6 +102,7 @@ export function useGeekyDirector(
     ttlMs: cue.ttlMs,
     mood: cue.mood,
     say,
+    ...sayAt,
     announce,
   };
   return { direction, emit };

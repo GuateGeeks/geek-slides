@@ -52,7 +52,8 @@ export function dismissSplash(options?: { instant?: boolean }): void {
 /**
  * Salida (b): si algo falla antes de que `Layout` llegue a pintar (un módulo que lanza al cargar, una
  * promesa rechazada sin manejar), el splash se quita de golpe para que no tape lo que haya debajo.
- * Se llama una vez, antes de `createRoot`; repetirla no añade oyentes.
+ * Se instala sola al cargarse este módulo si `#splash` está en la página (ver el final del archivo);
+ * `main.tsx` la llama además antes de `createRoot`. Repetirla no añade oyentes.
  */
 export function installSplashGuards(): void {
   if (guardsInstalled || typeof window === "undefined") return;
@@ -61,3 +62,9 @@ export function installSplashGuards(): void {
   window.addEventListener("error", dismissNow);
   window.addEventListener("unhandledrejection", dismissNow);
 }
+
+// `main.tsx` importa este módulo el primero: los módulos se evalúan en el orden de sus `import`, así que los
+// oyentes ya están puestos cuando se evalúa `App` y todo lo que arrastra (rutas, páginas, Firebase). Si uno de
+// ellos lanza al cargar, el cuerpo de `main.tsx` nunca llega a correr, pero esto sí corrió. Sin `#splash`
+// (pruebas, otra página) no hay nada que quitar y no se instala nada.
+if (typeof document !== "undefined" && document.getElementById("splash")) installSplashGuards();

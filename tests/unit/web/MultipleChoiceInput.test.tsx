@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MobileInput } from "../../../src/interactions/multiple-choice/MobileInput";
 import { seriesColor } from "../../../src/interactions/charts/palette";
@@ -40,6 +41,14 @@ describe("multiple-choice MobileInput", () => {
     fireEvent.click(sendButton());
     expect(onSubmit).toHaveBeenCalledWith({ optionIds: ["o1"] });
   });
+  it("tras recargar parte de lo enviado (own): las opciones enviadas se ven marcadas y se pueden cambiar", () => {
+    const onSubmit = vi.fn();
+    render(<MobileInput activity={act({ multiple: true, minSelections: 1, maxSelections: 3 })} disabled={false} onSubmit={onSubmit} own={{ optionIds: ["o0", "o2", "otra"] }} answered />);
+    expect(screen.getAllByRole("checkbox").map((c) => (c as HTMLInputElement).checked)).toEqual([true, false, true]);
+    fireEvent.click(screen.getByLabelText("Creatividad"));
+    fireEvent.click(sendButton());
+    expect(onSubmit).toHaveBeenCalledWith({ optionIds: ["o0"] });
+  });
   it("varias respuestas: casillas; «Enviar» solo entre minSelections y maxSelections", () => {
     const onSubmit = vi.fn();
     render(<MobileInput activity={act({ multiple: true, minSelections: 2, maxSelections: 2 })} disabled={false} onSubmit={onSubmit} />);
@@ -61,6 +70,24 @@ describe("multiple-choice MobileInput", () => {
     expect(sendButton().disabled).toBe(true);
     fireEvent.submit(sendButton().closest("form")!);
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("deshabilitada (enviando, sin conexión o ya respondida sin cambios), las opciones también se bloquean: lo marcado no cambia", async () => {
+    const { rerender } = render(<MobileInput activity={act()} disabled={false} onSubmit={vi.fn()} />);
+    fireEvent.click(screen.getByLabelText("Trabajo"));
+    expect((screen.getByLabelText("Trabajo") as HTMLInputElement).checked).toBe(true);
+    // Se pulsa «Enviar»: mientras dura el envío (y después, si no admite cambios) tocar otra no la marca.
+    rerender(<MobileInput activity={act()} disabled onSubmit={vi.fn()} answered />);
+    const group = screen.getByRole("group", { name: "Selecciona una respuesta" }) as HTMLFieldSetElement;
+    expect(group.disabled).toBe(true);
+    // Toque realista (user-event respeta los controles deshabilitados; un clic sintético no).
+    await userEvent.setup().click(screen.getByLabelText("Creatividad"));
+    expect((screen.getByLabelText("Creatividad") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByLabelText("Trabajo") as HTMLInputElement).checked).toBe(true);
+    // La ficha deja de parecer pulsable.
+    expect(classTokens(optionLabel("Creatividad"))).toContain("has-[:disabled]:cursor-default");
+    // Y la barra de «Enviar» queda fuera del grupo bloqueado.
+    expect(group.contains(sendButton())).toBe(false);
   });
 
   it("el label de cada opción solo contiene su rótulo; la letra es un span vacío aria-hidden con data-letter", () => {

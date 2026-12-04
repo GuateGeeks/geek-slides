@@ -162,3 +162,123 @@ describe("contrato con Geeky Live real (una vez, con las opciones del envoltorio
     }
   });
 });
+
+// ——— Pose de reposo pintada (hallazgo visual: «Geeky sin pupilas») ———
+
+/** Lo que el SVG pintado dice de cada ojo: lente visible, pupila (o corazón) visible y entre los dos párpados. */
+function eyesOf(host: Element) {
+  return [...host.querySelectorAll("g[clip-path]")].map((clip) => {
+    const upright = clip.firstElementChild!;
+    const [pupil, , lineTop, , lineBottom] = [...upright.children];
+    const number = (value: string | null | undefined, index: number) => Number((value ?? "").match(/-?\d+(?:\.\d+)?/g)?.[index]);
+    const round = pupil!.firstElementChild!;
+    const heart = pupil!.children[1]!;
+    return {
+      shown: clip.getAttribute("opacity") !== "0",
+      drawn: Number(round.getAttribute("opacity") ?? 1) > 0.5 || Number(heart.getAttribute("opacity") ?? 0) > 0.5,
+      /** `translate(x y)` del grupo de la pupila: su centro. */
+      pupilY: number(pupil!.getAttribute("transform"), 1),
+      /** Borde del párpado de arriba y del de abajo (`M x y Q …`). */
+      top: number(lineTop!.getAttribute("d"), 1),
+      bottom: number(lineBottom!.getAttribute("d"), 1),
+    };
+  });
+}
+
+/** Las dos pupilas se ven: lente de frente, pupila pintada y su centro dentro de la abertura de los párpados. */
+function pupilsVisible(host: Element): boolean {
+  const eyes = eyesOf(host);
+  return eyes.length === 2 && eyes.every((eye) => eye.shown && eye.drawn && eye.top < eye.pupilY && eye.pupilY < eye.bottom);
+}
+
+describe("reposo pintado con Geeky Live real: las pupilas se ven", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Reloj falso con fotogramas: el actor corre como en el navegador, a 60 Hz. */
+  function fakeClock() {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance", "Date"] });
+    return (ms: number) => {
+      for (let left = ms; left > 0; left -= 16) vi.advanceTimersByTime(Math.min(16, left));
+    };
+  }
+
+  async function mountActor() {
+    const { createGeekyLive } = await loadGeekyLive();
+    const host = document.createElement("span");
+    document.body.appendChild(host);
+    const actor = createGeekyLive(host, geekyLiveOptions("md"));
+    const controller = new GeekyController(actor as GeekyActorLike);
+    return { host, actor, controller };
+  }
+
+  it("tras cada acción (entera o cortada por idle) y con cada ánimo de reposo, el actor queda en pausa con las pupilas a la vista", async () => {
+    const advance = fakeClock();
+    const failures: string[] = [];
+    const ACTIONS = ["greet", "waving", "nod", "celebrate", "giggle", "surprised", "listen", "review"] as const;
+    for (const mood of ["neutral", "curious", "happy", "worried", "love"] as const) {
+      for (const action of ACTIONS) {
+        for (const cutMs of [null, 1300]) {
+          const { host, actor, controller } = await mountActor();
+          try {
+            controller.setGates({ visible: true, reduced: false });
+            controller.setMood("joy");
+            controller.perform({ action, at: Date.now(), ttlMs: 15_000 });
+            if (cutMs !== null) {
+              advance(cutMs);
+              controller.setMood(mood);
+              controller.perform({ action: "idle", at: Date.now(), ttlMs: 4000 });
+            } else {
+              advance(3000);
+              controller.setMood(mood);
+            }
+            advance(9000);
+            const state = actor.getState();
+            if (!state.paused || !state.reducedMotion || state.action !== "idle" || !pupilsVisible(host)) {
+              failures.push(`${mood}/${action}/${cutMs ?? "entera"}: ${JSON.stringify({ state, eyes: eyesOf(host) })}`);
+            }
+          } finally {
+            controller.dispose();
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+  }, 30_000);
+
+  it("el parpadeo dentro del que se reposa no queda pintado ni a medias: tras asentar y tras un parpadeo de ambiente, ojos abiertos", async () => {
+    const advance = fakeClock();
+    const { host, actor, controller } = await mountActor();
+    try {
+      controller.setGates({ visible: true, reduced: false });
+      controller.perform({ action: "nod", at: Date.now(), ttlMs: 4000 });
+      // el asentado fuerza un parpadeo y reposa dentro de él: se busca el instante exacto del reposo
+      let rested = false;
+      for (let i = 0; i < 600 && !rested; i += 1) {
+        advance(16);
+        rested = actor.getState().paused;
+      }
+      expect(rested).toBe(true);
+      expect(actor.brain.blinkState.t).toBeLessThan(0);
+      expect(pupilsVisible(host)).toBe(true);
+
+      // ambiente: parpadeos de 320 ms durante 60 s; cada vez que vuelve a la pausa, ojos abiertos
+      controller.setAmbient("calm");
+      let checks = 0;
+      let wasAwake = false;
+      for (let elapsed = 0; elapsed < 61_000; elapsed += 16) {
+        advance(16);
+        const paused = actor.getState().paused;
+        if (wasAwake && paused) {
+          checks += 1;
+          expect(pupilsVisible(host)).toBe(true);
+        }
+        wasAwake = !paused;
+      }
+      expect(checks).toBeGreaterThan(3);
+    } finally {
+      controller.dispose();
+    }
+  }, 30_000);
+});

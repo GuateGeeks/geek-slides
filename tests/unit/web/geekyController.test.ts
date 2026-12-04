@@ -302,6 +302,28 @@ describe("GeekyController", () => {
     expect(cut.fake.calls).toEqual([["setSpeed", 1], ["play", "nod", { restart: true }]]);
   });
 
+  it("el reposo se pinta con el parpadeo ya reiniciado: blinkState.t < 0 antes de pause y de setReducedMotion(true)", () => {
+    const t = setup();
+    const seen: Array<[string, number]> = [];
+    const { pause, setReducedMotion } = t.fake.actor;
+    t.fake.actor.pause = () => {
+      seen.push(["pause", t.fake.blinkState.t]);
+      return pause();
+    };
+    t.fake.actor.setReducedMotion = (value) => {
+      if (value === true) seen.push(["setReducedMotion", t.fake.blinkState.t]);
+      return setReducedMotion(value);
+    };
+    t.controller.perform(t.cue("nod"));
+    t.fake.end("nod");
+    t.advance(GEEKY_TIMING.settleMs);
+    // reposa dentro del parpadeo forzado: a los 70 ms el motor aún lo tiene en curso
+    t.fake.blinkState.t = 0.07;
+    t.advance(REST_BLINK);
+    expect(seen).toEqual([["pause", -1], ["setReducedMotion", -1]]);
+    expect(t.fake.blinkState.t).toBe(-1);
+  });
+
   it("asentar reintenta cada 120 ms hasta 8 veces si quedan partículas o hay parpadeo, y reposa dentro de un parpadeo (blinkNow, 70 ms)", () => {
     // partículas que se acaban al tercer reintento
     const t = setup();

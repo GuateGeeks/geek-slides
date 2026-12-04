@@ -278,7 +278,10 @@ export class GeekyController {
     this.notify(true);
   }
 
-  /** Reposo: actor en pausa y en modo reducido, pose canónica pintada una vez. */
+  /**
+   * Reposo: actor en pausa y en modo reducido, pose canónica pintada una vez (la pinta `setReducedMotion(true)`).
+   * Lo que queda en pantalla es esa pose: con los ojos abiertos y las pupilas a la vista.
+   */
   private rest(): void {
     if (this.dead) return;
     const wasAwake = this.awake;
@@ -286,14 +289,16 @@ export class GeekyController {
     this.awake = false;
     this.acting = false;
     this.chain = [];
-    this.safe(() => this.actor.pause());
-    this.safe(() => this.actor.setReducedMotion(true));
-    this.setSpeed(1);
-    // El parpadeo dentro del que se reposa no debe quedar a medias para el siguiente despertar.
+    // El parpadeo dentro del que se reposa se da por terminado ANTES de pintar la pose quieta: así esa pintura,
+    // que es la última, nunca lleva los párpados cerrados (aunque el motor pintara el parpadeo en modo reducido),
+    // y el siguiente despertar no empieza con un parpadeo a medias.
     this.safe(() => {
       const blink = this.actor.brain.blinkState;
       if (blink.t >= 0) blink.t = -1;
     });
+    this.safe(() => this.actor.pause());
+    this.safe(() => this.actor.setReducedMotion(true));
+    this.setSpeed(1);
     if (this.currentAction() !== "idle") this.tryPlay("idle", { blend: 0 });
     if (wasAwake) this.notify(false);
     this.scheduleAmbient();

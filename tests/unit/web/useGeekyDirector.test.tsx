@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, render, renderHook } from "@testing-library/react";
 import type { GeekyMood } from "../../../src/components/geeky/catalog";
-import type { GeekyProps } from "../../../src/components/geeky/Geeky";
+import { Geeky, type GeekyProps } from "../../../src/components/geeky/Geeky";
 import { busyMs } from "../../../src/lib/geeky/cueQueue";
 import { directGeeky, type DirectorContext, type Surface } from "../../../src/lib/geeky/director";
 import { GEEKY_LINES, type GeekyLineKey } from "../../../src/lib/geeky/lines";
@@ -61,7 +61,7 @@ describe("useGeekyDirector", () => {
     expect(direction).toMatchObject({ action: "waving", playKey: 1, cueAt: T0, ttlMs: 15000, mood: "happy", announce: false });
     expect(linesOf("lobby")).toContain(direction.say);
     // sin encadenada ni parámetros, esas llaves no viajan
-    expect(Object.keys(direction).sort()).toEqual(["action", "announce", "cueAt", "mood", "playKey", "say", "ttlMs"]);
+    expect(Object.keys(direction).sort()).toEqual(["action", "announce", "cueAt", "mood", "playKey", "say", "sayAt", "ttlMs"]);
 
     // una señal de más prioridad la sustituye, con su ánimo y su frase
     act(() => {
@@ -100,7 +100,7 @@ describe("useGeekyDirector", () => {
     act(() => vi.advanceTimersByTime(busy - 1));
     expect(result.current.direction).toEqual(playing);
     act(() => vi.advanceTimersByTime(1));
-    expect(result.current.direction).toEqual({ action: "idle", playKey: playing.playKey, mood: "happy", say: playing.say, announce: false });
+    expect(result.current.direction).toEqual({ action: "idle", playKey: playing.playKey, mood: "happy", say: playing.say, sayAt: T0, announce: false });
     expect(linesOf("lobby")).toContain(result.current.direction.say);
     // ya no queda ningún temporizador
     expect(vi.getTimerCount()).toBe(0);
@@ -130,6 +130,46 @@ describe("useGeekyDirector", () => {
     expect(result.current.direction).toEqual({ action: "idle", playKey: 3, mood: "neutral", say: null, announce: false });
   });
 
+  it("sayAt es cuándo empezó la señal de la frase: viaja con ella, sigue igual en reposo y sin frase no viaja", () => {
+    const { result } = setup();
+    act(() => result.current.emit({ type: "lobbyEntered" }));
+    expect(result.current.direction.sayAt).toBe(T0);
+    // una que espera y empieza más tarde lleva su propio inicio
+    act(() => vi.advanceTimersByTime(300));
+    act(() => result.current.emit({ type: "poked", count: 1, total: 1 }));
+    expect(result.current.direction).toMatchObject({ action: "waving", sayAt: T0 });
+    act(() => vi.advanceTimersByTime(busyOf("phone", { type: "lobbyEntered" }, LOBBY.ctx) - 300));
+    expect(linesOf("poke")).toContain(result.current.direction.say);
+    const pokeAt = T0 + busyOf("phone", { type: "lobbyEntered" }, LOBBY.ctx);
+    expect(result.current.direction.sayAt).toBe(pokeAt);
+    // en reposo la frase y su inicio se quedan
+    act(() => vi.advanceTimersByTime(10_000));
+    expect(result.current.direction).toMatchObject({ action: "idle", sayAt: pokeAt });
+    // una señal muda borra la frase y con ella sayAt
+    act(() => result.current.emit({ type: "cheerEnded" }));
+    expect(result.current.direction.say).toBeNull();
+    expect("sayAt" in result.current.direction).toBe(false);
+  });
+
+  it("una frase sin ámbito no se repite al montarse Geeky en otro hueco tras cambiar de slide", () => {
+    // El Aplausómetro empieza, Geeky dice su frase y la ronda se va con el slide (sin cheerEnded): Geeky cambia de hueco
+    const { result, rerender } = setup(LIVE);
+    act(() => result.current.emit({ type: "cheerStarted" }));
+    const first = render(<Geeky {...result.current.direction} />);
+    const balloon = () => document.querySelector("[data-geeky-balloon]")!;
+    expect(balloon().getAttribute("data-visible")).toBe("true");
+    expect(linesOf("cheer")).toContain(balloon().textContent);
+    act(() => vi.advanceTimersByTime(20_000));
+    expect(balloon().getAttribute("data-visible")).toBe("false");
+    first.unmount();
+    rerender({ ...LIVE, scope: "slide:s2" });
+    // la frase sigue guardada en la cola, pero el globo nuevo ya no la saca
+    expect(linesOf("cheer")).toContain(result.current.direction.say);
+    render(<Geeky {...result.current.direction} />);
+    expect(balloon().getAttribute("data-visible")).toBe("false");
+    expect(balloon().textContent).toBe("");
+  });
+
   it("una señal sin ámbito sigue sonando al cambiar de slide", () => {
     const { result, rerender } = setup(LIVE);
     act(() => result.current.emit({ type: "responseAccepted", editable: true }));
@@ -143,7 +183,7 @@ describe("useGeekyDirector", () => {
     const { result } = setup({ surface: "projector", mood: "neutral", scope: "slide:s4", ctx: { screen: "live", controlsNearby: false } });
     const text = "<b>Mira</b> & compara";
     act(() => result.current.emit({ type: "slideChanged", slideId: "s4", hint: false, geeky: { action: "point", say: text } }));
-    expect(result.current.direction).toEqual({ action: "point", params: { angle: 160 }, playKey: 1, cueAt: T0, ttlMs: 6000, mood: "neutral", say: text, announce: false });
+    expect(result.current.direction).toEqual({ action: "point", params: { angle: 160 }, playKey: 1, cueAt: T0, ttlMs: 6000, mood: "neutral", say: text, sayAt: T0, announce: false });
     // sin frase en el slide, el globo queda vacío
     act(() => result.current.emit({ type: "celebrate" }));
     expect(result.current.direction).toMatchObject({ action: "celebrate", say: null });
@@ -170,7 +210,7 @@ describe("useGeekyDirector", () => {
     expect(linesOf("poke")).toContain(first.say);
     // en reposo la frase sigue y sigue anunciada: el globo no cambia de papel a mitad de frase
     act(() => vi.advanceTimersByTime(2500));
-    expect(result.current.direction).toEqual({ action: "idle", playKey: 1, mood: "happy", say: first.say, announce: true });
+    expect(result.current.direction).toEqual({ action: "idle", playKey: 1, mood: "happy", say: first.say, sayAt: T0, announce: true });
 
     // el siguiente toque trae otra variante: nadie ve la misma dos veces seguidas
     act(() => result.current.emit({ type: "poked", count: 1, total: 1 }));
@@ -255,7 +295,7 @@ describe("useGeekyDirector", () => {
     // comprobación de tipos: si `GeekyDirection` ganara una llave que `<Geeky>` no acepta, esto no compilaría
     const props: GeekyProps = result.current.direction satisfies GeekyDirection;
     const accepted: Record<keyof GeekyDirection, keyof GeekyProps> = {
-      action: "action", then: "then", params: "params", playKey: "playKey", cueAt: "cueAt", ttlMs: "ttlMs", mood: "mood", say: "say", announce: "announce",
+      action: "action", then: "then", params: "params", playKey: "playKey", cueAt: "cueAt", ttlMs: "ttlMs", mood: "mood", say: "say", sayAt: "sayAt", announce: "announce",
     };
     expect(Object.keys(props).every((key) => key in accepted)).toBe(true);
   });

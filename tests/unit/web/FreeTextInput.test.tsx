@@ -49,6 +49,8 @@ describe("free-text MobileInput", () => {
     expect(classTokens(box)).toEqual(
       expect.arrayContaining(["min-h-36", "rounded-key", "border-line-strong", "bg-surface", "dark-ctx:bg-well", "text-fg", "focus-visible:focus-ring"]),
     );
+    // Sin el asa de redimensionar del navegador dentro del pozo.
+    expect(classTokens(box)).toContain("resize-none");
     expect(classTokens(screen.getByText("0/500"))).toContain("numerals");
   });
 });

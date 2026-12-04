@@ -61,12 +61,18 @@ export function QuickStatusCounts({
 
   return (
     <div className="grid gap-3">
-      <ul aria-label="Estado de la sala" className="grid gap-1.5">
+      {/* Tres fichas lado a lado (maqueta `components-light.png`): la cifra grande es contenido generado desde
+          `data-count` con texto alternativo vacío, así que un lector de pantalla solo oye el único nodo de texto del
+          elemento («Me perdí: 2»), que es también la etiqueta pequeña de debajo. Sin soporte para ese texto
+          alternativo, el navegador descarta la regla y queda la etiqueta sola. Con alguien, la ficha se enciende. */}
+      <ul aria-label="Estado de la sala" className="grid grid-cols-3 gap-2">
         {QUICK_STATUSES.map((status) => (
           <li
             key={status}
-            // En cero la fila se apaga: de un vistazo se ve cuál de los tres avisos tiene gente. El número sigue ahí.
-            className={`numerals rounded-xl border-(length:--stroke-quiet) border-line bg-surface-2 px-3 py-2 text-lg leading-tight font-bold ${counts[status] > 0 ? "text-fg" : "text-muted"}`}
+            data-count={counts[status]}
+            className={`numerals grid min-w-0 content-start gap-1 rounded-xl border-(length:--stroke-quiet) p-2.5 text-sm leading-tight font-semibold break-words before:content-[attr(data-count)_/_''] before:font-display before:text-3xl before:leading-none before:font-extrabold ${
+              counts[status] > 0 ? "border-edge bg-accent text-on-accent" : "border-line bg-surface-2 text-muted"
+            }`}
           >
             {`${QUICK_STATUS_LABELS[status]}: ${counts[status]}`}
           </li>

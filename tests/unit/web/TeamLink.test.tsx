@@ -139,6 +139,15 @@ describe("TeamGallery", () => {
     const url = screen.getByText("https://canva.com/p");
     expect(url.closest("a")).toBeNull();
   });
+  it("cada tarjeta lleva la franja decorativa del color de su equipo, con contorno edge (V-herramientas-18)", () => {
+    render(<TeamGallery activity={act()} teams={teams} results={res([])} />);
+    const strips = screen.getAllByRole("listitem").map((card) => card.querySelector<HTMLElement>("[data-team-strip]")!);
+    expect(strips.every((strip) => strip.getAttribute("aria-hidden") === "true")).toBe(true);
+    expect(strips.every((strip) => galleryTokens(strip).includes("border-edge"))).toBe(true);
+    // Dos equipos, dos colores distintos.
+    expect(strips[0]!.style.backgroundColor).not.toBe("");
+    expect(strips[0]!.style.backgroundColor).not.toBe(strips[1]!.style.backgroundColor);
+  });
   it("con stage: 8 tarjetas, un QR por entrega, sin enlaces ni «Abrir»", () => {
     const eight = Array.from({ length: 8 }, (_, i) => ({ id: `t${i + 1}`, name: `Eq${i + 1}`, mission: "m" }));
     const entries = eight.slice(0, 7).map((t) => ({ teamId: t.id, url: `https://canva.com/p${t.id}`, note: t.id === "t1" ? "<b>nota</b>" : "" }));

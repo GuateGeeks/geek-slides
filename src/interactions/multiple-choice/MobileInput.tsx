@@ -17,7 +17,7 @@ const TILE =
   "group relative flex min-h-[66px] cursor-pointer items-center gap-[0.8125rem] rounded-key border-(length:--stroke-quiet) border-line-strong bg-surface py-2 pr-3.5 pl-[0.5625rem] text-[1.0625rem] leading-[1.22] font-semibold text-fg shadow-key select-none " +
   "active:translate-y-(--drop) active:shadow-none " +
   "has-[:checked]:translate-y-1 has-[:checked]:border-edge has-[:checked]:bg-(--option-color) has-[:checked]:font-bold has-[:checked]:text-ink has-[:checked]:shadow-[0_0_0_1px_var(--color-edge),0_2px_0_1px_var(--color-edge)] " +
-  "has-[:focus-visible]:focus-ring " +
+  "has-[:focus-visible]:focus-ring has-[:disabled]:cursor-default " +
   "motion-safe:animate-drop-in motion-safe:stagger motion-safe:transition-[translate,box-shadow,background-color] motion-safe:duration-(--duration-fast) motion-safe:ease-standard motion-safe:active:duration-(--duration-instant) motion-safe:active:ease-responsive";
 
 /*
@@ -46,6 +46,7 @@ export function OptionTile({
   name,
   label,
   checked,
+  disabled = false,
   onChange,
 }: {
   index: number;
@@ -53,11 +54,13 @@ export function OptionTile({
   name: string;
   label: string;
   checked: boolean;
+  /** Además del `fieldset` deshabilitado: el control mismo no cambia (también donde no se hereda). */
+  disabled?: boolean;
   onChange(): void;
 }) {
   return (
     <label className={TILE} style={{ "--option-color": seriesColor(index), "--i": index } as CSSProperties}>
-      <input type={type} name={name} className={NATIVE} checked={checked} onChange={onChange} />
+      <input type={type} name={name} className={NATIVE} checked={checked} disabled={disabled} onChange={onChange} />
       <span aria-hidden="true" data-letter={String.fromCharCode(65 + index)} className={LETTER} />
       <span className="min-w-0 flex-1 break-words">{label}</span>
       <span aria-hidden="true" data-ring="" className={RING}>
@@ -78,12 +81,14 @@ export function OptionTile({
   );
 }
 
-export function MobileInput({ activity, disabled, onSubmit, answered }: MobileInputProps) {
+export function MobileInput({ activity, disabled, onSubmit, answered, own }: MobileInputProps) {
   const config = activity.config as MultipleChoiceConfig;
-  const [selected, setSelected] = useState<string[]>([]);
+  // `null` = la persona aún no tocó nada: vale lo enviado (`own`, que puede llegar después del primer pintado).
+  const [touched, setTouched] = useState<string[] | null>(null);
+  const sentIds = own && "optionIds" in own ? own.optionIds.filter((id) => config.options.some((o) => o.id === id)) : [];
+  const selected = touched ?? sentIds;
   const single = config.multiple === false;
-  const toggle = (id: string) =>
-    setSelected((cur) => (single ? [id] : cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const toggle = (id: string) => setTouched(single ? [id] : selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   const valid = selected.length >= config.minSelections && selected.length <= config.maxSelections;
   return (
     // Columna flex y no rejilla: un elemento `sticky` dentro de una rejilla no sale de su fila.
@@ -94,8 +99,11 @@ export function MobileInput({ activity, disabled, onSubmit, answered }: MobileIn
         if (!disabled && valid) onSubmit({ optionIds: selected });
       }}
     >
-      {/* Una sola columna que no crece con su contenido: un rótulo largo parte la línea en vez de ensanchar la ficha. */}
-      <fieldset className="grid min-w-0 grid-cols-1 gap-3.5">
+      {/*
+        Una sola columna que no crece con su contenido: un rótulo largo parte la línea en vez de ensanchar la ficha.
+        Se bloquea con «Enviar» (enviando, sin conexión o ya respondida sin cambios): lo marcado es lo enviado.
+      */}
+      <fieldset disabled={disabled} className="grid min-w-0 grid-cols-1 gap-3.5">
         <legend className={`mb-4 ${PROMPT}`}>{activity.prompt}</legend>
         {config.options.map((o, i) => (
           <OptionTile
@@ -105,6 +113,7 @@ export function MobileInput({ activity, disabled, onSubmit, answered }: MobileIn
             name={`opt-${activity.id}`}
             label={o.label}
             checked={selected.includes(o.id)}
+            disabled={disabled}
             onChange={() => toggle(o.id)}
           />
         ))}

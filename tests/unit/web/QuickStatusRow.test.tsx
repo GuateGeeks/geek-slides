@@ -9,11 +9,11 @@ import type { QuickStatusValue } from "@geek-slides/shared";
  */
 
 type Node = { s: QuickStatusValue; h: number; v: number };
-type Sender = { set: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> };
+type Sender = { set: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn> };
 const senders: Sender[] = [];
 let own: Node | null = null;
 const createQuickStatusSender = vi.fn((_sessionId: string, _uid: string) => {
-  const sender: Sender = { set: vi.fn(), stop: vi.fn() };
+  const sender: Sender = { set: vi.fn(), stop: vi.fn(), cancel: vi.fn() };
   senders.push(sender);
   return sender;
 });
@@ -155,6 +155,26 @@ describe("QuickStatusRow", () => {
     expect(pressed()).toEqual(["false", "false", "true"]);
   });
 
+  it("«Limpiar» con un toque aún sin escribir cancela lo pendiente del emisor: la tecla no vuelve a marcarse sola", () => {
+    own = { s: "perdido", h: 2, v: 0 };
+    const { rerender } = render(row(2, 0));
+    fireEvent.click(key("Listo"));
+    expect(last().set).toHaveBeenLastCalledWith("listo", 2, 0);
+    expect(last().cancel).not.toHaveBeenCalled();
+    // El panel borra el nodo antes de que salga el «Listo» pendiente.
+    own = null;
+    rerender(row(2, 0));
+    expect(pressed()).toEqual(["false", "false", "false"]);
+    expect(last().cancel).toHaveBeenCalledTimes(1);
+    expect(last().stop).not.toHaveBeenCalled();
+    // Sin toque propio pendiente, un borrado no cancela nada.
+    own = { s: "pregunta", h: 2, v: 0 };
+    rerender(row(2, 0));
+    own = null;
+    rerender(row(2, 0));
+    expect(last().cancel).toHaveBeenCalledTimes(1);
+  });
+
   it("crea un emisor por (sessionId, uid) y lo detiene al desmontar; lo marcado por otra persona no se hereda", () => {
     const { rerender, unmount } = render(row(2, 0));
     expect(createQuickStatusSender).toHaveBeenCalledTimes(1);
@@ -176,6 +196,8 @@ describe("QuickStatusRow", () => {
       for (const c of [
         "min-h-12", "bg-surface-2", "text-fg", "border-line-strong", "focus-visible:focus-ring",
         "aria-pressed:bg-accent", "aria-pressed:text-on-accent", "aria-pressed:border-edge", "aria-pressed:translate-y-1",
+        // con colores forzados el relleno se pierde: la activa toma el par del sistema Highlight
+        "forced-colors:aria-pressed:forced-color-adjust-none", "forced-colors:aria-pressed:bg-[Highlight]", "forced-colors:aria-pressed:text-[HighlightText]",
       ]) {
         expect(classes).toContain(c);
       }

@@ -184,7 +184,11 @@ export function directGeeky(surface: Surface, event: RoomEvent, ctx: DirectorCon
   return found ? { key: event.type, ...found } : null;
 }
 
-/** Ánimo del reposo (primera coincidencia), derivado del estado y no de eventos. */
+/**
+ * Ánimo del reposo (primera coincidencia), derivado del estado y no de eventos. En la sala de espera del teléfono
+ * reposa `curious` (una ceja arriba, atento) y no `happy`: el párpado inferior de `happy`, quieto y a tamaño de
+ * teléfono, se lee como cansancio. En el proyector la sala sigue `happy`.
+ */
 export function baseMood(
   surface: Surface,
   s: { offline: boolean; lobby: boolean; ended: boolean; activityOpen: boolean; answered: boolean },
@@ -192,7 +196,7 @@ export function baseMood(
   if (surface === "presenter") return "neutral";
   if (s.ended) return "love";
   if (surface === "phone" && s.offline) return "worried";
-  if (s.lobby) return "happy";
+  if (s.lobby) return surface === "phone" ? "curious" : "happy";
   if (surface === "phone" && s.activityOpen && !s.answered) return "curious";
   return "neutral";
 }

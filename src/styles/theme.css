@@ -223,6 +223,9 @@
   --drop-sm: 0.5rem;
   --radius-key: 1.625rem;
   --radius-card: 2.5rem;
+  /* Confeti de «Celebrar»: a 1920 px y desde el fondo de la sala, las piezas de 10 a 26 px se pierden; a 1.8 (18–47 px)
+     aún se veía escaso. A 2.6 miden 26–68 px; siguen siendo 48 piezas como mucho (spec 14). */
+  --confetti-scale: 2.6;
 }
 
 /*
@@ -252,6 +255,19 @@
 @layer base {
   body {
     font-family: var(--font-sans);
+  }
+  /*
+   * Fondo de la raíz (rebote del scroll, hueco de la barra de direcciones): el de la página. El splash pone el suyo
+   * mientras existe (index.html); después, claro en las herramientas y el lienzo del escenario donde la raíz de
+   * Layout lleva theme-dark (/join, /s/*) o hay proyector. La tinta es ese lienzo en los dos contextos; una isla
+   * theme-dark dentro de una herramienta no cambia el fondo.
+   */
+  html {
+    background-color: var(--color-canvas);
+  }
+  html:has(> body > #root > .theme-dark),
+  html:has(.projector-root) {
+    background-color: var(--color-ink);
   }
 }
 
@@ -432,11 +448,15 @@
   }
 }
 
-/* Barras de resultados y de equipo: en el primer pintado crecen desde cero, sin JavaScript. */
+/*
+ * Barras de resultados y de equipo: en el primer pintado crecen desde cero, sin JavaScript. Llevan el ancho en
+ * línea, y el atributo style gana a cualquier regla normal (también dentro de @starting-style): sin !important
+ * la barra nacería ya a su ancho. Solo afecta al estilo de partida; el ancho final sigue siendo el de la línea.
+ */
 @media (prefers-reduced-motion: no-preference) {
   [data-bar] {
     @starting-style {
-      width: 0;
+      width: 0 !important;
     }
   }
 }

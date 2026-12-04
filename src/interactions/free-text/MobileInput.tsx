@@ -27,7 +27,7 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
       </label>
       <textarea
         id={`txt-${activity.id}`}
-        className={`min-h-36 py-3 leading-snug ${FIELD}`}
+        className={`min-h-36 resize-none py-3 leading-snug ${FIELD}`}
         value={text}
         maxLength={maxLength}
         onChange={(e) => setText(e.target.value)}
