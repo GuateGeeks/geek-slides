@@ -5,10 +5,10 @@ import {
   HomePage,
   NotFoundPage,
   PresenterGate,
+  PresenterLoading,
   ProjectorLoadError,
   ProjectorLoading,
 } from "../pages/pages";
-import { ControlPage } from "../features/presenter/ControlPage";
 import { JoinPage } from "../features/participant/JoinPage";
 import { ParticipantPage } from "../features/participant/ParticipantPage";
 import { ReportsPage } from "../features/reports/ReportsPage";
@@ -35,7 +35,13 @@ export const routes: RouteObject[] = [
             errorElement: <ProjectorLoadError />,
             lazy: async () => ({ Component: (await import("../features/projector/ProjectorPage")).ProjectorPage }),
           },
-          { path: "/control/:sessionId", element: <ControlPage /> },
+          {
+            // El panel solo lo abre quien presenta: va en su propio chunk para no pesar en la entrada que bajan
+            // los teléfonos (presupuesto de la spec 14). Sin errorElement propio: si el chunk no llega, RootError.
+            path: "/control/:sessionId",
+            HydrateFallback: PresenterLoading,
+            lazy: async () => ({ Component: (await import("../features/presenter/ControlPage")).ControlPage }),
+          },
           { path: "/reports/:sessionId", element: <ReportsPage /> },
         ],
       },

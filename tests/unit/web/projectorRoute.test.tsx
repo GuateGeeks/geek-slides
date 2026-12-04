@@ -2,12 +2,14 @@
 import { isValidElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { ProjectorLoadError, ProjectorLoading } from "../../../src/pages/pages";
+import { PresenterGate, PresenterLoading, ProjectorLoadError, ProjectorLoading } from "../../../src/pages/pages";
+import { useAuthUser } from "../../../src/features/auth/useAuthUser";
 import { RootError } from "../../../src/app/RootError";
 import { routes } from "../../../src/app/routes";
 import { dismissSplash } from "../../../src/app/splash";
 
 vi.mock("../../../src/app/splash");
+vi.mock("../../../src/features/auth/useAuthUser");
 
 beforeEach(() => {
   vi.mocked(dismissSplash).mockReset();
@@ -46,6 +48,26 @@ describe("ruta del proyector", () => {
     // ninguna otra ruta gana un errorElement: los errores suben a la raíz
     const others = [...root.children!, ...gate.children!].filter((c) => c !== projector);
     for (const route of others) expect(route.errorElement).toBeUndefined();
+  });
+});
+
+describe("ruta del panel del presentador", () => {
+  it("va en su propio chunk: es lazy, espera con el aviso de la puerta y sus errores suben a la raíz", () => {
+    const gate = routes[0]!.children!.find((c) => !c.path && c.children)!;
+    const control = gate.children!.find((c) => c.path === "/control/:sessionId")!;
+    // el panel solo lo abre quien presenta: fuera de la entrada que bajan los teléfonos (spec 14)
+    expect(typeof control.lazy).toBe("function");
+    expect(control.element).toBeUndefined();
+    expect(control.HydrateFallback).toBe(PresenterLoading);
+    expect(control.errorElement).toBeUndefined();
+  });
+  it("la espera del chunk es el mismo aviso que pinta la puerta mientras carga la cuenta", () => {
+    vi.mocked(useAuthUser).mockReturnValue({ user: null, loading: true });
+    const gate = render(<PresenterGate />);
+    const fallback = render(<PresenterLoading />);
+    expect(fallback.container.querySelectorAll('[role="status"]')).toHaveLength(1);
+    expect(fallback.container.innerHTML).toBe(gate.container.innerHTML);
+    expect(fallback.container.querySelector("[data-geeky]")).toBeNull();
   });
 });
 
