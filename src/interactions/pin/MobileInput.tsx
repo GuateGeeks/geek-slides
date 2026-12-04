@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { PinConfig } from "@geek-slides/shared";
-import { Button } from "../../components/Button";
+import { SubmitBar } from "../../components/SubmitBar";
 import type { MobileInputProps } from "../registry";
 import { Plane } from "./Plane";
 
@@ -17,7 +17,10 @@ const ARROWS: Record<string, [number, number]> = {
 
 type Pin = { x: number; y: number };
 
-export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) {
+/** Pregunta de una entrada (spec 11.1): 26 px en la tipografía de titulares; entra con `rise` al abrirse la actividad. */
+const PROMPT = "font-display text-[1.625rem] leading-[1.12] font-bold font-stretch-[88%] tracking-[-0.01em] text-balance break-words motion-safe:animate-rise";
+
+export function MobileInput({ activity, disabled, onSubmit, answered }: MobileInputProps) {
   const config = activity.config as PinConfig;
   const [pin, setPin] = useState<Pin | null>(null);
   const idBase = `pin-${activity.id}`;
@@ -56,14 +59,15 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
   );
 
   return (
+    // Columna flex y no rejilla: un elemento `sticky` dentro de una rejilla no sale de su fila.
     <form
-      className="grid gap-4"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (!disabled && pin) onSubmit({ x: pin.x, y: pin.y });
       }}
     >
-      <p id={`${idBase}-prompt`} className="text-xl font-bold">
+      <p id={`${idBase}-prompt`} className={PROMPT}>
         {activity.prompt}
       </p>
       <Plane config={config}>
@@ -72,7 +76,8 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
           aria-label={activity.prompt}
           aria-describedby={`${idBase}-help`}
           tabIndex={0}
-          className="absolute inset-0 cursor-crosshair touch-none focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-secondary"
+          // El contorno de foco lo pinta la caja del plano (`Plane`), que no lo recorta.
+          className="absolute inset-0 cursor-crosshair touch-none outline-hidden"
           onPointerDown={(e) => {
             if (disabled) return;
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -90,20 +95,19 @@ export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) 
             <span
               data-pin=""
               aria-hidden="true"
-              className="absolute size-7 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-ink bg-accent shadow-md"
+              // Entra con `stamp` al colocarlo; al arrastrar es el mismo nodo y solo cambia de sitio.
+              className="absolute size-7 -translate-x-1/2 translate-y-1/2 rounded-full border-(length:--stroke-quiet) border-edge bg-accent motion-safe:animate-stamp"
               style={{ left: pct(pin.x), bottom: pct(pin.y) }}
             />
           )}
         </div>
       </Plane>
-      <p id={`${idBase}-help`} className="text-sm">
+      <p id={`${idBase}-help`} className="text-[0.9375rem] font-semibold text-muted">
         {pin ? "Toca o arrastra para mover tu pin." : "Toca el plano para colocar tu pin."} Con teclado, usa las flechas.
       </p>
       {slider("x", `${config.xMinLabel} ↔ ${config.xMaxLabel}`)}
       {slider("y", `${config.yMinLabel} ↔ ${config.yMaxLabel}`)}
-      <Button type="submit" disabled={disabled || pin === null}>
-        Enviar
-      </Button>
+      <SubmitBar disabled={disabled || pin === null} sticky={!answered} once={!activity.allowUpdate} />
     </form>
   );
 }

@@ -1,51 +1,118 @@
+import type { CSSProperties } from "react";
 import type { ActivityResults, PublicActivity, PublicQuizConfig, ResponseValue } from "@geek-slides/shared";
+import { BarList, BarRow, LetterKey, ResultTag } from "../multiple-choice/ResultsBars";
 
-/** Colores heredados (currentColor) y relleno primario con contorno: sirve sobre fondo oscuro (proyector, teléfono) y claro (panel, reportes). */
-export function QuizResults({ results, activity, own }: { results: ActivityResults; activity: PublicActivity; own?: ResponseValue | null }) {
+/*
+ * Coreografía del veredicto (spec 8.5). Acertó: «¡Correcto!» (`rise`) → «+N» (`stamp`) → las barras crecen.
+ * Falló: «La respuesta era …» (`rise`) → las barras crecen. Las barras esperan con `--grow-wait`, hecho de tokens.
+ */
+const WAIT_AFTER_VERDICT = "var(--duration-base)";
+const WAIT_AFTER_GAIN = "calc(var(--duration-base) + var(--duration-slow))";
+
+/**
+ * Resultados de un quiz revelado. Al revelar, los colores de opción ceden a los de estado (spec 7.3): la correcta va
+ * en `success` con «✓ » y «Correcta»; el resto, en `line-strong`. El color nunca va solo.
+ *
+ * `own` solo llega en el teléfono: añade el veredicto (`role="status"`), los puntos ganados y «Tu respuesta» en la
+ * fila elegida; si falló, esa fila lleva además «✕ » y su tecla en `danger`, pero el titular no lleva rojo.
+ * `stage` lo pasa el proyector. Ni este componente ni ningún otro de resultados monta a Geeky.
+ */
+export function QuizResults({
+  results,
+  activity,
+  own,
+  stage = false,
+}: {
+  results: ActivityResults;
+  activity: PublicActivity;
+  own?: ResponseValue | null;
+  stage?: boolean;
+}) {
   if (results.type !== "quiz") return null;
-  const { options } = activity.config as PublicQuizConfig;
+  const { options, points } = activity.config as PublicQuizConfig;
   const chosen = own && "optionIds" in own ? own.optionIds[0] : undefined;
   const correct = options.find((o) => o.id === results.correctOptionId);
-  // Tamaños en em: crecen con el contexto. La correcta se distingue por ✓, «Correcta», borde y relleno primario.
+  const hit = chosen !== undefined && chosen === results.correctOptionId;
+  // Un estado público antiguo puede no traer `points`: sin puntos no hay «+N».
+  const gain = hit && typeof points === "number" && points > 0 ? points : null;
+  const wait = chosen === undefined ? undefined : gain !== null ? WAIT_AFTER_GAIN : WAIT_AFTER_VERDICT;
+
   return (
-    <div className="grid gap-[0.75em]">
-      {chosen !== undefined && (
-        <p role="status" className="text-[1.25em] font-bold">
-          {chosen === results.correctOptionId ? "¡Correcto!" : `La respuesta era ${correct?.label ?? ""}`}
-        </p>
-      )}
-      <ul className="grid gap-[0.5em]">
-        {options.map((o) => {
+    // Contenedor: el veredicto y los puntos se encogen con él en un teléfono estrecho (nunca dependen de la letra
+    // condensada para caber). Columna de ancho acotado: un rótulo largo parte la línea en vez de ensanchar la página.
+    <div className="@container grid w-full grid-cols-[minmax(0,1fr)] gap-[0.75em]" style={wait ? ({ "--grow-wait": wait } as CSSProperties) : undefined}>
+      {chosen !== undefined &&
+        (hit ? (
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-[0.25em]">
+            <p role="status" className="font-display text-[min(3.75em,19cqw)] leading-[0.95] font-extrabold tracking-[-0.02em] text-balance font-stretch-[80%] motion-safe:animate-rise">
+              ¡Correcto!
+            </p>
+            {gain !== null ? (
+              // El recorte lateral evita que el `stamp` (que arranca al doble de tamaño) ensanche la página.
+              <p data-gain="" className="flex flex-wrap items-baseline gap-x-[0.625em] overflow-x-clip text-accent-fg">
+                <b
+                  className={`numerals leading-[0.86] font-extrabold tracking-[-0.02em] motion-safe:animate-stamp motion-safe:[animation-delay:var(--duration-base)] ${
+                    gain >= 1000 ? "text-[min(5.25em,27cqw)]" : "text-[min(6.75em,34cqw)]"
+                  }`}
+                >
+                  +{gain}
+                </b>{" "}
+                <span className="font-display text-[1.5em] leading-none font-bold font-stretch-[90%]">puntos</span>
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <p role="status" className="font-display text-[1.75em] leading-[1.15] font-bold text-balance break-words font-stretch-[88%] motion-safe:animate-rise">
+            {`La respuesta era ${correct?.label ?? ""}`}
+          </p>
+        ))}
+      <BarList stage={stage} rows={options.length}>
+        {options.map((o, i) => {
           const count = results.counts[o.id] ?? 0;
           // Con 0 respuestas publicadas igual se ven las opciones y cuál era la correcta.
           const pct = results.respondents > 0 ? Math.round((count / results.respondents) * 100) : 0;
           const isCorrect = o.id === results.correctOptionId;
+          const isChosen = o.id === chosen;
+          const miss = isChosen && !isCorrect;
           return (
-            <li key={o.id} className={`rounded-[0.4em] p-[0.4em] ${isCorrect ? "border-2 border-current font-bold" : "border-2 border-transparent"}`}>
-              <div className="flex items-baseline justify-between gap-[0.5em] font-medium">
-                <span className="min-w-0">
-                  {isCorrect && <span aria-hidden="true">✓ </span>}
-                  {o.label}
-                  {isCorrect && <span className="ml-[0.5em] rounded border border-current px-[0.35em] py-[0.05em] align-middle text-[0.7em] font-bold">Correcta</span>}
-                </span>
-                <span className="numerals shrink-0">
-                  {count} · {pct} %
-                </span>
-              </div>
-              <div aria-hidden="true" data-track="" className="mt-[0.3em] h-[0.75em] overflow-hidden rounded-full border border-current/60 bg-current/10">
-                <div
-                  data-bar=""
-                  className={`h-full rounded-full motion-safe:transition-[width] motion-safe:duration-500 ${isCorrect ? "bg-primary" : "bg-current/40"} ${pct > 0 && pct < 100 ? "border-r-2 border-current" : ""}`}
-                  style={{ width: `${pct}%` }}
+            <BarRow
+              key={o.id}
+              stage={stage}
+              index={i}
+              keycap={
+                <LetterKey
+                  index={i}
+                  stage={stage}
+                  className={isCorrect ? "border-edge bg-success text-on-success" : miss ? "border-edge bg-danger text-on-danger" : "border-line-strong bg-surface-2 text-fg"}
                 />
-              </div>
-            </li>
+              }
+              label={o.label}
+              labelClassName={isCorrect ? "font-bold" : "font-semibold text-muted"}
+              tags={
+                isCorrect || isChosen ? (
+                  <>
+                    {isCorrect ? (
+                      <ResultTag tone="success" stage={stage} stamp glyph="✓ ">
+                        Correcta
+                      </ResultTag>
+                    ) : null}
+                    {isChosen ? (
+                      <ResultTag tone="outline" stage={stage} glyph={miss ? "✕ " : undefined}>
+                        Tu respuesta
+                      </ResultTag>
+                    ) : null}
+                  </>
+                ) : null
+              }
+              tagsBelow={!stage}
+              count={count}
+              pct={pct}
+              barClassName={isCorrect ? "bg-success" : "bg-line-strong"}
+            />
           );
         })}
-      </ul>
-      <p className="numerals font-semibold">
-        {results.respondents === 0 ? "Nadie respondió" : `${results.correctCount} de ${results.respondents} acertaron`}
-      </p>
+      </BarList>
+      <p className="numerals font-semibold text-muted">{results.respondents === 0 ? "Nadie respondió" : `${results.correctCount} de ${results.respondents} acertaron`}</p>
     </div>
   );
 }

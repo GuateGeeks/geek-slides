@@ -29,11 +29,36 @@ describe("Donut", () => {
     const { container } = render(<Donut segments={segments} total={4} />);
     expect(container.querySelectorAll("svg circle[data-segment]")).toHaveLength(2);
   });
-  it("cada arco lleva contorno currentColor y las claves no dependen de la etiqueta", () => {
+  it("cada arco lleva contorno en edge y las claves no dependen de la etiqueta", () => {
     const dup = [{ label: "Igual", value: 1, color: "#111" }, { label: "Igual", value: 1, color: "#222" }];
     const { container } = render(<Donut segments={dup} total={2} />);
-    expect(container.querySelectorAll("svg circle[data-outline][stroke='currentColor']")).toHaveLength(2);
+    expect(container.querySelectorAll("svg circle[data-outline][stroke='var(--color-edge)']")).toHaveLength(2);
     expect(container.querySelectorAll("svg circle[data-segment]")).toHaveLength(2);
+  });
+  it("el anillo de fondo y la muestra de la leyenda siguen en currentColor", () => {
+    const { container } = render(<Donut segments={segments} total={4} />);
+    expect(container.querySelectorAll("svg circle[stroke='currentColor']")).toHaveLength(1);
+    const swatches = [...container.querySelectorAll<HTMLElement>("li > span[aria-hidden='true']")];
+    expect(swatches).toHaveLength(3);
+    for (const s of swatches) expect(s.className).toContain("border-current");
+  });
+  it("los arcos solo se mueven con motion-safe: y con los tokens de «crecer»", () => {
+    const { container } = render(<Donut segments={segments} total={4} />);
+    const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
+    for (const arc of container.querySelectorAll("svg circle[data-segment]")) {
+      expect(classTokens(arc)).toEqual(expect.arrayContaining(["motion-safe:duration-(--duration-slow)", "motion-safe:ease-standard"]));
+    }
+    const moving = [...container.querySelectorAll("*")].flatMap(classTokens).filter((c) => /(^|:)(animate-|transition|duration-|ease-)/.test(c));
+    expect(moving.filter((c) => !c.includes("motion-safe:"))).toEqual([]);
+  });
+  it("la etiqueta de la leyenda («Más votada») es inverse, un solo elemento con su texto entero", () => {
+    render(<Donut segments={[{ label: "Rojo", value: 3, color: "#111", badge: "Más votada" }, { label: "Azul", value: 1, color: "#222" }]} total={4} />);
+    const tags = screen.getAllByText("Más votada");
+    expect(tags).toHaveLength(1);
+    expect(tags[0]!.textContent).toBe("Más votada");
+    expect(tags[0]!.className).toContain("bg-inverse");
+    expect(tags[0]!.className).toContain("text-on-inverse");
+    expect(tags[0]!.className).toContain("motion-safe:animate-stamp");
   });
   it("un único segmento con todo el total dibuja el anillo completo", () => {
     const { container } = render(<Donut segments={[{ label: "Solo", value: 2, color: "#111" }]} total={2} />);

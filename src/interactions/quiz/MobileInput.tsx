@@ -1,40 +1,40 @@
 import { useState } from "react";
 import type { PublicQuizConfig } from "@geek-slides/shared";
-import { Button } from "../../components/Button";
+import { SubmitBar } from "../../components/SubmitBar";
+import { OptionTile } from "../multiple-choice/MobileInput";
 import type { MobileInputProps } from "../registry";
 
-export function MobileInput({ activity, disabled, onSubmit }: MobileInputProps) {
+/** Pregunta de una entrada (spec 11.1): 26 px en la tipografía de titulares; entra con `rise` al abrirse la actividad. */
+const PROMPT = "font-display text-[1.625rem] leading-[1.12] font-bold font-stretch-[88%] tracking-[-0.01em] text-balance break-words motion-safe:animate-rise";
+
+export function MobileInput({ activity, disabled, onSubmit, answered }: MobileInputProps) {
   const { options } = activity.config as PublicQuizConfig;
   const [selected, setSelected] = useState<string | null>(null);
   return (
+    // Columna flex y no rejilla: un elemento `sticky` dentro de una rejilla no sale de su fila.
     <form
-      className="grid gap-4"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (!disabled && selected !== null) onSubmit({ optionIds: [selected] });
       }}
     >
-      <fieldset className="grid gap-3">
-        <legend className="mb-2 text-xl font-bold">{activity.prompt}</legend>
-        {options.map((o) => (
-          <label
+      {/* Una sola columna que no crece con su contenido: un rótulo largo parte la línea en vez de ensanchar la ficha. */}
+      <fieldset className="grid min-w-0 grid-cols-1 gap-3.5">
+        <legend className={`mb-4 ${PROMPT}`}>{activity.prompt}</legend>
+        {options.map((o, i) => (
+          <OptionTile
             key={o.id}
-            className="flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border-2 border-slate-400 bg-white px-4 py-3 text-lg text-ink has-[:checked]:border-secondary has-[:checked]:bg-secondary/10 has-[:checked]:font-semibold has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-secondary dark-ctx:border-2 dark-ctx:border-line dark-ctx:bg-ink dark-ctx:text-fg dark-ctx:has-[:checked]:border-primary dark-ctx:has-[:checked]:bg-primary/15 dark-ctx:has-[:checked]:font-semibold"
-          >
-            <input
-              type="radio"
-              name={`quiz-${activity.id}`}
-              className="size-6 shrink-0 accent-primary"
-              checked={selected === o.id}
-              onChange={() => setSelected(o.id)}
-            />
-            <span>{o.label}</span>
-          </label>
+            index={i}
+            type="radio"
+            name={`quiz-${activity.id}`}
+            label={o.label}
+            checked={selected === o.id}
+            onChange={() => setSelected(o.id)}
+          />
         ))}
       </fieldset>
-      <Button type="submit" size="lg" disabled={disabled || selected === null}>
-        Enviar
-      </Button>
+      <SubmitBar disabled={disabled || selected === null} sticky={!answered} once={!activity.allowUpdate} />
     </form>
   );
 }

@@ -10,7 +10,8 @@ export interface HistogramBar {
 
 const fmt = (n: number) => n.toLocaleString("es");
 const pctOf = (n: number, total: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
-const hatch = (color: string) => `repeating-linear-gradient(45deg, ${color} 0 3px, transparent 3px 6px)`;
+// Trama de «Antes»: en em (3 px con letra de 16 px), para que en el proyector se siga viendo como trama y no como un gris.
+const hatch = (color: string) => `repeating-linear-gradient(45deg, ${color} 0 0.1875em, transparent 0.1875em 0.375em)`;
 
 /** Diferencia con signo: «+1,1», «−0,4» (U+2212) o «0». */
 export function signedDiff(now: number, before: number): string {
@@ -83,8 +84,10 @@ const PLOT_H_COMPARE = 8.5;
 const MANY = 12; // sobre este número de barras los conteos pasan a solo lectores de pantalla
 
 /**
- * Histograma vertical en HTML/CSS propio. Ejes y texto heredan `currentColor`.
- * Con `baseline` dibuja «Antes» (trama) junto a «Ahora» (sólido). `min`/`step` posicionan las marcas de media.
+ * Histograma vertical en HTML/CSS propio. Ejes, texto y contornos heredan `currentColor`; los rellenos salen de
+ * `palette.ts` («Ahora» sólido en el tono 1, «Antes» en `line-strong` con trama: el color nunca va solo).
+ * Con `baseline` dibuja «Antes» junto a «Ahora». `min`/`step` posicionan las marcas de media.
+ * Las columnas crecen como las barras (spec 8.2, «crecer»), a lo alto y con los mismos tokens.
  */
 export function Histogram({
   bars,
@@ -144,7 +147,7 @@ export function Histogram({
                   </span>
                   <div
                     aria-hidden="true"
-                    className="rounded-t border border-b-0 border-current/40 motion-safe:transition-[height] motion-safe:duration-500"
+                    className="rounded-t border border-b-0 border-current/40 motion-safe:transition-[height] motion-safe:duration-(--duration-slow) motion-safe:ease-standard"
                     style={{ height: h(b.baseline ?? 0), background: hatch(BEFORE_COLOR) }}
                   />
                 </div>
@@ -164,7 +167,7 @@ export function Histogram({
                 </span>
                 <div
                   aria-hidden="true"
-                  className="rounded-t border border-b-0 border-current/60 motion-safe:transition-[height] motion-safe:duration-500"
+                  className="rounded-t border border-b-0 border-current/60 motion-safe:transition-[height] motion-safe:duration-(--duration-slow) motion-safe:ease-standard"
                   style={{ height: h(b.count), background: NOW_COLOR }}
                 />
               </div>

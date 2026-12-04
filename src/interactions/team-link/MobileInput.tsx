@@ -1,10 +1,19 @@
 import { useState } from "react";
 import { isHttpsUrl, type TeamLinkConfig } from "@geek-slides/shared";
-import { Button } from "../../components/Button";
+import { SubmitBar } from "../../components/SubmitBar";
 import type { MobileInputProps } from "../registry";
 
+/** Pregunta de una entrada (spec 11.1): 26 px en la tipografía de titulares; entra con `rise` al abrirse la actividad. */
+const PROMPT = "font-display text-[1.625rem] leading-[1.12] font-bold font-stretch-[88%] tracking-[-0.01em] text-balance break-words motion-safe:animate-rise";
+
+/**
+ * Campo (spec 7.6): pozo en el escenario y superficie en la herramienta clara, con el mismo borde; el foco es un
+ * contorno real. Con error (`aria-invalid`) el borde pasa a `danger`; el texto del error va debajo.
+ */
 const FIELD =
-  "min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary dark-ctx:min-h-12 dark-ctx:border-2 dark-ctx:border-line dark-ctx:bg-ink dark-ctx:text-lg dark-ctx:text-fg dark-ctx:placeholder:text-muted dark-ctx:focus-visible:border-primary dark-ctx:focus-visible:ring-secondary";
+  "min-h-14 w-full rounded-key border-(length:--stroke-quiet) border-line-strong bg-surface px-4 text-lg font-semibold text-fg placeholder:text-muted focus-visible:focus-ring aria-invalid:border-danger dark-ctx:bg-well";
+
+const FIELD_LABEL = "text-[0.9375rem] font-bold text-muted";
 
 export function MobileInput({ activity, disabled, onSubmit, teams, teamId }: MobileInputProps) {
   const { noteMaxLength } = activity.config as TeamLinkConfig;
@@ -16,7 +25,7 @@ export function MobileInput({ activity, disabled, onSubmit, teams, teamId }: Mob
   const cleanUrl = url.trim();
   return (
     <form
-      className="grid gap-3"
+      className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (disabled || cleanUrl === "") return;
@@ -27,9 +36,9 @@ export function MobileInput({ activity, disabled, onSubmit, teams, teamId }: Mob
         onSubmit({ url: cleanUrl, note: note.trim() });
       }}
     >
-      <p className="text-xl font-bold">{activity.prompt}</p>
-      <div className="grid gap-1">
-        <label htmlFor={`tl-${activity.id}-url`} className="text-sm font-semibold">
+      <p className={PROMPT}>{activity.prompt}</p>
+      <div className="grid gap-1.5">
+        <label htmlFor={`tl-${activity.id}-url`} className={FIELD_LABEL}>
           Enlace
         </label>
         <input
@@ -49,14 +58,14 @@ export function MobileInput({ activity, disabled, onSubmit, teams, teamId }: Mob
           }}
         />
         {invalid && (
-          <p id={`tl-${activity.id}-url-error`} role="alert" className="text-sm font-semibold text-red-700 dark-ctx:text-danger">
+          <p id={`tl-${activity.id}-url-error`} role="alert" className="text-sm font-semibold text-danger-fg">
             El enlace debe empezar con https://
           </p>
         )}
       </div>
       {noteMaxLength > 0 && (
-        <div className="grid gap-1">
-          <label htmlFor={`tl-${activity.id}-note`} className="text-sm font-semibold">
+        <div className="grid gap-1.5">
+          <label htmlFor={`tl-${activity.id}-note`} className={FIELD_LABEL}>
             Nota (opcional)
           </label>
           <input
@@ -68,15 +77,14 @@ export function MobileInput({ activity, disabled, onSubmit, teams, teamId }: Mob
             autoComplete="off"
             onChange={(e) => setNote(e.target.value)}
           />
-          <p className="numerals text-sm text-slate-600 dark-ctx:text-muted">
+          <p className="numerals text-right text-sm font-semibold text-muted">
             {note.length}/{noteMaxLength}
           </p>
         </div>
       )}
-      <p className="text-sm text-slate-600 dark-ctx:text-muted">Una entrega por equipo: la última aprobada reemplaza a la anterior</p>
-      <Button type="submit" size="lg" disabled={disabled || cleanUrl === ""}>
-        Enviar
-      </Button>
+      <p className="text-sm font-semibold text-muted">Una entrega por equipo: la última aprobada reemplaza a la anterior</p>
+      {/* Entrada con teclado: «Enviar» va siempre en el flujo, para que el teclado en pantalla no lo monte sobre el campo. */}
+      <SubmitBar disabled={disabled || cleanUrl === ""} sticky={false} once={!activity.allowUpdate} />
     </form>
   );
 }

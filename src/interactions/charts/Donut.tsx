@@ -12,25 +12,43 @@ const GAP = 2;
 
 const pctOf = (value: number, total: number) => (total > 0 ? Math.round((value / total) * 100) : 0);
 
-/** Dona en SVG propio. Colores de ejes/texto heredados de `currentColor`; cada segmento va en la leyenda con texto. */
-export function Donut({ segments, total }: { segments: DonutSegment[]; total: number }) {
+/*
+ * Etiqueta de la leyenda («Más votada»): la misma pieza `inverse` de las barras (spec 7.6), a 14 px en teléfono y
+ * panel y a 30 px en el proyector (`stage`). En el escenario entra con `stamp`; en las herramientas claras, de golpe.
+ *
+ * `BADGE_SIZE` repite las medidas de `LOOK.*.tag` de multiple-choice/ResultsBars.tsx y `BADGE`, su tono `inverse`: no
+ * se importan porque ese módulo importa este. Se cambian a la vez; `ResultsBars.test.tsx` falla si dejan de coincidir.
+ */
+const BADGE = "inline-flex shrink-0 items-center bg-inverse leading-none font-bold whitespace-nowrap text-on-inverse dark-ctx:motion-safe:animate-stamp";
+const BADGE_SIZE = {
+  base: "min-h-[1.72em] rounded-[0.5em] px-[0.64em] text-[0.875em]",
+  stage: "min-h-[1.47em] rounded-[0.33em] px-[0.53em] text-[0.71em]",
+} as const;
+
+/**
+ * Dona en SVG propio. Los arcos llevan el color de su serie (los dos pasos de la paleta) sobre un contorno en `edge`;
+ * el anillo de fondo, el total y la muestra de la leyenda heredan `currentColor`. Cada segmento va en la leyenda con
+ * texto: el color nunca es el único canal. `stage` (proyector) solo ajusta medidas: una dona algo menor, para que la leyenda quepa debajo, y la etiqueta a 30 px.
+ */
+export function Donut({ segments, total, stage = false }: { segments: DonutSegment[]; total: number; stage?: boolean }) {
   const sum = segments.reduce((a, s) => a + s.value, 0);
   const drawn = segments.filter((s) => s.value > 0);
   const gap = drawn.length > 1 ? GAP : 0;
   const ariaLabel = segments.map((s) => `${s.label}: ${s.value} (${pctOf(s.value, total)} %)`).join(", ");
   let offset = 0;
   return (
-    <div className="flex flex-wrap items-center gap-[1.5em]">
-      <svg role="img" aria-label={ariaLabel} viewBox="0 0 120 120" className="size-[11em] shrink-0">
+    // La leyenda va al lado de la dona si caben las dos; si no, debajo y a todo el ancho.
+    <div className="flex flex-wrap items-center justify-center gap-x-[1.5em] gap-y-[1em]">
+      <svg role="img" aria-label={ariaLabel} viewBox="0 0 120 120" className={`shrink-0 ${stage ? "size-[9em]" : "size-[11em]"}`}>
         <g transform="rotate(-90 60 60)" fill="none" strokeWidth="20">
           <circle cx="60" cy="60" r={R} stroke="currentColor" strokeOpacity="0.12" />
           {drawn.map((s, i) => {
             const len = (s.value / sum) * C;
             const dash = `${Math.max(len - gap, 0.01)} ${C}`;
-            // Contorno currentColor bajo el arco: da ≥ 3:1 contra fondo claro y oscuro sea cual sea el tono.
+            // Contorno en `edge` bajo el arco (spec 11.2): la tinta sobre fondo claro, el borde oscuro de las piezas vivas en el escenario.
             const el = (
               <g key={i}>
-                <circle data-outline="" cx="60" cy="60" r={R} stroke="currentColor" strokeWidth="22" strokeDasharray={dash} strokeDashoffset={-offset} />
+                <circle data-outline="" cx="60" cy="60" r={R} stroke="var(--color-edge)" strokeWidth="22" strokeDasharray={dash} strokeDashoffset={-offset} />
                 <circle
                   data-segment=""
                   cx="60"
@@ -39,7 +57,7 @@ export function Donut({ segments, total }: { segments: DonutSegment[]; total: nu
                   stroke={s.color}
                   strokeDasharray={dash}
                   strokeDashoffset={-offset}
-                  className="motion-safe:transition-[stroke-dasharray] motion-safe:duration-500"
+                  className="motion-safe:transition-[stroke-dasharray] motion-safe:duration-(--duration-slow) motion-safe:ease-standard"
                 />
               </g>
             );
@@ -51,13 +69,13 @@ export function Donut({ segments, total }: { segments: DonutSegment[]; total: nu
           {total}
         </text>
       </svg>
-      <ul className="grid gap-[0.5em]">
+      <ul className="grid min-w-0 flex-[1_1_12em] gap-[0.5em]">
         {segments.map((s, i) => (
-          <li key={i} className="flex items-center gap-[0.5em] font-medium">
-            <span aria-hidden="true" className="inline-block size-[0.75em] shrink-0 rounded-sm border border-current/60" style={{ background: s.color }} />
-            <span>{s.label}</span>
-            {s.badge ? <span className="rounded border border-current/60 px-[0.4em] py-[0.1em] text-[0.75em] font-semibold">{s.badge}</span> : null}
-            <span className="numerals ml-auto pl-[0.75em]">
+          <li key={i} className="flex items-center gap-[0.5em] font-semibold">
+            <span aria-hidden="true" className="inline-block size-[0.75em] shrink-0 rounded-[0.2em] border border-current/60" style={{ background: s.color }} />
+            <span className="min-w-0 leading-[1.2] break-words">{s.label}</span>
+            {s.badge ? <span className={`${BADGE} ${stage ? BADGE_SIZE.stage : BADGE_SIZE.base}`}>{s.badge}</span> : null}
+            <span className="numerals ml-auto shrink-0 pl-[0.75em] font-extrabold whitespace-nowrap">
               {s.value} · {pctOf(s.value, total)} %
             </span>
           </li>

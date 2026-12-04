@@ -99,4 +99,67 @@ describe("scale MobileInput", () => {
     render(<MobileInput activity={activity(0, 11, 1)} disabled={false} onSubmit={vi.fn()} />);
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
   });
+
+  const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
+  const submitBar = (root: ParentNode) => root.querySelector<HTMLElement>("[data-submit-bar]")!;
+
+  it("≤ 11 valores: teclas de 56 px con radio nativo sr-only; la elegida en primary; el label sigue conteniendo solo el valor", async () => {
+    render(<MobileInput activity={activity(1, 5, 1)} disabled={false} onSubmit={vi.fn()} />);
+    const radios = screen.getAllByRole("radio") as HTMLInputElement[];
+    for (const [i, radio] of radios.entries()) {
+      const label = radio.closest("label")!;
+      expect(label.textContent).toBe(String(i + 1));
+      expect(classTokens(radio)).toContain("sr-only");
+      expect(classTokens(label)).toEqual(
+        expect.arrayContaining([
+          "numerals",
+          "min-h-14",
+          "min-w-14",
+          "rounded-key",
+          "border-line-strong",
+          "bg-surface-2",
+          "text-fg",
+          "shadow-key-sm",
+          "has-[:checked]:border-edge",
+          "has-[:checked]:bg-primary",
+          "has-[:checked]:text-on-primary",
+          "has-[:checked]:translate-y-0.5",
+          "has-[:focus-visible]:focus-ring",
+        ]),
+      );
+      // El subrayado de la elegida se quitó: relleno, hundido y el estado nativo bastan.
+      expect(classTokens(label).some((c) => c.includes("underline"))).toBe(false);
+    }
+    await userEvent.setup().click(screen.getByRole("radio", { name: "4" }));
+    expect(radios.map((r) => r.checked)).toEqual([false, false, false, true, false]);
+  });
+  it("> 11 valores: range con «Elige un valor» / «Valor: N» en numerals", () => {
+    render(<MobileInput activity={activity(0, 100, 5)} disabled={false} onSubmit={vi.fn()} />);
+    const range = screen.getByLabelText("¿Qué tal?") as HTMLInputElement;
+    expect(classTokens(range)).toEqual(expect.arrayContaining(["accent-primary", "focus-visible:focus-ring"]));
+    // El deslizador va sobre un pozo.
+    expect(classTokens(range.parentElement!)).toContain("bg-well");
+    expect(classTokens(screen.getByText("Elige un valor"))).toContain("numerals");
+    fireEvent.change(range, { target: { value: "35" } });
+    expect(screen.queryByText("Elige un valor")).toBeNull();
+    expect(classTokens(screen.getByText("Valor: 35"))).toContain("numerals");
+  });
+  it("la escala usa SubmitBar fijo", () => {
+    for (const [min, max, step] of [[1, 5, 1], [0, 100, 5]] as const) {
+      const { container, rerender } = render(<MobileInput activity={activity(min, max, step)} disabled={false} onSubmit={vi.fn()} />);
+      expect(submitBar(container).getAttribute("data-sticky")).toBe("true");
+      expect(screen.getAllByRole("button")).toHaveLength(1);
+      expect(submitBar(container).contains(screen.getByRole("button", { name: "Enviar" }))).toBe(true);
+      // Un elemento fijo dentro de una rejilla no sale de su fila: el formulario es una columna flex.
+      const form = submitBar(container).parentElement!;
+      expect(form.tagName).toBe("FORM");
+      expect(classTokens(form)).toEqual(expect.arrayContaining(["flex", "flex-col"]));
+      expect(classTokens(form)).not.toContain("grid");
+      expect(screen.getByText("Solo puedes responder una vez.")).toBeTruthy();
+      rerender(<MobileInput activity={{ ...(activity(min, max, step) as object), allowUpdate: true } as never} disabled={false} onSubmit={vi.fn()} answered />);
+      expect(submitBar(container).getAttribute("data-sticky")).toBe("false");
+      expect(screen.queryByText("Solo puedes responder una vez.")).toBeNull();
+      cleanup();
+    }
+  });
 });

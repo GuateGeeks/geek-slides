@@ -4,6 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MobileInput } from "../../../src/interactions/team-link/MobileInput";
 import { TeamGallery } from "../../../src/interactions/team-link/TeamGallery";
+import { teamColor } from "../../../src/lib/teamColors";
 
 const teams = [
   { id: "t1", name: "Jade", mission: "m" },
@@ -77,10 +78,42 @@ describe("team-link MobileInput", () => {
     render(<MobileInput activity={act()} disabled onSubmit={vi.fn()} teams={teams} teamId="t1" />);
     expect((screen.getByRole("button", { name: "Enviar" }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
+  const submitBar = (root: ParentNode) => root.querySelector<HTMLElement>("[data-submit-bar]")!;
+
+  it("usa SubmitBar en flujo aunque no se haya respondido (entrada con teclado)", () => {
+    const { container, rerender } = render(<MobileInput activity={act()} disabled={false} onSubmit={vi.fn()} teams={teams} teamId="t1" />);
+    expect(submitBar(container).getAttribute("data-sticky")).toBe("false");
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(submitBar(container).contains(screen.getByRole("button", { name: "Enviar" }))).toBe(true);
+    expect(screen.getByText("Solo puedes responder una vez.")).toBeTruthy();
+    rerender(
+      <MobileInput activity={{ ...(act() as object), allowUpdate: true } as never} disabled={false} onSubmit={vi.fn()} teams={teams} teamId="t1" answered />,
+    );
+    expect(submitBar(container).getAttribute("data-sticky")).toBe("false");
+    expect(screen.queryByText("Solo puedes responder una vez.")).toBeNull();
+  });
+  it("los campos son los de 7.6 y el error en línea va en danger-fg con el borde del campo en danger", async () => {
+    render(<MobileInput activity={act()} disabled={false} onSubmit={vi.fn()} teams={teams} teamId="t1" />);
+    const url = screen.getByLabelText("Enlace");
+    for (const box of [url, screen.getByLabelText("Nota (opcional)")]) {
+      expect(classTokens(box)).toEqual(
+        expect.arrayContaining(["min-h-14", "rounded-key", "border-line-strong", "bg-surface", "dark-ctx:bg-well", "text-fg", "focus-visible:focus-ring", "aria-invalid:border-danger"]),
+      );
+    }
+    expect(classTokens(screen.getByText("0/40"))).toContain("numerals");
+    const u = userEvent.setup();
+    await u.type(url, "http://canva.com/p");
+    await u.click(screen.getByRole("button", { name: "Enviar" }));
+    expect(classTokens(screen.getByRole("alert"))).toContain("text-danger-fg");
+    expect(url.getAttribute("aria-invalid")).toBe("true");
+  });
 });
 
 describe("TeamGallery", () => {
   afterEach(cleanup);
+  const galleryTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
   it("una tarjeta por equipo, enlace seguro, nota como texto y «Sin entrega todavía»", () => {
     render(
       <TeamGallery
@@ -136,5 +169,51 @@ describe("TeamGallery", () => {
   it("ignora resultados de otro tipo", () => {
     const { container } = render(<TeamGallery activity={act()} teams={teams} results={{ type: "pin", respondents: 0, points: [] } as never} />);
     expect(container.innerHTML).toBe("");
+  });
+  it("«Sin entrega todavía» en muted y sin opacity-60; la tecla del número es aria-hidden", () => {
+    for (const stage of [false, true]) {
+      const { container } = render(
+        <TeamGallery stage={stage} activity={act()} teams={teams} results={res([{ teamId: "t2", url: "https://canva.com/p", note: "" }])} />,
+      );
+      const empty = screen.getByText("Sin entrega todavía");
+      expect(galleryTokens(empty)).toContain("text-muted");
+      expect(container.innerHTML).not.toMatch(/opacity-/);
+      const keys = [...container.querySelectorAll<HTMLElement>("[data-team-key]")];
+      expect(keys.map((k) => k.textContent)).toEqual(["1", "2"]);
+      for (const [i, key] of keys.entries()) {
+        expect(key.getAttribute("aria-hidden")).toBe("true");
+        expect(galleryTokens(key)).toEqual(expect.arrayContaining(["border-2", "border-edge"]));
+        const swatch = document.createElement("div");
+        swatch.style.backgroundColor = teamColor(i).bg;
+        expect(key.style.backgroundColor).toBe(swatch.style.backgroundColor);
+      }
+      // El nombre sigue entero en su propio elemento.
+      expect(screen.getByText("Equipo 1 · Jade").textContent).toBe("Equipo 1 · Jade");
+      cleanup();
+    }
+  });
+  it("tarjetas surface-2 con borde del tema; el enlace «Abrir» lleva el foco de contorno y objetivo de 44 px o más", () => {
+    render(<TeamGallery activity={act()} teams={teams} results={res([{ teamId: "t2", url: "https://canva.com/p", note: "" }])} />);
+    for (const card of screen.getAllByRole("listitem")) expect(galleryTokens(card)).toEqual(expect.arrayContaining(["bg-surface-2", "border-line"]));
+    const open = screen.getByRole("link", { name: /Abrir la entrega de Maíz/ });
+    expect(galleryTokens(open)).toEqual(expect.arrayContaining(["focus-visible:focus-ring", "min-h-12"]));
+    expect(open.className).not.toMatch(/ring-secondary|outline-none/);
+  });
+  it("con stage: una fila para 4 equipos o menos y cuatro columnas para 5 a 8", () => {
+    const many = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `t${i + 1}`, name: `Eq${i + 1}`, mission: "m" }));
+    const columns = (n: number) => {
+      render(<TeamGallery stage activity={act()} teams={many(n)} results={res([])} />);
+      const value = screen.getByRole("list").style.gridTemplateColumns;
+      cleanup();
+      return value;
+    };
+    expect(columns(3)).toMatch(/^repeat\(3, /);
+    expect(columns(4)).toMatch(/^repeat\(4, /);
+    expect(columns(5)).toMatch(/^repeat\(4, /);
+    expect(columns(8)).toMatch(/^repeat\(4, /);
+  });
+  it("sin equipos no hay tecla de número", () => {
+    const { container } = render(<TeamGallery activity={act()} results={res([{ teamId: "t9", url: "https://a.co/x", note: "" }])} />);
+    expect(container.querySelectorAll("[data-team-key]")).toHaveLength(0);
   });
 });

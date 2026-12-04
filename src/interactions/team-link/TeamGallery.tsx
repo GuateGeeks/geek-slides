@@ -1,10 +1,22 @@
 import type { ActivityResults, PublicActivity, Team } from "@geek-slides/shared";
+import { buttonClasses } from "../../components/Button";
 import { QrCode } from "../../components/QrCode";
-import { teamColor } from "../../lib/teamColors";
+import { teamColor, type TeamColor } from "../../lib/teamColors";
 
 type Entry = Extract<ActivityResults, { type: "team-link" }>["entries"][number];
 
-const RING = "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary";
+interface GalleryCard {
+  id: string;
+  name: string;
+  label: string;
+  /** Número del equipo; null si no se conocen los equipos (entonces no hay tecla). */
+  number: number | null;
+  color: TeamColor;
+  entry: Entry | undefined;
+}
+
+// Tarjeta de entrega: `surface-2` con el borde de las piezas de resultados (0.08em, mínimo 2 px). No se pulsa: sin caída.
+const CARD = "rounded-[1em] border-[length:max(0.08em,2px)] border-line bg-surface-2";
 
 function domainOf(url: string): string {
   try {
@@ -22,37 +34,58 @@ function stageColumns(n: number): number {
 }
 
 /**
- * Hereda el color del contexto: sirve sobre fondo oscuro y claro. Sin `teams`, solo las entradas y el teamId como nombre.
- * Con `stage` (proyector): rejilla que llena el alto, un QR por entrega y ningún enlace.
+ * Cabecera de una tarjeta: tecla del número (decorativa: relleno del equipo, su tinta y contorno `edge`, spec 7.3)
+ * y «Equipo N · Nombre» entero en su propio elemento.
+ */
+function CardTitle({ card }: { card: GalleryCard }) {
+  return (
+    <p className="flex items-center gap-[0.5em] font-display text-[1.125em] leading-tight font-bold font-stretch-[88%]">
+      {card.number !== null ? (
+        <span
+          aria-hidden="true"
+          data-team-key=""
+          className="numerals grid size-[1.6em] shrink-0 place-items-center rounded-[0.4em] border-2 border-edge leading-none font-extrabold"
+          style={{ backgroundColor: card.color.bg, color: card.color.fg }}
+        >
+          {card.number}
+        </span>
+      ) : null}
+      <span className="min-w-0 break-words">{card.label}</span>
+    </p>
+  );
+}
+
+/**
+ * Galería de entregas por equipo. Los colores salen de los tokens del contexto: sirve en el escenario y en las
+ * herramientas claras. Sin `teams`, solo las entradas, con el teamId como nombre.
+ * Con `stage` (proyector): rejilla que llena el alto, un QR por entrega (sobre su loseta blanca) y ningún enlace.
+ * Un equipo sin entrega conserva su tarjeta, con «Sin entrega todavía» en `muted`: nunca se atenúa con opacidad.
  */
 export function TeamGallery({ results, teams, stage = false }: { results: ActivityResults; activity: PublicActivity; teams?: Team[] | null; stage?: boolean }) {
   if (results.type !== "team-link") return null;
   const byTeam = new Map<string, Entry>(results.entries.map((e) => [e.teamId, e]));
-  const cards =
+  const cards: GalleryCard[] =
     teams && teams.length > 0
-      ? teams.map((t, i) => ({ id: t.id, name: t.name, label: `Equipo ${i + 1} · ${t.name}`, color: teamColor(i).bg, entry: byTeam.get(t.id) }))
-      : results.entries.map((e, i) => ({ id: e.teamId, name: e.teamId, label: e.teamId, color: teamColor(i).bg, entry: e as Entry | undefined }));
-  if (cards.length === 0) return <p>Sin entrega todavía</p>;
+      ? teams.map((t, i) => ({ id: t.id, name: t.name, label: `Equipo ${i + 1} · ${t.name}`, number: i + 1, color: teamColor(i), entry: byTeam.get(t.id) }))
+      : results.entries.map((e, i) => ({ id: e.teamId, name: e.teamId, label: e.teamId, number: null, color: teamColor(i), entry: e }));
+  if (cards.length === 0) return <p className="font-semibold text-muted">Sin entrega todavía</p>;
 
   if (stage) {
     return (
       <ul className="grid h-full min-h-0 auto-rows-fr gap-[0.8em]" style={{ gridTemplateColumns: `repeat(${stageColumns(cards.length)}, minmax(0, 1fr))` }}>
         {cards.map((c) => (
-          <li key={c.id} className={`flex min-h-0 min-w-0 flex-col gap-[0.4em] rounded-[1em] border border-current/40 p-[0.8em] ${c.entry ? "" : "opacity-60"}`}>
-            <p className="flex items-center gap-[0.5em] font-display text-[1.125em] font-bold leading-tight">
-              <span aria-hidden="true" className="inline-block size-[0.9em] shrink-0 rounded-full border border-current" style={{ backgroundColor: c.color }} />
-              <span className="min-w-0 break-words">{c.label}</span>
-            </p>
+          <li key={c.id} className={`flex min-h-0 min-w-0 flex-col gap-[0.4em] p-[0.8em] ${CARD}`}>
+            <CardTitle card={c} />
             {c.entry ? (
               <>
-                {c.entry.note && <p className="line-clamp-3 break-words text-[0.85em] leading-snug">{c.entry.note}</p>}
+                {c.entry.note && <p className="line-clamp-3 text-[0.85em] leading-snug break-words">{c.entry.note}</p>}
                 <div className="flex min-h-0 flex-1 items-center justify-center">
                   <QrCode value={c.entry.url} label={`Código QR de la entrega de ${c.name}`} size={360} className="aspect-square h-full max-h-full w-auto max-w-full object-contain" />
                 </div>
-                <p className="truncate text-center text-[0.75em] opacity-80">{domainOf(c.entry.url)}</p>
+                <p className="truncate text-center text-[0.85em] font-semibold text-muted">{domainOf(c.entry.url)}</p>
               </>
             ) : (
-              <p className="opacity-80">Sin entrega todavía</p>
+              <p className="grid flex-1 place-items-center text-center font-semibold text-muted">Sin entrega todavía</p>
             )}
           </li>
         ))}
@@ -63,27 +96,25 @@ export function TeamGallery({ results, teams, stage = false }: { results: Activi
   return (
     <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15em),1fr))] gap-[1em]">
       {cards.map((c) => (
-        <li key={c.id} className="grid content-start gap-[0.5em] rounded-[1em] border border-current/40 p-[1em]">
-          <p className="flex items-center gap-[0.5em] font-display text-[1.125em] font-bold">
-            <span aria-hidden="true" className="inline-block size-[0.9em] shrink-0 rounded-full border border-current" style={{ backgroundColor: c.color }} />
-            {c.label}
-          </p>
+        <li key={c.id} className={`grid grid-cols-[minmax(0,1fr)] content-start gap-[0.5em] p-[1em] ${CARD}`}>
+          <CardTitle card={c} />
           {c.entry ? (
             <>
-              {c.entry.note && <p>{c.entry.note}</p>}
+              {c.entry.note && <p className="break-words">{c.entry.note}</p>}
               <p className="break-all">{c.entry.url}</p>
+              {/* Tecla quieta: abre la entrega en otra pestaña (lo dice su nombre accesible). */}
               <a
                 href={c.entry.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Abrir la entrega de ${c.name} (se abre en otra pestaña)`}
-                className={`inline-flex min-h-11 w-fit items-center justify-center rounded-lg border-2 border-current px-4 py-2 font-semibold ${RING}`}
+                className={`${buttonClasses("ghost", "md")} w-fit`}
               >
                 Abrir
               </a>
             </>
           ) : (
-            <p className="opacity-80">Sin entrega todavía</p>
+            <p className="font-semibold text-muted">Sin entrega todavía</p>
           )}
         </li>
       ))}

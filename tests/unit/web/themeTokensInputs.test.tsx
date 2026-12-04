@@ -10,13 +10,13 @@ const leftovers = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>(
 afterEach(cleanup);
 
 describe("sin clases indigo del tema anterior", () => {
-  it("quiz en fondo claro: seleccionada con borde secondary y foco secondary (AA sobre blanco)", () => {
+  it("quiz: la opción elegida se rellena de su color y el foco es un contorno real", () => {
     const activity = { id: "q1", type: "quiz", prompt: "¿?", config: { options: [{ id: "a", label: "A" }], points: 100 }, resultMode: "quiz" } as never;
     const { container } = render(<QuizInput activity={activity} disabled={false} onSubmit={vi.fn()} />);
     expect(leftovers(container)).toEqual([]);
     const label = screen.getByText("A").closest("label")!;
-    expect(label.className).toContain("has-[:checked]:border-secondary");
-    expect(label.className).toContain("has-[:focus-visible]:ring-secondary");
+    expect(label.className).toContain("has-[:checked]:bg-(--option-color)");
+    expect(label.className).toContain("has-[:focus-visible]:focus-ring");
     expect(label.className).not.toMatch(/(^|\s)has-\[:focus-visible\]:ring-primary/);
   });
 });

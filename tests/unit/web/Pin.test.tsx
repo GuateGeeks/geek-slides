@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MobileInput } from "../../../src/interactions/pin/MobileInput";
 import { PinResults } from "../../../src/interactions/pin/PinResults";
 
@@ -109,6 +109,60 @@ describe("Pin MobileInput", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(plane()).toBeTruthy();
   });
+
+  const classTokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
+  const submitBar = (root: ParentNode) => root.querySelector<HTMLElement>("[data-submit-bar]")!;
+
+  it("el pin es accent con contorno edge y entra con stamp; role=application y la ayuda no cambian", () => {
+    const { container } = render(<MobileInput activity={activity} disabled={false} onSubmit={vi.fn()} />);
+    expect(container.querySelector("[data-pin]")).toBeNull();
+    expect(plane().tabIndex).toBe(0);
+    const help = document.getElementById(plane().getAttribute("aria-describedby")!)!;
+    expect(help.textContent).toBe("Toca el plano para colocar tu pin. Con teclado, usa las flechas.");
+    fireEvent.pointerDown(plane(), { clientX: 200, clientY: 300, pointerId: 1 });
+    expect(help.textContent).toBe("Toca o arrastra para mover tu pin. Con teclado, usa las flechas.");
+    const pin = container.querySelector<HTMLElement>("[data-pin]")!;
+    expect(pin.getAttribute("aria-hidden")).toBe("true");
+    expect(plane().contains(pin)).toBe(true);
+    // 28 px, amarillo de acento con contorno; sin sombra (ni difusa ni de tecla: el pin no se pulsa).
+    expect(classTokens(pin)).toEqual(expect.arrayContaining(["size-7", "rounded-full", "bg-accent", "border-edge", "motion-safe:animate-stamp"]));
+    expect(classTokens(pin).filter((c) => /(^|:)shadow/.test(c))).toEqual([]);
+    expect([pin.style.left, pin.style.bottom].map(parseFloat)).toEqual([50, 50]);
+    // Arrastrar mueve el mismo nodo: el sello no se repite.
+    fireEvent.pointerMove(plane(), { clientX: 150, clientY: 250, pointerId: 1 });
+    expect(container.querySelector("[data-pin]")).toBe(pin);
+    expect([pin.style.left, pin.style.bottom].map(parseFloat)).toEqual([25, 75]);
+  });
+  it("el plano es un pozo con retícula en line; el foco se pinta en la caja del plano, que no lo recorta", () => {
+    const { container } = render(<MobileInput activity={activity} disabled={false} onSubmit={vi.fn()} />);
+    const box = plane().parentElement!;
+    expect(classTokens(box)).toEqual(expect.arrayContaining(["bg-well", "border-line-strong", "rounded-key", "has-[:focus-visible]:focus-ring"]));
+    const lines = [...box.querySelectorAll<HTMLElement>("[data-axis]")];
+    expect(lines).toHaveLength(2);
+    for (const line of lines) {
+      expect(line.getAttribute("aria-hidden")).toBe("true");
+      expect(classTokens(line)).toContain("bg-line");
+    }
+    // Nada del plano se anima ni hereda opacidades de currentColor.
+    expect(container.querySelector("form")!.innerHTML).not.toMatch(/current\/|animate-pulse/);
+  });
+  it("el pin usa SubmitBar fijo, con la tecla grande como las demás entradas", () => {
+    const { container, rerender } = render(<MobileInput activity={activity} disabled={false} onSubmit={vi.fn()} />);
+    expect(submitBar(container).getAttribute("data-sticky")).toBe("true");
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(1);
+    expect(submitBar(container).contains(buttons[0]!)).toBe(true);
+    expect(classTokens(buttons[0]!)).toContain("min-h-15");
+    // Un elemento fijo dentro de una rejilla no sale de su fila: el formulario es una columna flex.
+    const form = submitBar(container).parentElement!;
+    expect(form.tagName).toBe("FORM");
+    expect(classTokens(form)).toEqual(expect.arrayContaining(["flex", "flex-col"]));
+    expect(classTokens(form)).not.toContain("grid");
+    expect(screen.getByText("Solo puedes responder una vez.")).toBeTruthy();
+    rerender(<MobileInput activity={{ ...(activity as object), allowUpdate: true } as never} disabled={false} onSubmit={vi.fn()} answered />);
+    expect(submitBar(container).getAttribute("data-sticky")).toBe("false");
+    expect(screen.queryByText("Solo puedes responder una vez.")).toBeNull();
+  });
 });
 
 describe("PinResults", () => {
@@ -131,5 +185,15 @@ describe("PinResults", () => {
   it("otro tipo de resultados no pinta nada", () => {
     const { container } = render(<PinResults activity={activity} results={{ type: "scale", respondents: 0, distribution: {}, mean: null } as never} />);
     expect(container.innerHTML).toBe("");
+  });
+  it("con stage (proyector) el plano y el resumen van lado a lado, con los mismos textos", () => {
+    const { container } = render(<PinResults stage activity={activity} results={res([{ x: 0.9, y: 0.9 }, { x: 0.1, y: 0.1 }])} />);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.getAttribute("data-layout")).toBe("side");
+    expect(root.children).toHaveLength(2);
+    expect(root.children[0]!.querySelectorAll("[data-pin-point]")).toHaveLength(2);
+    expect(within(root.children[1] as HTMLElement).getByText("2 respuestas")).toBeTruthy();
+    expect(within(root.children[1] as HTMLElement).getByRole("list", { name: "Resumen por cuadrantes" })).toBeTruthy();
+    expect(screen.getByText("Arriba a la derecha: 1")).toBeTruthy();
   });
 });
