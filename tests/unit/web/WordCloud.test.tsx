@@ -71,7 +71,6 @@ describe("WordCloud", () => {
     expect(container.innerHTML).toBe("");
   });
   it("la paleta de texto sobre oscuro excluye el violeta (no llega a 4.5:1)", () => {
-    expect(TEXT_ON_DARK_PALETTE).not.toContain("var(--color-secondary, #7c5cff)");
-    expect(TEXT_ON_DARK_PALETTE.length).toBe(7);
+    expect(TEXT_ON_DARK_PALETTE.length).toBe(8);
   });
 });

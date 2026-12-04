@@ -24,6 +24,8 @@ export interface MobileInputProps {
   /** Equipos de la presentación (null hasta formarlos) y equipo propio. */
   teams?: Team[] | null;
   teamId?: string | null;
+  /** La persona ya respondió esta actividad: la entrada deja de fijar «Enviar» abajo (`SubmitBar` pasa al flujo). */
+  answered?: boolean;
 }
 
 export interface InteractionUi {

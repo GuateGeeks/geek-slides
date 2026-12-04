@@ -1,0 +1,7 @@
+src/interactions/free-text/MobileInput.tsx
+src/interactions/multiple-choice/MobileInput.tsx
+src/interactions/quiz/MobileInput.tsx
+src/interactions/scale/MobileInput.tsx
+src/interactions/team-link/MobileInput.tsx
+src/interactions/team-vote/MobileInput.tsx
+src/interactions/word-cloud/MobileInput.tsx

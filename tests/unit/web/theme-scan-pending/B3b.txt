@@ -1,0 +1,4 @@
+src/components/Layout.tsx
+src/features/presentations/PresentationsPage.tsx
+src/features/reports/ReportsPage.tsx
+src/pages/pages.tsx

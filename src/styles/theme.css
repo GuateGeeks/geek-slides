@@ -1,37 +1,252 @@
-/* Tema provisional (spec §7.1): cambiar colores y fuentes solo aquí. */
+/*
+ * Sistema visual «Tablero» (spec 7 y 8; esqueleto del Anexo D). Colores, medidas y movimiento se cambian solo aquí.
+ *
+ * - Los valores por defecto son los de la herramienta clara; un ancestro con la clase theme-dark los cambia por los
+ *   del escenario (teléfono y proyector). Un componente lee el mismo token en los dos contextos.
+ * - Caída dura debajo = se puede pulsar. Nada más lleva sombra; no hay desenfoques ni degradados suaves.
+ * - Las únicas duraciones son las cinco de abajo; toda animación o transición va con el prefijo motion-safe.
+ * - tests/unit/web/themeCss.test.ts y themeContrast.test.ts leen este archivo: una declaración por línea,
+ *   sin llaves ni declaraciones dentro de los comentarios.
+ */
+
+/* Herramienta clara = valores por defecto (tablas 7.1 y 7.3, columna «Herramienta»). */
 @theme {
-  --color-ink: #0b1020;
-  --color-surface: #141b34;
-  --color-line: #27305a;
-  --color-fg: #f4f6fb;
-  --color-muted: #a9b2d0;
-  --color-primary: #19c39c;
-  --color-secondary: #7c5cff;
-  --color-accent: #ffb627;
-  --color-danger: #ff5a6e;
+  --color-ink: #1f0d2e;
+  --color-canvas: #f5f0fa;
+  --color-surface: #ffffff;
+  --color-surface-2: #ebe3f5;
+  --color-well: #ebe3f5;
+  --color-edge: #1f0d2e;
+  --color-line: #d3c6e3;
+  --color-line-strong: #806a9c;
+  --color-fg: #1f0d2e;
+  --color-muted: #5d4a72;
+  --color-inverse: #1f0d2e;
+  --color-on-inverse: #fff6e9;
+  --color-primary: #ef4c0f;
+  --color-on-primary: #1f0d2e;
+  --color-primary-fg: #b8350a;
+  --color-secondary: #685599;
+  --color-on-secondary: #ffffff;
+  --color-secondary-fg: #5a4690;
+  --color-accent: #a1830f;
+  --color-on-accent: #1f0d2e;
+  --color-accent-fg: #765a00;
+  --color-danger: #d0103f;
+  --color-on-danger: #ffffff;
+  --color-danger-fg: #c00f3a;
+  --color-success: #0e8661;
+  --color-on-success: #ffffff;
+  --color-success-fg: #0a6e4f;
+  --color-warning: #b0530a;
+  --color-on-warning: #ffffff;
+  --color-warning-fg: #8f4306;
+  --color-sky: #117d9d;
+  --color-on-sky: #ffffff;
+  --color-pink: #c7137c;
+  --color-on-pink: #ffffff;
+  --color-focus: #5b21d6;
+  --color-geeky: #34314f;
+
+  /* Paleta categórica (opciones A–H, barras, dona, nube): paso profundo, con blanco encima. */
+  --color-chart-1: #bf420d;
+  --color-chart-2: #117d9d;
+  --color-chart-3: #896e0e;
+  --color-chart-4: #862cfa;
+  --color-chart-5: #617e0e;
+  --color-chart-6: #c7137c;
+  --color-chart-7: #325cfa;
+  --color-chart-8: #04856f;
 
   --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --animate-word-in: word-in 0.4s ease-out both;
+  --radius-key: 1rem;
+  --radius-card: 1.375rem;
+  --radius-sticker: 0.8125rem;
+
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-responsive: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Transiciones con nombre (tabla 8.2). El segundo de pop y de la mecha es el periodo del reloj, no una duración de interfaz. */
+  --animate-rise: rise var(--duration-base) var(--ease-enter) both;
+  --animate-drop-in: drop-in var(--duration-base) var(--ease-spring) both;
+  --animate-stamp: stamp var(--duration-slow) var(--ease-enter) both;
+  --animate-tick: tick var(--duration-fast) var(--ease-enter) both;
+  --animate-pop: pop 1s var(--ease-responsive) 10;
+  --animate-word-in: word-in var(--duration-slow) var(--ease-enter) both;
+  --animate-fuse: fuse 1s linear both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+  @keyframes drop-in {
+    from {
+      opacity: 0;
+      translate: 0 -14px;
+      scale: 0.96;
+    }
+  }
+  @keyframes stamp {
+    from {
+      opacity: 0;
+      scale: 2.1;
+    }
+    70% {
+      scale: 0.94;
+    }
+  }
+  @keyframes tick {
+    from {
+      opacity: 0.4;
+      translate: 0 0.15em;
+    }
+  }
+  @keyframes pop {
+    24% {
+      scale: 1.14;
+    }
+    48%,
+    100% {
+      scale: 1;
+    }
+  }
   @keyframes word-in {
     from {
       opacity: 0;
       transform: scale(0.9);
     }
   }
+  /* Mecha del cronómetro: quien la usa pone en línea la duración (el total) y el retraso negativo (lo transcurrido). */
+  @keyframes fuse {
+    to {
+      transform: scaleX(0);
+    }
+  }
+}
+
+/*
+ * Sombras compuestas: «inline» para que el color del contorno y la caída se resuelvan en el elemento y no en la raíz.
+ * Si no, dentro del escenario usarían el contorno claro.
+ */
+@theme inline {
+  --shadow-key: 0 var(--drop) 0 var(--color-edge);
+  --shadow-key-sm: 0 var(--drop-sm) 0 var(--color-edge);
+  --shadow-sticker: 0 0 0 2px var(--color-edge), 2px 5px 0 2px var(--color-edge);
+}
+
+/* Escenario (tablas 7.1 y 7.3, columna «Escenario»): redefine todos los colores, también los constantes. */
+.theme-dark {
+  --color-ink: #1f0d2e;
+  --color-canvas: #1f0d2e;
+  --color-surface: #2f1a45;
+  --color-surface-2: #40265c;
+  --color-well: #0e0517;
+  --color-edge: #0e0517;
+  --color-line: #5b3d7d;
+  --color-line-strong: #9273b8;
+  --color-fg: #fff6e9;
+  --color-muted: #c9b6dc;
+  --color-inverse: #fff6e9;
+  --color-on-inverse: #1f0d2e;
+  --color-primary: #ff7a4d;
+  --color-on-primary: #1f0d2e;
+  --color-primary-fg: #ff7a4d;
+  --color-secondary: #b79cff;
+  --color-on-secondary: #1f0d2e;
+  --color-secondary-fg: #b79cff;
+  --color-accent: #ffd23f;
+  --color-on-accent: #1f0d2e;
+  --color-accent-fg: #ffd23f;
+  --color-danger: #ff5d6c;
+  --color-on-danger: #1f0d2e;
+  --color-danger-fg: #ff8590;
+  --color-success: #4be3ae;
+  --color-on-success: #1f0d2e;
+  --color-success-fg: #4be3ae;
+  --color-warning: #ffb02e;
+  --color-on-warning: #1f0d2e;
+  --color-warning-fg: #ffb02e;
+  --color-sky: #3fd0ff;
+  --color-on-sky: #1f0d2e;
+  --color-pink: #ff8fc0;
+  --color-on-pink: #1f0d2e;
+  --color-focus: #ffffff;
+  --color-geeky: #b79cff;
+  --color-chart-1: #ff7a4d;
+  --color-chart-2: #3fd0ff;
+  --color-chart-3: #ffd23f;
+  --color-chart-4: #b79cff;
+  --color-chart-5: #b6e63a;
+  --color-chart-6: #ff8fc0;
+  --color-chart-7: #7da2ff;
+  --color-chart-8: #1fd7be;
+}
+
+/* Medidas y tiempos: fuera del tema de Tailwind; se usan con la sintaxis de variable de cada utilidad. */
+:root {
+  --duration-instant: 100ms;
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+  --duration-slow: 420ms;
+  --duration-epic: 900ms;
+  --stagger: 100ms;
+  --stroke: 0.1875rem;
+  --stroke-quiet: 0.125rem;
+  --drop: 0.375rem;
+  --drop-sm: 0.25rem;
+  --geeky-sm: 4.5rem;
+  --geeky-md: 6rem;
+  --geeky-lg: 9rem;
+  --geeky-xl: 11rem;
+  --geeky-stage: 16rem;
+  --geeky-mark: 1.5rem;
+  --reaction-lane: clamp(4.5rem, 6vw, 7.5rem);
+  --font-emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  --pattern-stripes: repeating-linear-gradient(-45deg, transparent 0 10px, rgb(14 5 23 / 0.1) 10px 20px);
+}
+
+/* Cita un color: se declara también en el escenario para que el color de línea se resuelva con su valor (7.2). */
+:root, .theme-dark { --pattern-pegboard: radial-gradient(circle at center, var(--color-line) 1.3px, transparent 1.9px); }
+
+/* Raíz del proyector (contenedores a pantalla completa): piezas más gruesas para leerse desde el fondo de la sala. */
+.projector-root {
+  --stroke: 0.3125rem;
+  --stroke-quiet: 0.1875rem;
+  --drop: 0.75rem;
+  --drop-sm: 0.5rem;
+  --radius-key: 1.625rem;
+  --radius-card: 2.5rem;
 }
 
 /*
  * Numerales (contadores, porcentajes, puntajes): Atkinson dibuja el cero con barra y en cifras grandes
- * se lee como «Ø». Se usan los de Bricolage, de ancho fijo para que no bailen al cambiar.
+ * se lee como «Ø». Se usan los de Bricolage, de ancho fijo para que no bailen al cambiar, algo condensados.
  */
 @utility numerals {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
+  font-stretch: 88%;
 }
 
-/* Variante para componentes dentro de un ancestro .theme-dark. */
+/* Foco: un contorno real (sigue visible con colores forzados). Se usa con la variante focus-visible o con has-[:focus-visible]. */
+@utility focus-ring {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* Escalonado: el elemento lleva su índice en la propiedad --i; el índice se topa en 4. Se usa con el prefijo motion-safe. */
+@utility stagger {
+  animation-delay: calc(min(var(--i, 0), 4) * var(--stagger));
+}
+
+/* Variante para componentes dentro de un ancestro con la clase del escenario. */
 @custom-variant dark-ctx (&:where(.theme-dark, .theme-dark *));
 
 @layer base {
@@ -40,13 +255,202 @@
   }
 }
 
+@layer components {
+  /*
+   * Tablero: fondo de página con la textura de puntos en una capa propia, bajo el contenido y sin capturar toques.
+   * Los puntos van siempre enmascarados para verse solo donde no hay texto; la máscara se elige con un modificador
+   * o se pasa en la propiedad --board-mask. Estático.
+   */
+  .board {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--color-canvas);
+  }
+  .board::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--pattern-pegboard);
+    background-size: 22px 22px;
+    background-position: 11px 11px;
+    mask-image: var(--board-mask, linear-gradient(black, transparent min(46%, 24rem)));
+  }
+  /* Banda superior (teléfono): con tope en rem para que una página larga no alargue la banda. */
+  .board--top {
+    --board-mask: linear-gradient(black, transparent min(46%, 24rem));
+  }
+  /* Bordes (sala de espera del proyector): el centro queda limpio. */
+  .board--edges {
+    --board-mask: radial-gradient(ellipse 80% 80% at 46% 50%, transparent 38%, black 100%);
+  }
+  /* Banda izquierda (slides del proyector). */
+  .board--left {
+    --board-mask: linear-gradient(100deg, black 0, transparent 40%);
+  }
+  /* Proyector: puntos de 2.2px / 3px en rejilla de 44 px. El color se resuelve en el propio seudoelemento. */
+  .projector-root.board::before,
+  .projector-root .board::before {
+    background-image: radial-gradient(circle at center, var(--color-line) 2.2px, transparent 3px);
+    background-size: 44px 44px;
+    background-position: 22px 22px;
+  }
+
+  /* Geeky (spec 9.4): caja cuadrada de tamaño fijo con el SVG quieto y el cuerpo vivo superpuestos; globo en flujo. */
+  .geeky {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    vertical-align: middle;
+  }
+  .geeky-stage {
+    position: relative;
+    display: block;
+    flex: none;
+  }
+  .geeky-still,
+  .geeky-live {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  .geeky[data-live] .geeky-still {
+    visibility: hidden;
+  }
+  .geeky:has(.geeky-balloon--below) {
+    flex-direction: column;
+  }
+  .geeky:has(.geeky-balloon--above) {
+    flex-direction: column-reverse;
+  }
+
+  /*
+   * Globo (spec 9.6): hermano flex de la caja, nunca fuera de flujo, así que no puede tapar un control.
+   * El hueco ocupa siempre su sitio; al aparecer y desaparecer solo cambian opacidad y 4 px de desplazamiento.
+   */
+  .geeky-balloon-slot {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-inline-size: 0;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  /* Reserva de tres líneas con el globo abajo o arriba, y de cuatro en las filas pequeñas del teléfono. */
+  .geeky:has(.geeky-balloon--below) .geeky-balloon-slot,
+  .geeky:has(.geeky-balloon--above) .geeky-balloon-slot {
+    justify-content: center;
+    min-block-size: calc(3 * 1.3em + 1.25rem);
+  }
+  .geeky:has(.geeky-balloon--below) .geeky-balloon-slot {
+    align-items: flex-start;
+  }
+  .geeky:has(.geeky-balloon--above) .geeky-balloon-slot {
+    align-items: flex-end;
+  }
+  .geeky[data-size="sm"] .geeky-balloon-slot,
+  .geeky[data-size="md"] .geeky-balloon-slot {
+    min-block-size: calc(4 * 1.3em + 1.25rem);
+  }
+  .geeky-balloon {
+    --geeky-tail: 0.75rem;
+    position: relative;
+    display: block;
+    max-inline-size: 26ch;
+    padding: 0.625rem 0.875rem;
+    border-radius: 1.125rem;
+    background-color: var(--color-inverse);
+    color: var(--color-on-inverse);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+    opacity: 0;
+    translate: 0 4px;
+  }
+  .geeky-balloon[data-visible="true"] {
+    opacity: 1;
+    translate: 0 0;
+  }
+  /* Cola: un cuadrado girado del color del globo, hacia Geeky. */
+  .geeky-balloon::before {
+    content: "";
+    position: absolute;
+    inline-size: var(--geeky-tail);
+    block-size: var(--geeky-tail);
+    background-color: inherit;
+    rotate: 45deg;
+  }
+  .geeky-balloon--end::before {
+    inset-inline-start: calc(var(--geeky-tail) / -2 + 1px);
+    inset-block-start: calc(50% - var(--geeky-tail) / 2);
+  }
+  .geeky-balloon--below::before {
+    inset-inline-start: calc(50% - var(--geeky-tail) / 2);
+    inset-block-start: calc(var(--geeky-tail) / -2 + 1px);
+  }
+  .geeky-balloon--above::before {
+    inset-inline-start: calc(50% - var(--geeky-tail) / 2);
+    inset-block-end: calc(var(--geeky-tail) / -2 + 1px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* Sale rápido; entra con la curva de entrada, también la primera vez que se pinta. */
+    .geeky-balloon {
+      transition: opacity var(--duration-fast) var(--ease-exit), translate var(--duration-fast) var(--ease-exit);
+    }
+    .geeky-balloon[data-visible="true"] {
+      transition: opacity var(--duration-base) var(--ease-enter), translate var(--duration-base) var(--ease-enter);
+    }
+    @starting-style {
+      .geeky-balloon[data-visible="true"] {
+        opacity: 0;
+        translate: 0 4px;
+      }
+    }
+  }
+
+  /* Proyector: el globo se lee desde el fondo de la sala (40 px a 1920). */
+  .projector-root .geeky-balloon-slot {
+    font-size: clamp(1.5rem, 2.1vw, 2.75rem);
+  }
+  .projector-root .geeky-balloon {
+    --geeky-tail: 0.65em;
+    padding: 0.45em 0.7em;
+    border-radius: 0.8em;
+    font-size: clamp(1.5rem, 2.1vw, 2.75rem);
+  }
+  /* Sala de espera. */
+  .projector-root .geeky-balloon--end {
+    max-inline-size: 24ch;
+  }
+  /* Margen del slide: el ancho del hueco. */
+  .projector-root .geeky-balloon--above {
+    max-inline-size: 100%;
+  }
+}
+
+/* Barras de resultados y de equipo: en el primer pintado crecen desde cero, sin JavaScript. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-bar] {
+    @starting-style {
+      width: 0;
+    }
+  }
+}
+
+/* Interruptor global: con movimiento reducido nada se anima ni espera su turno. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }

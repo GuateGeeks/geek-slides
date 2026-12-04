@@ -22,4 +22,8 @@ describe("teamColor", () => {
   it("índices negativos siguen siendo válidos", () => {
     expect(teamColor(-1)).toEqual(teamColor(7));
   });
+  it("los ocho colores son los de la spec 7.3", () => {
+    const bg = ["#ff7a4d", "#ffd23f", "#4be3ae", "#3fd0ff", "#b6e63a", "#b79cff", "#ff8fc0", "#7da2ff"];
+    expect([...Array(8)].map((_, i) => teamColor(i))).toEqual(bg.map((color) => ({ bg: color, fg: "#1f0d2e" })));
+  });
 });

@@ -1,46 +1,52 @@
 import type { ButtonHTMLAttributes } from "react";
 
-type Variant = "primary" | "secondary" | "ghost";
-type Size = "md" | "lg";
-type Tone = "light" | "dark";
+/** `ghost` es la tecla quieta: misma forma, relleno de superficie y borde fino. */
+export type ButtonVariant = "primary" | "secondary" | "ghost";
+/** Alto mínimo: 48 px (`md`) y 60 px (`lg`). */
+export type ButtonSize = "md" | "lg";
 
-// Sin `tone`, el contraste se adapta a un ancestro `.theme-dark` (variante dark-ctx).
-const VARIANTS: Record<Variant, { auto: string; light: string; dark: string }> = {
-  primary: {
-    auto: "bg-primary text-ink hover:brightness-110",
-    light: "bg-primary text-ink hover:brightness-110",
-    dark: "bg-primary text-ink hover:brightness-110",
-  },
-  secondary: {
-    auto: "border border-slate-400 bg-white text-ink hover:bg-slate-100 dark-ctx:border-line dark-ctx:bg-surface dark-ctx:text-fg dark-ctx:hover:bg-line",
-    light: "border border-slate-400 bg-white text-ink hover:bg-slate-100",
-    dark: "border border-line bg-surface text-fg hover:bg-line",
-  },
-  ghost: {
-    auto: "bg-transparent text-ink hover:bg-slate-200 dark-ctx:text-fg dark-ctx:hover:bg-line",
-    light: "bg-transparent text-ink hover:bg-slate-200",
-    dark: "bg-transparent text-fg hover:bg-line",
-  },
+/*
+ * Tecla (spec 7.6). Caída dura debajo = se puede pulsar.
+ * - `travel` (8.2): al pulsar baja `--drop` y pierde la sombra (instant · responsive); al soltar vuelve (fast · spring).
+ *   Con movimiento reducido cambia sin transición: toda clase de movimiento lleva `motion-safe:`.
+ * - Deshabilitada: superficie, texto apagado, hundida 4 px con caída de 2 px y sin recorrido (`disabled:` va después
+ *   de `active:` en la hoja y gana). Nunca se vuelve transparente. El grosor del borde no cambia con el estado,
+ *   para que una tecla no cambie de tamaño al activarse.
+ */
+const SHAPE =
+  "inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-key py-2 text-center font-display leading-[1.1] font-extrabold font-stretch-[90%] " +
+  "focus-visible:focus-ring " +
+  "active:translate-y-(--drop) active:shadow-none " +
+  "motion-safe:transition-[translate,box-shadow] motion-safe:duration-(--duration-fast) motion-safe:ease-spring " +
+  "motion-safe:active:duration-(--duration-instant) motion-safe:active:ease-responsive " +
+  "disabled:translate-y-1 disabled:cursor-not-allowed disabled:border-line-strong disabled:bg-surface-2 disabled:text-muted disabled:shadow-[0_2px_0_var(--color-edge)]";
+
+const SIZES: Record<ButtonSize, string> = {
+  md: "min-h-12 px-4 text-lg shadow-key-sm",
+  lg: "min-h-15 px-6 text-[1.375rem] shadow-key",
 };
 
-const SIZES: Record<Size, string> = {
-  md: "min-h-11 px-4 py-2 text-base",
-  lg: "min-h-14 px-6 py-3 text-lg",
+const COLORS: Record<ButtonVariant, string> = {
+  primary: "border-(length:--stroke) border-edge bg-primary text-on-primary",
+  secondary: "border-(length:--stroke) border-edge bg-secondary text-on-secondary",
+  ghost: "border-(length:--stroke-quiet) border-line-strong bg-surface-2 text-fg",
 };
+
+/** Forma de tecla sin colores: radio, tipografía, alto, caída, `travel`, foco y aspecto deshabilitado. Para <a>, <label> y <summary> con aspecto de tecla. */
+export function keyShapeClasses(size: ButtonSize = "md"): string {
+  return `${SHAPE} ${SIZES[size]}`;
+}
+
+/** Clases completas de una tecla: la forma más el borde, el relleno y el texto de la variante. */
+export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSize = "md"): string {
+  return `${keyShapeClasses(size)} ${COLORS[variant]}`;
+}
 
 export function Button({
   variant = "primary",
   size = "md",
-  tone,
   className = "",
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; tone?: Tone }) {
-  const colors = VARIANTS[variant][tone ?? "auto"];
-  return (
-    <button
-      type="button"
-      className={`inline-flex items-center justify-center rounded-lg font-semibold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary disabled:opacity-50 ${SIZES[size]} ${colors} ${className}`}
-      {...rest}
-    />
-  );
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize }) {
+  return <button type="button" className={`${buttonClasses(variant, size)} ${className}`.trim()} {...rest} />;
 }

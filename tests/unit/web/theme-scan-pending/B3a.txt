@@ -1,0 +1,7 @@
+src/features/presenter/ControlPage.tsx
+src/features/presenter/ModerationPanel.tsx
+src/features/presenter/PaceClock.tsx
+src/features/presenter/ScoreboardPreview.tsx
+src/features/presenter/SlideNavigator.tsx
+src/features/presenter/TeamsCard.tsx
+src/features/presenter/TimerControls.tsx

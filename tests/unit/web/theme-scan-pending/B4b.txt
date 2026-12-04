@@ -1,0 +1,6 @@
+src/interactions/charts/Donut.tsx
+src/interactions/charts/Histogram.tsx
+src/interactions/multiple-choice/ResultsBars.tsx
+src/interactions/quiz/QuizResults.tsx
+src/interactions/team-link/TeamGallery.tsx
+src/interactions/team-vote/TeamVoteResults.tsx
