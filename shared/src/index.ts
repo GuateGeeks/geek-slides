@@ -47,9 +47,11 @@ export {
   type ParseResult,
 } from "./schema/presentation";
 export { assignTeams, smallestTeam, teamSizes, type Team } from "./teams";
-export type { SessionStatus, ActivityPhase, SessionState } from "./session/types";
+export type { SessionStatus, ActivityPhase, SessionState, CheerState, EffectState } from "./session/types";
 export { initialSessionState } from "./session/types";
 export { orderSlides, neighborSlideId } from "./session/slides";
 export { commandSchema, applyCommand, isActivityOpen, type Command, type CommandResult } from "./session/commands";
 export { buildPublicState, type PublicState } from "./session/public-state";
 export { computeScoreboard, type Scoreboard } from "./session/scoreboard";
+export { GEEKY_SLIDE_ACTIONS, GEEKY_SAY_MAX, type GeekySlideAction, type SlideGeeky } from "./geeky";
+export * from "./live";

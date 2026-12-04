@@ -10,6 +10,9 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:5173",
     trace: "retain-on-failure",
+    // Todo e2e corre con movimiento reducido: las animaciones CSS colapsan y Geeky muestra poses
+    // quietas. Llega también a los contextos creados a mano con browser.newContext(devices["Pixel 7"]).
+    reducedMotion: "reduce",
   },
   // El proyecto de escritorio ejecuta el flujo; los contextos móviles (Pixel 7)
   // de participantes se crean dentro de la prueba con devices["Pixel 7"].
