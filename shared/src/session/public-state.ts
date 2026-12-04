@@ -1,9 +1,10 @@
+import type { GeekySlideAction } from "../geeky";
 import type { ActivityResults, PublicActivity } from "../interactions/types";
 import { toPublicActivity } from "../interactions/registry";
 import type { Layout, Slide } from "../schema/presentation";
 import type { Team } from "../teams";
 import type { Scoreboard } from "./scoreboard";
-import type { ActivityPhase, SessionState, SessionStatus } from "./types";
+import type { ActivityPhase, CheerState, EffectState, SessionState, SessionStatus } from "./types";
 
 export interface PublicState {
   sessionId: string;
@@ -22,6 +23,8 @@ export interface PublicState {
     layout: Layout;
     kicker: string | null;
     phone: { body: string | null; links: { label: string; url: string }[] } | null;
+    /** Señal de Geeky del slide. `say` nunca es `undefined`: Firestore no lo guarda. */
+    geeky: { action: GeekySlideAction; say: string | null } | null;
   } | null;
   timer: { endsAtMs: number; totalSec: number } | null;
   activityEndsAtMs: number | null;
@@ -31,6 +34,10 @@ export interface PublicState {
   teams: Team[] | null;
   /** Solo en un slide `scoreboard`; los clientes toleran que falte. */
   scoreboard: Scoreboard | null;
+  /** Los tres siguientes: el servidor siempre los escribe; un documento anterior a la Entrega 4 no los trae y los clientes los leen con `??`. */
+  reactionsEnabled: boolean;
+  cheer: CheerState | null;
+  effect: EffectState | null;
   updatedAt: string;
 }
 
@@ -64,6 +71,7 @@ export function buildPublicState(
           layout: current.layout ?? "content",
           kicker: current.kicker ?? null,
           phone: current.phone ? { body: current.phone.body ?? null, links: current.phone.links ?? [] } : null,
+          geeky: current.geeky ? { action: current.geeky.action, say: current.geeky.say ?? null } : null,
         }
       : null,
     timer:
@@ -78,6 +86,9 @@ export function buildPublicState(
     results: state.resultsVisible ? results : null,
     teams: state.teamsFormed ? (extras.teams ?? null) : null,
     scoreboard: extras.scoreboard ?? null,
+    reactionsEnabled: state.reactionsEnabled,
+    cheer: state.cheer,
+    effect: state.effect,
     updatedAt: updatedAtIso,
   };
 }

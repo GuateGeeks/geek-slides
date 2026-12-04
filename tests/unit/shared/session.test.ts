@@ -8,8 +8,11 @@ import {
   isActivityOpen,
   neighborSlideId,
   orderSlides,
+  type CheerState,
   type CommandResult,
+  type EffectState,
   type Interaction,
+  type SessionState,
   type Slide,
 } from "../../../shared/src/index";
 
@@ -113,7 +116,7 @@ describe("máquina de estados de sesión", () => {
     const s2 = ok(applyCommand(ok(start), slides, { command: "navigate", targetSlideId: "slide-02" }, t));
     const bare = slides.map(({ phone: _p, layout: _l, kicker: _k, ...rest }) => rest as Slide);
     const plain = buildPublicState("s1", s2, bare, null, "x");
-    expect(plain.slide).toEqual({ title: "Impacto", layout: "content", kicker: null, phone: null });
+    expect(plain.slide).toEqual({ title: "Impacto", layout: "content", kicker: null, phone: null, geeky: null });
     const rich = slides.map((s) =>
       s.id === "slide-02" ? { ...s, layout: "section" as const, kicker: "Parte 1", phone: { body: "Hola" } } : s,
     );
@@ -122,6 +125,7 @@ describe("máquina de estados de sesión", () => {
       layout: "section",
       kicker: "Parte 1",
       phone: { body: "Hola", links: [] },
+      geeky: null,
     });
     const links = [{ label: "Jugar", url: "https://a.com" }];
     const onlyLinks = slides.map((s) => (s.id === "slide-02" ? { ...s, phone: { links } } : s));
@@ -307,5 +311,189 @@ describe("tabla de puntos en la máquina de estados", () => {
     const sb = { individuals: [{ name: "Ana", points: 3 }], teams: null, maxPoints: 3 };
     expect(buildPublicState("x", live, withBoard, null, "t").scoreboard).toBeNull();
     expect(buildPublicState("x", live, withBoard, null, "t", { scoreboard: sb }).scoreboard).toEqual(sb);
+  });
+});
+
+describe("reacciones, aplausómetro y celebrar en la máquina de estados", () => {
+  const lobby = initialSessionState(false, false);
+  const live = ok(applyCommand(lobby, slides, { command: "start" }, t));
+  const r = live.revision;
+  /** En `slide-02`, con su actividad abierta. */
+  const atActivity = ok(applyCommand(live, slides, { command: "navigate", targetSlideId: "slide-02" }, t));
+  const closed = ok(applyCommand(atActivity, slides, { command: "closeActivity" }, t));
+  const noStarted = { ok: false, code: "INVALID_ARGUMENT", message: "La sesión no ha iniciado" };
+  const noCheer = { ok: false, code: "INVALID_ARGUMENT", message: "No hay un aplausómetro en pantalla" };
+
+  test("estado inicial: reacciones encendidas, sin aplausómetro ni efecto", () => {
+    expect(initialSessionState(false, false)).toMatchObject({ reactionsEnabled: true, cheer: null, effect: null });
+  });
+
+  test("setReactions vale en lobby y en vivo; repetir el valor se acepta", () => {
+    const off = applyCommand(lobby, slides, { command: "setReactions", enabled: false }, t);
+    expect(off).toMatchObject({
+      ok: true, recomputeResults: false, recomputeScoreboard: false, state: { status: "lobby", reactionsEnabled: false, revision: 1 },
+    });
+    const again = applyCommand(ok(off), slides, { command: "setReactions", enabled: false }, t);
+    expect(again).toMatchObject({ ok: true, state: { reactionsEnabled: false, revision: 2 } });
+    expect(ok(applyCommand(ok(again), slides, { command: "setReactions", enabled: true }, t))).toMatchObject({ reactionsEnabled: true, revision: 3 });
+    expect(applyCommand(live, slides, { command: "setReactions", enabled: false }, t)).toMatchObject({
+      ok: true, recomputeResults: false, recomputeScoreboard: false, state: { status: "live", reactionsEnabled: false, revision: r + 1 },
+    });
+    // Con actividad abierta también: el interruptor no depende de la fase.
+    expect(ok(applyCommand(atActivity, slides, { command: "setReactions", enabled: false }, t)).reactionsEnabled).toBe(false);
+    const ended = ok(applyCommand(live, slides, { command: "end" }, t));
+    expect(applyCommand(ended, slides, { command: "setReactions", enabled: false }, t)).toMatchObject({ ok: false, code: "SESSION_ENDED" });
+    expect(commandSchema.safeParse({ command: "setReactions", enabled: true }).success).toBe(true);
+    expect(commandSchema.safeParse({ command: "setReactions" }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "setReactions", enabled: "sí" }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "setReactions", enabled: true, extra: 1 }).success).toBe(false);
+  });
+
+  test("startCheer fija id, fin y total; sustituye al anterior", () => {
+    const first = applyCommand(live, slides, { command: "startCheer", seconds: 10 }, 5_000);
+    expect(first).toMatchObject({ ok: true, recomputeResults: false, recomputeScoreboard: false, state: { revision: r + 1 } });
+    expect(ok(first).cheer).toEqual({ id: r + 1, endsAtMs: 15_000, totalSec: 10 });
+    const second = applyCommand(ok(first), slides, { command: "startCheer", seconds: 20 }, 6_000);
+    expect(second).toMatchObject({ ok: true, recomputeResults: false, recomputeScoreboard: false, state: { revision: r + 2 } });
+    expect(ok(second).cheer).toEqual({ id: r + 2, endsAtMs: 26_000, totalSec: 20 });
+  });
+
+  test("startCheer: 4 y 31 no pasan el esquema; 5, 30 sí; 10.5 no", () => {
+    expect(commandSchema.safeParse({ command: "startCheer", seconds: 4 }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "startCheer", seconds: 31 }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "startCheer", seconds: 5 }).success).toBe(true);
+    expect(commandSchema.safeParse({ command: "startCheer", seconds: 30 }).success).toBe(true);
+    expect(commandSchema.safeParse({ command: "startCheer", seconds: 10.5 }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "startCheer" }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "startCheer", seconds: "10" }).success).toBe(false);
+    expect(commandSchema.safeParse({ command: "startCheer", seconds: 10, extra: 1 }).success).toBe(false);
+    for (const command of ["stopCheer", "clearCheer", "celebrate"]) {
+      expect(commandSchema.safeParse({ command }).success).toBe(true);
+      expect(commandSchema.safeParse({ command, extra: 1 }).success).toBe(false);
+    }
+  });
+
+  test("startCheer en lobby → «La sesión no ha iniciado»; con actividad abierta → «Cierra la actividad antes de lanzar el aplausómetro»; con actividad cerrada pasa", () => {
+    expect(applyCommand(lobby, slides, { command: "startCheer", seconds: 10 }, t)).toEqual(noStarted);
+    expect(atActivity.phase).toBe("open");
+    expect(applyCommand(atActivity, slides, { command: "startCheer", seconds: 10 }, t)).toEqual({
+      ok: false, code: "INVALID_ARGUMENT", message: "Cierra la actividad antes de lanzar el aplausómetro",
+    });
+    expect(closed.phase).toBe("closed");
+    expect(ok(applyCommand(closed, slides, { command: "startCheer", seconds: 10 }, 5_000)).cheer).toEqual({
+      id: closed.revision + 1, endsAtMs: 15_000, totalSec: 10,
+    });
+  });
+
+  test("stopCheer en curso deja endsAtMs = now y conserva id y totalSec", () => {
+    const running = ok(applyCommand(live, slides, { command: "startCheer", seconds: 10 }, 5_000));
+    const stopped = applyCommand(running, slides, { command: "stopCheer" }, 8_000);
+    expect(stopped).toMatchObject({ ok: true, recomputeResults: false, recomputeScoreboard: false, state: { revision: r + 2 } });
+    expect(ok(stopped).cheer).toEqual({ id: r + 1, endsAtMs: 8_000, totalSec: 10 });
+  });
+
+  test("stopCheer sobre uno vencido se acepta sin cambio de cheer y sube la revisión", () => {
+    const running = ok(applyCommand(live, slides, { command: "startCheer", seconds: 10 }, 5_000));
+    for (const now of [15_000, 60_000]) {
+      const late = applyCommand(running, slides, { command: "stopCheer" }, now);
+      expect(late).toMatchObject({ ok: true, recomputeResults: false, recomputeScoreboard: false, state: { revision: r + 2 } });
+      expect(ok(late).cheer).toEqual({ id: r + 1, endsAtMs: 15_000, totalSec: 10 });
+    }
+    // Detenerlo dos veces: la segunda ya lo encuentra vencido.
+    const stopped = ok(applyCommand(running, slides, { command: "stopCheer" }, 8_000));
+    expect(ok(applyCommand(stopped, slides, { command: "stopCheer" }, 9_000)).cheer).toEqual({ id: r + 1, endsAtMs: 8_000, totalSec: 10 });
+  });
+
+  test("stopCheer y clearCheer sin aplausómetro → «No hay un aplausómetro en pantalla»; en lobby → «La sesión no ha iniciado»", () => {
+    expect(applyCommand(live, slides, { command: "stopCheer" }, t)).toEqual(noCheer);
+    expect(applyCommand(live, slides, { command: "clearCheer" }, t)).toEqual(noCheer);
+    expect(applyCommand(lobby, slides, { command: "stopCheer" }, t)).toEqual(noStarted);
+    expect(applyCommand(lobby, slides, { command: "clearCheer" }, t)).toEqual(noStarted);
+    // En la sala de espera se responde antes de mirar `cheer`.
+    const odd: SessionState = { ...lobby, cheer: { id: 1, endsAtMs: 99_000, totalSec: 10 } };
+    expect(applyCommand(odd, slides, { command: "stopCheer" }, t)).toEqual(noStarted);
+    expect(applyCommand(odd, slides, { command: "clearCheer" }, t)).toEqual(noStarted);
+  });
+
+  test("clearCheer lo quita", () => {
+    const running = ok(applyCommand(live, slides, { command: "startCheer", seconds: 10 }, 5_000));
+    const cleared = applyCommand(running, slides, { command: "clearCheer" }, 6_000);
+    expect(cleared).toMatchObject({ ok: true, recomputeResults: false, recomputeScoreboard: false, state: { cheer: null, revision: r + 2 } });
+    // También uno ya vencido, que sigue en pantalla con su pico.
+    expect(ok(applyCommand(running, slides, { command: "clearCheer" }, 60_000)).cheer).toBeNull();
+    expect(applyCommand(ok(cleared), slides, { command: "clearCheer" }, 7_000)).toEqual(noCheer);
+  });
+
+  test("navigate, openActivity y end ponen cheer en null", () => {
+    const running = ok(applyCommand(live, slides, { command: "startCheer", seconds: 30 }, 5_000));
+    expect(ok(applyCommand(running, slides, { command: "navigate", targetSlideId: "slide-02" }, 6_000)).cheer).toBeNull();
+    expect(ok(applyCommand(running, slides, { command: "end" }, 6_000)).cheer).toBeNull();
+    const withCheer = ok(applyCommand(closed, slides, { command: "startCheer", seconds: 30 }, 5_000));
+    expect(withCheer.cheer).not.toBeNull();
+    expect(ok(applyCommand(withCheer, slides, { command: "openActivity" }, 6_000))).toMatchObject({ phase: "open", cheer: null });
+    // `start` pasa por `enterSlide`: tampoco arrastra uno que el documento trajera de antes.
+    const odd: SessionState = { ...lobby, cheer: { id: 1, endsAtMs: 99_000, totalSec: 10 } };
+    expect(ok(applyCommand(odd, slides, { command: "start" }, t)).cheer).toBeNull();
+    // Los demás comandos lo conservan.
+    const kept = ok(applyCommand(withCheer, slides, { command: "publishResults" }, 6_000));
+    expect(kept.cheer).toEqual(withCheer.cheer);
+    expect(ok(applyCommand(running, slides, { command: "startTimer", seconds: 60 }, 6_000)).cheer).toEqual(running.cheer);
+  });
+
+  test("celebrate: effect { id: revision + 1, kind: \"confetti\", atMs: now }; dos seguidos dan ids crecientes; en lobby falla", () => {
+    const first = applyCommand(live, slides, { command: "celebrate" }, 5_000);
+    expect(first).toMatchObject({ ok: true, recomputeResults: false, recomputeScoreboard: false, state: { revision: r + 1 } });
+    expect(ok(first).effect).toEqual({ id: r + 1, kind: "confetti", atMs: 5_000 });
+    const second = ok(applyCommand(ok(first), slides, { command: "celebrate" }, 5_400));
+    expect(second.effect).toEqual({ id: r + 2, kind: "confetti", atMs: 5_400 });
+    expect(second.effect!.id).toBeGreaterThan(ok(first).effect!.id);
+    expect(applyCommand(lobby, slides, { command: "celebrate" }, t)).toEqual(noStarted);
+    // Cualquier fase del vivo: con la actividad abierta también.
+    expect(ok(applyCommand(atActivity, slides, { command: "celebrate" }, 5_000)).effect).toEqual({
+      id: atActivity.revision + 1, kind: "confetti", atMs: 5_000,
+    });
+    const ended = ok(applyCommand(live, slides, { command: "end" }, t));
+    expect(applyCommand(ended, slides, { command: "celebrate" }, t)).toMatchObject({ ok: false, code: "SESSION_ENDED" });
+  });
+
+  test("effect sobrevive a navigate, openActivity y end", () => {
+    const effect: EffectState = { id: r + 1, kind: "confetti", atMs: 5_000 };
+    const celebrated = ok(applyCommand(live, slides, { command: "celebrate" }, 5_000));
+    expect(ok(applyCommand(celebrated, slides, { command: "navigate", targetSlideId: "slide-02" }, 5_100)).effect).toEqual(effect);
+    expect(ok(applyCommand(celebrated, slides, { command: "end" }, 5_100)).effect).toEqual(effect);
+    const closedWithEffect = ok(applyCommand(closed, slides, { command: "celebrate" }, 5_000));
+    const reopened = ok(applyCommand(closedWithEffect, slides, { command: "openActivity" }, 5_100));
+    expect(reopened).toMatchObject({ phase: "open", effect: { id: closed.revision + 1, kind: "confetti", atMs: 5_000 } });
+    // Ni el aplausómetro ni su limpieza lo tocan.
+    const cheered = ok(applyCommand(celebrated, slides, { command: "startCheer", seconds: 10 }, 5_200));
+    expect(ok(applyCommand(cheered, slides, { command: "clearCheer" }, 5_300)).effect).toEqual(effect);
+  });
+
+  test("buildPublicState copia reactionsEnabled, cheer y effect", () => {
+    expect(buildPublicState("s1", lobby, slides, null, "x")).toMatchObject({ reactionsEnabled: true, cheer: null, effect: null });
+    const cheer: CheerState = { id: 7, endsAtMs: 15_000, totalSec: 10 };
+    const effect: EffectState = { id: 6, kind: "confetti", atMs: 4_000 };
+    const ps = buildPublicState("s1", { ...live, reactionsEnabled: false, cheer, effect }, slides, null, "x");
+    expect(ps.reactionsEnabled).toBe(false);
+    expect(ps.cheer).toEqual(cheer);
+    expect(ps.effect).toEqual(effect);
+    // Nunca `undefined`: Firestore no lo guarda.
+    for (const key of ["reactionsEnabled", "cheer", "effect"] as const) {
+      expect(buildPublicState("s1", live, slides, null, "x")[key]).not.toBeUndefined();
+    }
+  });
+
+  test("slide.geeky: null sin campo; { action, say: null } solo con acción; { action, say } con frase", () => {
+    const slide = (geeky?: Slide["geeky"]): Slide[] => [
+      { id: "uno", h: 0, v: 0, title: "Uno", content: { type: "markdown", body: "" }, interaction: null, ...(geeky ? { geeky } : {}) },
+    ];
+    const at = (deck: Slide[]) => buildPublicState("s1", ok(applyCommand(lobby, deck, { command: "start" }, t)), deck, null, "x").slide;
+    expect(at(slide())).toEqual({ title: "Uno", layout: "content", kicker: null, phone: null, geeky: null });
+    expect(at(slide({ action: "greet" }))!.geeky).toEqual({ action: "greet", say: null });
+    expect(at(slide({ action: "tech-deploy", say: "¡A producción!" }))!.geeky).toEqual({ action: "tech-deploy", say: "¡A producción!" });
+    // En un slide con actividad viaja igual.
+    const withActivity = slides.map((s) => (s.id === "slide-02" ? { ...s, geeky: { action: "thinking" as const } } : s));
+    expect(buildPublicState("s1", atActivity, withActivity, null, "x").slide!.geeky).toEqual({ action: "thinking", say: null });
+    expect(buildPublicState("s1", lobby, withActivity, null, "x").slide).toBeNull();
   });
 });

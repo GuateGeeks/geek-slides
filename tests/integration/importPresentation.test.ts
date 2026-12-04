@@ -35,6 +35,29 @@ describe("importPresentation", () => {
     expect(versions.size).toBe(1);
   });
 
+  it("un deck con geeky se guarda con él", async () => {
+    const file = loadDemo();
+    file.slides[0]!.geeky = { action: "waving", say: "Hola. Qué bueno verlos." };
+    file.slides[1]!.geeky = { action: "thinking" };
+    delete file.slides[2]!.geeky;
+    const r = await handleImportPresentation(host, { requestId: rid(), presentation: file });
+    const v = (await db.doc(`presentations/${r.presentationId}/versions/${r.versionId}`).get()).data()!;
+    expect(v.slides[0].geeky).toEqual({ action: "waving", say: "Hola. Qué bueno verlos." });
+    expect(v.slides[1].geeky).toEqual({ action: "thinking" });
+    expect(v.slides[2]).not.toHaveProperty("geeky");
+  });
+
+  it("acción desconocida → INVALID_ARGUMENT con slides[0].geeky.action: acción de Geeky desconocida", async () => {
+    const file = loadDemo() as any;
+    file.slides[0].geeky = { action: "nope" };
+    // El mensaje del error es el genérico del manejador; el problema concreto viaja en `details.issues`.
+    await expect(handleImportPresentation(host, { requestId: rid(), presentation: file })).rejects.toMatchObject({
+      code: "INVALID_ARGUMENT",
+      details: { issues: ["slides[0].geeky.action: acción de Geeky desconocida"] },
+    });
+    expect((await db.collection("presentations").get()).empty).toBe(true);
+  });
+
   it("rechaza anónimos, inválidas y demasiado grandes", async () => {
     await expect(handleImportPresentation(anon("u1"), { requestId: rid(), presentation: loadDemo() })).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(handleImportPresentation(host, { requestId: rid(), presentation: { schemaVersion: 2 } })).rejects.toMatchObject({

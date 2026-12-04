@@ -1,6 +1,11 @@
 export type SessionStatus = "lobby" | "live" | "ended";
 export type ActivityPhase = "none" | "open" | "closed";
 
+/** Aplausómetro. `id` es la revisión en que se lanzó: única y creciente dentro de la sesión. */
+export interface CheerState { id: number; endsAtMs: number; totalSec: number } // endsAtMs: reloj del servidor
+/** Efecto de un solo disparo («Celebrar»). */
+export interface EffectState { id: number; kind: "confetti"; atMs: number }
+
 export interface SessionState {
   status: SessionStatus;
   currentSlideId: string | null;
@@ -22,6 +27,12 @@ export interface SessionState {
   revealedActivityIds: string[];
   /** Alias en la tabla de puntos del proyector; apagado, todos son «Participante N». */
   scoreboardNames: boolean;
+  /** Reacciones visibles en el proyector. Un documento anterior a la Entrega 4 no lo trae: se lee como `true`. */
+  reactionsEnabled: boolean;
+  /** Pertenece al slide donde se lanzó: `navigate`, `openActivity` y `end` lo quitan. */
+  cheer: CheerState | null;
+  /** No se limpia nunca: el id y la antigüedad ya impiden repetirlo. */
+  effect: EffectState | null;
 }
 
 export function initialSessionState(liveResults: boolean, autoApproveText: boolean): SessionState {
@@ -44,5 +55,8 @@ export function initialSessionState(liveResults: boolean, autoApproveText: boole
     teamsFormed: false,
     revealedActivityIds: [],
     scoreboardNames: false,
+    reactionsEnabled: true,
+    cheer: null,
+    effect: null,
   };
 }

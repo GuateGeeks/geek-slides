@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { db, Timestamp } from "../../functions/src/lib/admin";
+import { db, FieldValue, Timestamp } from "../../functions/src/lib/admin";
 import { hashJoinCode } from "../../functions/src/lib/codes";
 import { sessionDocFromState, sessionStateFromDoc } from "../../functions/src/sessions/sessionStore";
 import { handleControlSession, controlSessionSchema } from "../../functions/src/sessions/controlSession";
@@ -246,6 +246,230 @@ describe("controlSession", () => {
     await expect(ctl({ command: "openActivity" }, 4)).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
     const hidden = await ctl({ command: "hideResults" }, 4);
     expect(JSON.stringify(hidden.publicState)).not.toContain("correctOptionId");
+  });
+});
+
+describe("controlSession: aplausómetro, celebrar y reacciones", () => {
+  const sessionDoc = async (sid: string) => (await db.doc(`sessions/${sid}`).get()).data()!;
+
+  /** Sesión de la demo con un `ctl` que lleva la revisión; `live` la deja en el primer slide (sin actividad). */
+  async function cheerSetup(live = true) {
+    const { sessionId } = await startedSession();
+    let rev = 0;
+    const ctl = async (cmd: Cmd) => {
+      const r = await handleControlSession(host, { requestId: rid(), sessionId, expectedRevision: rev, ...cmd } as never);
+      rev = r.revision;
+      return r;
+    };
+    if (live) await ctl({ command: "start" });
+    return { sessionId, ctl, getRev: () => rev };
+  }
+
+  it("startCheer escribe cheer en el documento de sesión y en public/state, igual al publicState devuelto", async () => {
+    const { sessionId, ctl, getRev } = await cheerSetup();
+    const before = getRev();
+    const r = await ctl({ command: "startCheer", seconds: 10 });
+    const cheer = r.publicState.cheer!;
+    expect(r.revision).toBe(before + 1);
+    expect(cheer).toEqual({ id: before + 1, endsAtMs: expect.any(Number), totalSec: 10 });
+    const left = cheer.endsAtMs - Date.now();
+    expect(left).toBeGreaterThanOrEqual(9_000);
+    expect(left).toBeLessThanOrEqual(10_500);
+    expect((await sessionDoc(sessionId)).cheer).toEqual(cheer);
+    const pub = await publicDoc(sessionId);
+    expect(pub!.cheer).toEqual(cheer);
+    expect(pub).toEqual(r.publicState);
+    // Otro lo sustituye, con id nuevo.
+    const again = await ctl({ command: "startCheer", seconds: 20 });
+    expect(again.publicState.cheer).toMatchObject({ id: before + 2, totalSec: 20 });
+    expect((await sessionDoc(sessionId)).cheer).toEqual(again.publicState.cheer);
+    // Los segundos se validan en el esquema del callable, como los del cronómetro.
+    const parse = (seconds: unknown) =>
+      controlSessionSchema.safeParse({ requestId: rid(), sessionId, expectedRevision: 0, command: "startCheer", seconds }).success;
+    expect([4, 5, 30, 31, 10.5].map(parse)).toEqual([false, true, true, false, false]);
+  });
+
+  it("stopCheer y clearCheer", async () => {
+    const { sessionId, ctl } = await cheerSetup();
+    const started = (await ctl({ command: "startCheer", seconds: 30 })).publicState.cheer!;
+    const stopped = await ctl({ command: "stopCheer" });
+    const cheer = stopped.publicState.cheer!;
+    // Termina ya y sigue en pantalla con su id y su total.
+    expect(cheer).toMatchObject({ id: started.id, totalSec: 30 });
+    expect(cheer.endsAtMs).toBeLessThan(started.endsAtMs);
+    expect(cheer.endsAtMs).toBeLessThanOrEqual(Date.now());
+    expect((await sessionDoc(sessionId)).cheer).toEqual(cheer);
+    expect(await publicDoc(sessionId)).toEqual(stopped.publicState);
+
+    const cleared = await ctl({ command: "clearCheer" });
+    expect(cleared.publicState.cheer).toBeNull();
+    expect((await sessionDoc(sessionId)).cheer).toBeNull();
+    expect((await publicDoc(sessionId))!.cheer).toBeNull();
+    // Sin aplausómetro en pantalla los dos fallan y no cambian la revisión.
+    const rev = cleared.revision;
+    await expect(ctl({ command: "stopCheer" })).rejects.toMatchObject({ code: "INVALID_ARGUMENT", message: "No hay un aplausómetro en pantalla" });
+    await expect(ctl({ command: "clearCheer" })).rejects.toMatchObject({ code: "INVALID_ARGUMENT", message: "No hay un aplausómetro en pantalla" });
+    expect((await sessionDoc(sessionId)).revision).toBe(rev);
+  });
+
+  it("startCheer con actividad abierta y en la sala de espera fallan", async () => {
+    const { sessionId, ctl } = await cheerSetup(false);
+    for (const cmd of [{ command: "startCheer", seconds: 10 }, { command: "stopCheer" }, { command: "clearCheer" }, { command: "celebrate" }]) {
+      await expect(ctl(cmd)).rejects.toMatchObject({ code: "INVALID_ARGUMENT", message: "La sesión no ha iniciado" });
+    }
+    expect(await sessionDoc(sessionId)).toMatchObject({ revision: 0, cheer: null, effect: null });
+    await ctl({ command: "start" });
+    const nav = await ctl({ command: "navigate", targetSlideId: "slide-02" });
+    expect(nav.publicState.activityPhase).toBe("open");
+    await expect(ctl({ command: "startCheer", seconds: 10 })).rejects.toMatchObject({
+      code: "INVALID_ARGUMENT", message: "Cierra la actividad antes de lanzar el aplausómetro",
+    });
+    expect(await sessionDoc(sessionId)).toMatchObject({ revision: nav.revision, cheer: null });
+    expect((await publicDoc(sessionId))!.cheer).toBeNull();
+    // Con la actividad cerrada sí.
+    await ctl({ command: "closeActivity" });
+    expect((await ctl({ command: "startCheer", seconds: 10 })).publicState.cheer).toMatchObject({ totalSec: 10 });
+  });
+
+  it("openActivity y end limpian cheer", async () => {
+    const { sessionId, ctl } = await cheerSetup();
+    await ctl({ command: "navigate", targetSlideId: "slide-02" });
+    await ctl({ command: "closeActivity" });
+    expect((await ctl({ command: "startCheer", seconds: 30 })).publicState.cheer).not.toBeNull();
+    const opened = await ctl({ command: "openActivity" });
+    expect(opened.publicState).toMatchObject({ activityPhase: "open", cheer: null });
+    expect((await sessionDoc(sessionId)).cheer).toBeNull();
+    expect((await publicDoc(sessionId))!.cheer).toBeNull();
+
+    await ctl({ command: "closeActivity" });
+    await ctl({ command: "startCheer", seconds: 30 });
+    // Navegar también: el medidor pertenece al slide donde se lanzó.
+    expect((await ctl({ command: "navigate", targetSlideId: "slide-01" })).publicState.cheer).toBeNull();
+    expect((await sessionDoc(sessionId)).cheer).toBeNull();
+
+    await ctl({ command: "startCheer", seconds: 30 });
+    const ended = await ctl({ command: "end" });
+    expect(ended.publicState).toMatchObject({ status: "ended", cheer: null });
+    expect((await sessionDoc(sessionId)).cheer).toBeNull();
+    expect((await publicDoc(sessionId))!.cheer).toBeNull();
+  });
+
+  it("un requestId repetido en startCheer devuelve el mismo endsAtMs", async () => {
+    const { sessionId, getRev } = await cheerSetup();
+    const requestId = rid();
+    const input = { requestId, sessionId, expectedRevision: getRev(), command: "startCheer", seconds: 10 } as never;
+    const a = await handleControlSession(host, input);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    const b = await handleControlSession(host, input);
+    expect(b).toEqual(a);
+    expect(b.publicState.cheer!.endsAtMs).toBe(a.publicState.cheer!.endsAtMs);
+    // El reintento no escribe: ni alarga la ventana ni sube la revisión.
+    expect(await sessionDoc(sessionId)).toMatchObject({ revision: a.revision, cheer: a.publicState.cheer });
+    expect((await publicDoc(sessionId))!.cheer).toEqual(a.publicState.cheer);
+  });
+
+  it("stopCheer sobre uno vencido acierta sin cambio", async () => {
+    const { sessionId, ctl, getRev } = await cheerSetup();
+    await ctl({ command: "startCheer", seconds: 10 });
+    // Vencido hace rato: se envejece el documento con el SDK de administración (el mínimo del comando son 5 s).
+    const expired = { id: getRev(), endsAtMs: Date.now() - 60_000, totalSec: 10 };
+    await db.doc(`sessions/${sessionId}`).update({ cheer: expired });
+    const rev = getRev();
+    const late = await ctl({ command: "stopCheer" });
+    expect(late.revision).toBe(rev + 1);
+    expect(late.publicState.cheer).toEqual(expired);
+    expect((await sessionDoc(sessionId)).cheer).toEqual(expired);
+    expect((await publicDoc(sessionId))!.cheer).toEqual(expired);
+    // Detenido a mano y vuelto a detener: la segunda vez ya está vencido.
+    await ctl({ command: "startCheer", seconds: 30 });
+    const stopped = (await ctl({ command: "stopCheer" })).publicState.cheer;
+    const twice = await ctl({ command: "stopCheer" });
+    expect(twice.publicState.cheer).toEqual(stopped);
+    expect((await sessionDoc(sessionId)).cheer).toEqual(stopped);
+  });
+
+  it("celebrate dos veces da ids crecientes", async () => {
+    const { sessionId, ctl, getRev } = await cheerSetup();
+    const before = getRev();
+    const t0 = Date.now();
+    const first = await ctl({ command: "celebrate" });
+    expect(first.publicState.effect).toEqual({ id: before + 1, kind: "confetti", atMs: expect.any(Number) });
+    expect(first.publicState.effect!.atMs).toBeGreaterThanOrEqual(t0);
+    expect(first.publicState.effect!.atMs).toBeLessThanOrEqual(Date.now());
+    expect((await sessionDoc(sessionId)).effect).toEqual(first.publicState.effect);
+    expect(await publicDoc(sessionId)).toEqual(first.publicState);
+    const second = await ctl({ command: "celebrate" });
+    expect(second.publicState.effect!.id).toBe(before + 2);
+    expect(second.publicState.effect!.id).toBeGreaterThan(first.publicState.effect!.id);
+    expect(second.publicState.effect!.atMs).toBeGreaterThanOrEqual(first.publicState.effect!.atMs);
+    // Un reintento de red no dispara otro confeti.
+    const requestId = rid();
+    const input = { requestId, sessionId, expectedRevision: getRev(), command: "celebrate" } as never;
+    const a = await handleControlSession(host, input);
+    expect(await handleControlSession(host, input)).toEqual(a);
+    expect((await sessionDoc(sessionId)).effect).toEqual(a.publicState.effect);
+    // `effect` no se limpia nunca: sobrevive a navegar, abrir una actividad y finalizar.
+    const nav = await handleControlSession(host, { requestId: rid(), sessionId, expectedRevision: a.revision, command: "navigate", targetSlideId: "slide-02" });
+    expect(nav.publicState.effect).toEqual(a.publicState.effect);
+    const ended = await handleControlSession(host, { requestId: rid(), sessionId, expectedRevision: nav.revision, command: "end" });
+    expect(ended.publicState.effect).toEqual(a.publicState.effect);
+    expect((await publicDoc(sessionId))!.effect).toEqual(a.publicState.effect);
+  });
+
+  it("setReactions en espera y en vivo", async () => {
+    const { sessionId, ctl } = await cheerSetup(false);
+    expect((await sessionDoc(sessionId)).reactionsEnabled).toBe(true);
+    const off = await ctl({ command: "setReactions", enabled: false });
+    expect(off).toMatchObject({ revision: 1, publicState: { status: "lobby", reactionsEnabled: false } });
+    expect(await sessionDoc(sessionId)).toMatchObject({ reactionsEnabled: false, revision: 1 });
+    expect((await publicDoc(sessionId))!.reactionsEnabled).toBe(false);
+    // Repetir el valor actual se acepta.
+    expect((await ctl({ command: "setReactions", enabled: false })).revision).toBe(2);
+    // El interruptor sobrevive a `start` y a navegar.
+    expect((await ctl({ command: "start" })).publicState.reactionsEnabled).toBe(false);
+    expect((await ctl({ command: "navigate", targetSlideId: "slide-02" })).publicState.reactionsEnabled).toBe(false);
+    const on = await ctl({ command: "setReactions", enabled: true });
+    expect(on.publicState).toMatchObject({ status: "live", activityPhase: "open", reactionsEnabled: true });
+    expect((await sessionDoc(sessionId)).reactionsEnabled).toBe(true);
+    expect(await publicDoc(sessionId)).toEqual(on.publicState);
+    expect(controlSessionSchema.safeParse({ requestId: rid(), sessionId, expectedRevision: 0, command: "setReactions" }).success).toBe(false);
+    // Solo el anfitrión.
+    await expect(
+      handleControlSession(anon("alice"), { requestId: rid(), sessionId, expectedRevision: on.revision, command: "setReactions", enabled: false }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("una sesión antigua sin los campos se lee con los valores por defecto", async () => {
+    expect(
+      sessionStateFromDoc({ status: "live", h: 0, v: 0, phase: "none", revision: 1, resultsVisible: false, liveResults: false }),
+    ).toMatchObject({ reactionsEnabled: true, cheer: null, effect: null });
+    const stored = { id: 4, endsAtMs: 9_000, totalSec: 10 };
+    expect(
+      sessionStateFromDoc({ status: "live", h: 0, v: 0, phase: "none", revision: 5, resultsVisible: false, liveResults: false, reactionsEnabled: false, cheer: stored, effect: null }),
+    ).toMatchObject({ reactionsEnabled: false, cheer: stored, effect: null });
+
+    // Documentos escritos por la versión anterior: se les quitan los tres campos con el SDK de administración.
+    const { sessionId, ctl } = await cheerSetup();
+    const gone = { reactionsEnabled: FieldValue.delete(), cheer: FieldValue.delete(), effect: FieldValue.delete() };
+    await db.doc(`sessions/${sessionId}`).update(gone);
+    await db.doc(`sessions/${sessionId}/public/state`).update(gone);
+    const old = await sessionDoc(sessionId);
+    for (const key of ["reactionsEnabled", "cheer", "effect"]) expect(old).not.toHaveProperty(key);
+
+    const off = await ctl({ command: "setReactions", enabled: false });
+    expect(off.publicState).toMatchObject({ reactionsEnabled: false, cheer: null, effect: null });
+    const pub = await publicDoc(sessionId);
+    expect(pub).toEqual(off.publicState);
+    expect(pub).toMatchObject({ reactionsEnabled: false, cheer: null, effect: null });
+    // El primer comando los deja escritos en el documento de sesión.
+    expect(await sessionDoc(sessionId)).toMatchObject({ reactionsEnabled: false, cheer: null, effect: null });
+
+    // Y si el primer comando es otro cualquiera, las reacciones siguen encendidas.
+    const other = await cheerSetup();
+    await db.doc(`sessions/${other.sessionId}`).update(gone);
+    const nav = await other.ctl({ command: "navigate", targetSlideId: "slide-02" });
+    expect(nav.publicState).toMatchObject({ reactionsEnabled: true, cheer: null, effect: null });
+    expect(await sessionDoc(other.sessionId)).toMatchObject({ reactionsEnabled: true, cheer: null, effect: null });
   });
 });
 

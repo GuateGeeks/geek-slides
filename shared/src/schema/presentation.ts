@@ -1,6 +1,7 @@
 import { z } from "zod";
 import "../locale";
 import { idSchema } from "../ids";
+import { GEEKY_SAY_MAX, GEEKY_SLIDE_ACTIONS, type SlideGeeky } from "../geeky";
 import { isHttpsUrl } from "../https-url";
 import type { Interaction } from "../interactions/types";
 import type { Team } from "../teams";
@@ -185,6 +186,16 @@ const phoneSchema = z.strictObject({
 
 const teamSchema = z.strictObject({ id: idSchema, name: trimmedText(1, 40), mission: trimmedText(1, 300) });
 
+/**
+ * Frase del globo de Geeky: una sola línea de texto del presentador. Se pinta como nodo de texto, nunca como Markdown.
+ * `GEEKY_SAY_MAX` son unidades UTF-16 (lo que recorta el globo), y `.max()` de Zod cuenta puntos de código: el primer
+ * `refine` cubre la diferencia (emoji y demás caracteres de dos unidades) sin repetir el mensaje cuando `.max()` ya falló.
+ */
+const geekySay = trimmedText(1, GEEKY_SAY_MAX)
+  .refine((s) => s.length <= GEEKY_SAY_MAX || [...s].length > GEEKY_SAY_MAX, `no puede superar ${GEEKY_SAY_MAX} caracteres`)
+  .refine((s) => s.trim() !== "", "no puede estar en blanco")
+  .refine((s) => !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(s), "debe ser una sola línea, sin caracteres de control");
+
 const slideSchema = z.strictObject({
   id: idSchema,
   h: z.number().int().min(0),
@@ -199,6 +210,9 @@ const slideSchema = z.strictObject({
   timerSeconds: z.number().int("debe ser entero").min(5, "debe estar entre 5 y 7200").max(7200, "debe estar entre 5 y 7200").optional(),
   phone: phoneSchema.optional(),
   scoreboard: z.boolean().optional(),
+  geeky: z
+    .strictObject({ action: z.enum(GEEKY_SLIDE_ACTIONS, { error: "acción de Geeky desconocida" }), say: geekySay.optional() })
+    .optional(),
 });
 
 export type Slide = {
@@ -215,6 +229,7 @@ export type Slide = {
   timerSeconds?: number;
   phone?: PhoneContent;
   scoreboard?: boolean;
+  geeky?: SlideGeeky;
 };
 
 export type PresentationFile = {

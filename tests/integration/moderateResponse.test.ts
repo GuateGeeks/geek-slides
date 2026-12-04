@@ -61,6 +61,27 @@ describe("moderateResponse", () => {
     expect((await pub()).revision).toBe(rev0 + 2);
   });
 
+  it("conserva cheer, effect y reactionsEnabled", async () => {
+    const { ctl, mod, session, pub, getRev } = await setup();
+    await ctl({ command: "publishResults" });
+    // El aplausómetro exige la actividad cerrada.
+    await ctl({ command: "closeActivity" });
+    await ctl({ command: "setReactions", enabled: false });
+    await ctl({ command: "celebrate" });
+    const before = (await ctl({ command: "startCheer", seconds: 30 })).publicState;
+    expect(before).toMatchObject({ reactionsEnabled: false, cheer: { totalSec: 30 }, effect: { kind: "confetti" } });
+
+    const rev = getRev();
+    const approved = await mod("approve");
+    expect(approved.revision).toBe(rev + 1);
+    expect(approved.publicState).toMatchObject({ results: { type: "free-text", items: [{ text: "hola mundo" }] } });
+    expect(approved.publicState!.reactionsEnabled).toBe(false);
+    expect(approved.publicState!.cheer).toEqual(before.cheer);
+    expect(approved.publicState!.effect).toEqual(before.effect);
+    expect(await pub()).toEqual(approved.publicState);
+    expect(await session()).toMatchObject({ reactionsEnabled: false, cheer: before.cheer, effect: before.effect });
+  });
+
   it("decisión igual al estado actual: éxito sin cambios", async () => {
     const { mod, session } = await setup();
     await mod("approve");

@@ -21,6 +21,10 @@ async function endedSession() {
   await db.doc(`sessions/${sid}/responses/activity-01__alice`).set({ uid: "alice", value: {}, createdAt: now, updatedAt: now });
   await db.doc(`sessions/${sid}/receipts/x__y`).set({ op: "submitResponse", createdAt: now });
   await rtdb.ref(`liveSessions/${sid}/presence/alice`).set(true);
+  // Rutas en vivo de la Entrega 4: un nodo por persona, solo enteros y cadenas fijas.
+  await rtdb.ref(`liveSessions/${sid}/reactions/alice`).set({ e: 2, at: 1_000 });
+  await rtdb.ref(`liveSessions/${sid}/status/alice`).set({ s: "perdido", h: 1, v: 0, at: 1_000 });
+  await rtdb.ref(`liveSessions/${sid}/claps/alice`).set({ c: 3, n: 4, at: 1_000 });
   const doc = (await db.doc(`sessions/${sid}`).get()).data()!;
   await handleControlSession(host, { requestId: rid(), sessionId: sid, expectedRevision: doc.revision, command: "end" } as never);
   return { ...s, hash: doc.joinCodeHash as string };
@@ -46,6 +50,28 @@ describe("deleteSession", () => {
     expect(await handleDeleteSession(host, { requestId, sessionId })).toEqual(r);
     const again = await deleteSessionData(sessionId);
     expect(again).toEqual({ sessionDocs: 0, rtdb: false, joinCode: false });
+  });
+
+  it("borra reactions, status y claps con el resto de liveSessions", async () => {
+    const { sessionId } = await endedSession();
+    const live = rtdb.ref(`liveSessions/${sessionId}`);
+    expect(Object.keys((await live.get()).val()).sort()).toEqual(["claps", "hostId", "members", "presence", "reactions", "status"]);
+    const r = await handleDeleteSession(host, { requestId: rid(), sessionId });
+    expect(r.counts.rtdb).toBe(true);
+    expect((await live.get()).exists()).toBe(false);
+    for (const path of ["reactions/alice", "status/alice", "claps/alice"]) {
+      expect((await live.child(path).get()).val()).toBeNull();
+    }
+  });
+
+  it("decide `rtdb` leyendo solo hostId, y aun sin él borra el subárbol entero", async () => {
+    const { sessionId } = await endedSession();
+    const live = rtdb.ref(`liveSessions/${sessionId}`);
+    await live.child("hostId").remove();
+    expect((await live.get()).exists()).toBe(true);
+    const counts = await deleteSessionData(sessionId);
+    expect(counts.rtdb).toBe(false);
+    expect((await live.get()).exists()).toBe(false);
   });
 
   it("rechaza sesión en vivo, participante y sesión inexistente", async () => {

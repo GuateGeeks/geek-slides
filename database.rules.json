@@ -18,7 +18,7 @@
           ".read": "auth != null && root.child('liveSessions').child($sid).child('hostId').val() === auth.uid",
           "$uid": {
             "$connId": {
-              ".write": "auth != null && auth.uid === $uid && root.child('liveSessions').child($sid).child('members').child($uid).val() === true",
+              ".write": "auth != null && auth.uid === $uid && root.child('liveSessions').child($sid).child('members').child($uid).val() === true && (!newData.exists() || ($connId.matches(/^[0-9a-f][0-9a-f]$/) && newData.getPriority() === null && newData.child('connectedAt').getPriority() === null))",
               ".validate": "newData.hasChildren(['connectedAt'])",
               "connectedAt": {
                 ".validate": "newData.isNumber()"
@@ -26,6 +26,64 @@
               "$other": {
                 ".validate": false
               }
+            }
+          }
+        },
+        "reactions": {
+          ".read": "auth != null && root.child('liveSessions').child($sid).child('hostId').val() === auth.uid",
+          ".write": "auth != null && !newData.exists() && root.child('liveSessions').child($sid).child('hostId').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('liveSessions').child($sid).child('members').child($uid).val() === true && newData.hasChildren(['e', 'at']) && newData.getPriority() === null && newData.child('e').getPriority() === null && newData.child('at').getPriority() === null && newData.child('e').isNumber() && newData.child('at').val() === now && (!data.exists() || data.child('at').val() + 700 <= now)",
+            "e": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4 && newData.val() % 1 === 0"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "status": {
+          ".read": "auth != null && root.child('liveSessions').child($sid).child('hostId').val() === auth.uid",
+          ".write": "auth != null && !newData.exists() && root.child('liveSessions').child($sid).child('hostId').val() === auth.uid",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && root.child('liveSessions').child($sid).child('members').child($uid).val() === true && newData.hasChildren(['s', 'h', 'v', 'at']) && newData.getPriority() === null && newData.child('s').getPriority() === null && newData.child('h').getPriority() === null && newData.child('v').getPriority() === null && newData.child('at').getPriority() === null && newData.child('s').isString() && newData.child('h').isNumber() && newData.child('v').isNumber() && newData.child('at').val() === now && (!data.exists() || data.child('at').val() + 1000 <= now)",
+            "s": {
+              ".validate": "newData.isString() && (newData.val() === 'pregunta' || newData.val() === 'perdido' || newData.val() === 'listo' || newData.val() === 'ninguno')"
+            },
+            "h": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 199 && newData.val() % 1 === 0"
+            },
+            "v": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 199 && newData.val() % 1 === 0"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "claps": {
+          ".read": "auth != null && root.child('liveSessions').child($sid).child('hostId').val() === auth.uid",
+          ".write": "auth != null && !newData.exists() && root.child('liveSessions').child($sid).child('hostId').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('liveSessions').child($sid).child('members').child($uid).val() === true && newData.hasChildren(['c', 'n', 'at']) && newData.getPriority() === null && newData.child('c').getPriority() === null && newData.child('n').getPriority() === null && newData.child('at').getPriority() === null && newData.child('c').isNumber() && newData.child('n').isNumber() && newData.child('at').val() === now && (!data.exists() || data.child('at').val() + 300 <= now)",
+            "c": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000000000 && newData.val() % 1 === 0"
+            },
+            "n": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 8 && newData.val() % 1 === 0"
+            },
+            "at": {
+              ".validate": "newData.isNumber() && newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
             }
           }
         }

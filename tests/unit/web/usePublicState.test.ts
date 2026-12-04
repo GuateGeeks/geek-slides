@@ -37,6 +37,9 @@ const s = (revision: number): PublicState => ({
   results: null,
   teams: null,
   scoreboard: null,
+  reactionsEnabled: true,
+  cheer: null,
+  effect: null,
   updatedAt: "2026-01-01T00:00:00.000Z",
 });
 const snap = (data: PublicState | null, fromCache = false) => ({

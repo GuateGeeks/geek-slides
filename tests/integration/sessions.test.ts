@@ -28,6 +28,15 @@ describe("createSession", () => {
       .rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
   });
 
+  it("una sesión nueva publica reactionsEnabled: true, cheer: null, effect: null", async () => {
+    const { s } = await newSession();
+    const fresh = { reactionsEnabled: true, cheer: null, effect: null };
+    const pub = (await db.doc(`sessions/${s.sessionId}/public/state`).get()).data()!;
+    expect(pub).toMatchObject(fresh);
+    expect(pub.slide).toBeNull();
+    expect((await db.doc(`sessions/${s.sessionId}`).get()).data()).toMatchObject(fresh);
+  });
+
   it("autoApproveText viene de settings de la presentación; sin settings es false", async () => {
     const file = loadDemo();
     file.presentationId = "demo-auto";

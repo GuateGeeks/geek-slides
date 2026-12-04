@@ -160,6 +160,29 @@ describe("formTeams", () => {
     expect(next.publicState.teams?.map((t) => t.id)).toEqual(["t1", "t2", "t3"]);
   });
 
+  it("conserva cheer, effect y reactionsEnabled", async () => {
+    const { sessionId } = await teamSession(3, 3);
+    let rev = 0;
+    const ctl = async (cmd: Record<string, unknown>) => {
+      const r = await handleControlSession(host, { requestId: rid(), sessionId, expectedRevision: rev, ...cmd } as never);
+      rev = r.revision;
+      return r;
+    };
+    await ctl({ command: "start" });
+    await ctl({ command: "setReactions", enabled: false });
+    await ctl({ command: "celebrate" });
+    const before = (await ctl({ command: "startCheer", seconds: 30 })).publicState;
+    expect(before).toMatchObject({ reactionsEnabled: false, cheer: { totalSec: 30 }, effect: { kind: "confetti" } });
+
+    const out = await form(sessionId, rev);
+    expect(out.publicState).toMatchObject({ revision: rev + 1, teams: expect.any(Array) });
+    expect(out.publicState.reactionsEnabled).toBe(false);
+    expect(out.publicState.cheer).toEqual(before.cheer);
+    expect(out.publicState.effect).toEqual(before.effect);
+    expect(await publicDoc(sessionId)).toEqual(out.publicState);
+    expect(await sessionDoc(sessionId)).toMatchObject({ reactionsEnabled: false, cheer: before.cheer, effect: before.effect });
+  });
+
   it("formTeamsSchema valida la entrada", () => {
     const base = { requestId: rid(), sessionId: "s1", expectedRevision: 0 };
     expect(formTeamsSchema.safeParse(base).success).toBe(true);

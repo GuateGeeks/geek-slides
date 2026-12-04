@@ -54,6 +54,9 @@ const base: PublicState = {
   results: null,
   teams: null,
   scoreboard: null,
+  reactionsEnabled: true,
+  cheer: null,
+  effect: null,
   updatedAt: "x",
 };
 const mc = (id = "a1", allowUpdate = false): NonNullable<PublicState["activity"]> => ({
@@ -143,6 +146,7 @@ describe("ParticipantPage", () => {
             { label: "Raro", url: "javascript:alert(1)" },
           ],
         },
+        geeky: null,
       },
     });
     setup();
@@ -165,7 +169,7 @@ describe("ParticipantPage", () => {
   });
 
   it("slide sin phone: «Mira la pantalla principal» bajo el título", () => {
-    show({ ...base, slide: { title: "Bienvenida", layout: "title", kicker: null, phone: null } });
+    show({ ...base, slide: { title: "Bienvenida", layout: "title", kicker: null, phone: null, geeky: null } });
     setup();
     const title = screen.getByRole("heading", { level: 1, name: "Bienvenida" });
     const hint = screen.getByText("Mira la pantalla principal");
@@ -174,7 +178,7 @@ describe("ParticipantPage", () => {
 
   it("slide con phone vacío (sin texto ni enlaces https) se trata como sin phone", () => {
     for (const phone of [{ body: null, links: [] }, { body: "  \n ", links: [{ label: "Inseguro", url: "http://example.com" }] }]) {
-      show({ ...base, slide: { title: "Bienvenida", layout: "title", kicker: null, phone } });
+      show({ ...base, slide: { title: "Bienvenida", layout: "title", kicker: null, phone, geeky: null } });
       setup();
       expect(screen.getByText("Mira la pantalla principal")).toBeTruthy();
       expect(screen.queryByRole("link")).toBeNull();
@@ -189,6 +193,9 @@ describe("ParticipantPage", () => {
     delete old.activityEndsAtMs;
     delete old.teams;
     delete old.scoreboard;
+    delete old.reactionsEnabled;
+    delete old.cheer;
+    delete old.effect;
     ownTeamId = "t1";
     show(old as PublicState);
     const { view } = setup();
@@ -277,6 +284,7 @@ describe("ParticipantPage", () => {
         layout: "content",
         kicker: null,
         phone: { body: 'Hola <img src="x" onerror="alert(1)"><script>alert(2)</script>\n\n<div onclick="alert(3)">mundo</div>', links: [] },
+        geeky: null,
       },
     });
     const { view } = setup();

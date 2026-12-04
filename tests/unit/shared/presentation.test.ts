@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, test } from "vitest";
-import { parsePresentation } from "../../../shared/src/index";
+import { describe, expect, it, test } from "vitest";
+import { GEEKY_SAY_MAX, GEEKY_SLIDE_ACTIONS, parsePresentation } from "../../../shared/src/index";
 
 const demo = JSON.parse(readFileSync("examples/presentacion-demo.json", "utf8"));
 
@@ -312,5 +312,98 @@ describe("team-vote y team-link en la presentación", () => {
     const bad3 = build("team-vote", true);
     bad3.slides[1].interaction.config.allowOwnTeam = "si";
     expect(parsePresentation(bad3).ok).toBe(false);
+  });
+});
+
+describe("campo geeky por slide", () => {
+  /** La demo con `geeky` en el slide `index`; `undefined` lo deja sin el campo. */
+  const withGeeky = (geeky: unknown, index = 0) => {
+    const p = structuredClone(demo) as any;
+    if (geeky === undefined) delete p.slides[index].geeky;
+    else p.slides[index].geeky = geeky;
+    return p;
+  };
+  const issues = (input: unknown): string[] => {
+    const r = parsePresentation(input);
+    if (r.ok) throw new Error("debía fallar");
+    return r.issues;
+  };
+
+  it("geeky ausente, solo action y con say son válidos; vale en cualquier slide", () => {
+    expect(parsePresentation(withGeeky(undefined)).ok).toBe(true);
+    const onlyAction = parsePresentation(withGeeky({ action: "greet" }));
+    expect(onlyAction.ok).toBe(true);
+    if (onlyAction.ok) expect(onlyAction.value.slides[0]!.geeky).toEqual({ action: "greet" });
+    const withSay = parsePresentation(withGeeky({ action: "idea", say: "¡Buena pregunta!" }));
+    expect(withSay.ok).toBe(true);
+    if (withSay.ok) expect(withSay.value.slides[0]!.geeky).toEqual({ action: "idea", say: "¡Buena pregunta!" });
+    // Con actividad, con `scoreboard` y en un slide vertical.
+    demo.slides.forEach((_s: unknown, i: number) => expect(parsePresentation(withGeeky({ action: "thinking", say: "Mmm…" }, i)).ok).toBe(true));
+    const board = structuredClone(demo) as any;
+    board.slides.push(
+      { id: "tabla", h: 4, v: 0, title: "Puntos", content: { type: "markdown", body: "" }, interaction: null, scoreboard: true, geeky: { action: "celebrate" } },
+      { id: "abajo", h: 4, v: 1, title: "Abajo", content: { type: "markdown", body: "" }, interaction: null, geeky: { action: "nod" } },
+    );
+    expect(parsePresentation(board).ok).toBe(true);
+    // `action` es obligatoria y `geeky` es un objeto.
+    expect(issues(withGeeky({ say: "Hola" })).join("\n")).toMatch(/^slides\[0\]\.geeky\.action: /m);
+    expect(issues(withGeeky({})).join("\n")).toMatch(/^slides\[0\]\.geeky\.action: /m);
+    expect(issues(withGeeky(null)).join("\n")).toMatch(/^slides\[0\]\.geeky: /m);
+    expect(issues(withGeeky("greet")).join("\n")).toMatch(/^slides\[0\]\.geeky: /m);
+    expect(issues(withGeeky({ action: "greet", say: 5 })).join("\n")).toMatch(/^slides\[0\]\.geeky\.say: /m);
+  });
+
+  it("geeky.say: 90 unidades pasa y 91 falla con «no puede superar 90 caracteres»", () => {
+    expect(GEEKY_SAY_MAX).toBe(90);
+    expect(parsePresentation(withGeeky({ action: "greet", say: "a".repeat(90) })).ok).toBe(true);
+    expect(issues(withGeeky({ action: "greet", say: "a".repeat(91) }))).toEqual(["slides[0].geeky.say: no puede superar 90 caracteres"]);
+    // Unidades UTF-16, no puntos de código (que es lo que cuenta `.max()` de Zod): 45 emoji de dos unidades caben; 46 no.
+    expect(parsePresentation(withGeeky({ action: "greet", say: "🎉".repeat(45) })).ok).toBe(true);
+    expect(issues(withGeeky({ action: "greet", say: "🎉".repeat(46) }))).toEqual(["slides[0].geeky.say: no puede superar 90 caracteres"]);
+    expect(issues(withGeeky({ action: "greet", say: `${"a".repeat(89)}🎉` }))).toEqual(["slides[0].geeky.say: no puede superar 90 caracteres"]);
+    expect(issues(withGeeky({ action: "greet", say: "🎉".repeat(91) }))).toEqual(["slides[0].geeky.say: no puede superar 90 caracteres"]);
+    expect(issues(withGeeky({ action: "greet", say: "" }))).toContain("slides[0].geeky.say: debe tener al menos 1 carácter(es)");
+  });
+
+  it("geeky.say en blanco → «no puede estar en blanco»; con salto de línea, tabulador o U+2028 → «debe ser una sola línea, sin caracteres de control»", () => {
+    expect(issues(withGeeky({ action: "greet", say: "   " }))).toEqual(["slides[0].geeky.say: no puede estar en blanco"]);
+    const oneLine = "slides[0].geeky.say: debe ser una sola línea, sin caracteres de control";
+    for (const say of ["Hola\nmundo", "Hola\tmundo", "Hola\u2028mundo", "Hola\u2029mundo", "Hola\rmundo", "Hola\u0000", "Hola\u007f", "Hola\u0085mundo"]) {
+      expect(issues(withGeeky({ action: "greet", say }))).toEqual([oneLine]);
+    }
+    // Un salto de línea solo es las dos cosas a la vez.
+    expect(issues(withGeeky({ action: "greet", say: "\n" })).sort()).toEqual(["slides[0].geeky.say: no puede estar en blanco", oneLine].sort());
+    // Acentos, signos, emoji y espacios de no separación no son caracteres de control.
+    expect(parsePresentation(withGeeky({ action: "greet", say: "¿Listos? ¡Vamos! 🎉 «sí» — ñ\u00a0ü" })).ok).toBe(true);
+    // El texto se guarda tal cual: no se recorta.
+    const padded = parsePresentation(withGeeky({ action: "greet", say: " Hola " }));
+    expect(padded.ok).toBe(true);
+    if (padded.ok) expect(padded.value.slides[0]!.geeky).toEqual({ action: "greet", say: " Hola " });
+  });
+
+  it("geeky.action desconocida → issue en slides[0].geeky.action con «acción de Geeky desconocida»", () => {
+    for (const action of ["nope", "idle", "adjust", "polish", "sleep", "Greet", "", 3, null]) {
+      expect(issues(withGeeky({ action }))).toEqual(["slides[0].geeky.action: acción de Geeky desconocida"]);
+    }
+    expect(issues(withGeeky({ action: "nope" }, 2))).toEqual(["slides[2].geeky.action: acción de Geeky desconocida"]);
+  });
+
+  it("geeky con una llave de más es inválido", () => {
+    const found = issues(withGeeky({ action: "greet", mood: "happy" }));
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(/^slides\[0\]\.geeky: /);
+    expect(found[0]).toContain("mood");
+    expect(found[0]).not.toMatch(/unrecognized|invalid|expected/i);
+    expect(parsePresentation(withGeeky({ action: "greet", say: "Hola", ttlMs: 1 })).ok).toBe(false);
+  });
+
+  it("los 38 ids de GEEKY_SLIDE_ACTIONS son válidos", () => {
+    expect(GEEKY_SLIDE_ACTIONS).toHaveLength(38);
+    expect(new Set(GEEKY_SLIDE_ACTIONS).size).toBe(38);
+    for (const action of GEEKY_SLIDE_ACTIONS) {
+      const r = parsePresentation(withGeeky({ action }));
+      expect(r.ok, action).toBe(true);
+      if (r.ok) expect(r.value.slides[0]!.geeky).toEqual({ action });
+    }
   });
 });

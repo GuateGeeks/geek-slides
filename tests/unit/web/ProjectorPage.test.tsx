@@ -54,7 +54,7 @@ const activity = { id: "a1", type: "multiple-choice", prompt: "¿Cuál?", config
 const base: PublicState = {
   sessionId: "S1", status: "live", currentSlideId: "s2", horizontalIndex: 1, verticalIndex: 0, fragmentIndex: -1,
   activityId: "a1", activityPhase: "open", revision: 3, resultsVisible: false, liveResults: false,
-  activity, results: null, updatedAt: "x",
+  activity, results: null, reactionsEnabled: true, cheer: null, effect: null, updatedAt: "x",
 } as PublicState;
 const rec = (id: string, value: unknown, moderation: string | null = null) => ({ id, value, moderation, updatedAtMs: 1 });
 const published = { type: "multiple-choice", respondents: 5, counts: { o1: 5, o2: 0 } };
@@ -222,7 +222,7 @@ describe("ProjectorPage", () => {
   });
   it("estado público antiguo (sin slide/timer/teams/scoreboard) renderiza sin errores (Review Focus 1)", () => {
     const old = { ...base, resultsVisible: true, results: published } as Record<string, unknown>;
-    for (const k of ["slide", "timer", "activityEndsAtMs", "teams", "scoreboard"]) delete old[k];
+    for (const k of ["slide", "timer", "activityEndsAtMs", "teams", "scoreboard", "reactionsEnabled", "cheer", "effect"]) delete old[k];
     hookValue = { state: old as unknown as PublicState, connection: "live", error: null, retry: () => undefined };
     const { rerender } = renderPage();
     expect(screen.getByTestId("deck")).toBeTruthy();
@@ -331,7 +331,7 @@ describe("ProjectorPage", () => {
       activityPhase: "none",
       activity: null,
       teams,
-      slide: { title: "Tabla de puntos", layout: "content", kicker: null, phone: null },
+      slide: { title: "Tabla de puntos", layout: "content", kicker: null, phone: null, geeky: null },
       scoreboard: { individuals: [{ name: "Ana", points: 30 }], teams: [{ teamId: "t1", average: 30, members: 1 }], maxPoints: 30 },
     });
     renderPage();

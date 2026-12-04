@@ -3,6 +3,7 @@ import "../locale";
 import type { ErrorCode } from "../errors";
 import { idSchema } from "../ids";
 import type { Interaction } from "../interactions/types";
+import { CHEER_MAX_SECONDS, CHEER_MIN_SECONDS } from "../live";
 import type { Slide } from "../schema/presentation";
 import { orderSlides } from "./slides";
 import type { SessionState } from "./types";
@@ -21,6 +22,11 @@ export const commandSchema = z.discriminatedUnion("command", [
   z.strictObject({ command: z.literal("startTimer"), seconds: z.number().int().min(5).max(7200) }),
   z.strictObject({ command: z.literal("stopTimer") }),
   z.strictObject({ command: z.literal("end") }),
+  z.strictObject({ command: z.literal("setReactions"), enabled: z.boolean() }),
+  z.strictObject({ command: z.literal("startCheer"), seconds: z.number().int().min(CHEER_MIN_SECONDS).max(CHEER_MAX_SECONDS) }),
+  z.strictObject({ command: z.literal("stopCheer") }),
+  z.strictObject({ command: z.literal("clearCheer") }),
+  z.strictObject({ command: z.literal("celebrate") }),
 ]);
 
 export type Command = z.infer<typeof commandSchema>;
@@ -35,6 +41,7 @@ const invalid = (message: string) => fail("INVALID_ARGUMENT", message);
 /**
  * Estado resultante de ubicarse en un slide: abre su actividad (si tiene) y oculta resultados si cambia.
  * Un quiz con la respuesta ya revelada entra cerrado: nadie puede responder después de ver la correcta.
+ * El aplausómetro pertenece al slide donde se lanzó: no sigue en el siguiente.
  */
 function enterSlide(state: SessionState, slide: Slide, nowMs: number): SessionState {
   const activityId = slide.interaction?.id ?? null;
@@ -49,6 +56,7 @@ function enterSlide(state: SessionState, slide: Slide, nowMs: number): SessionSt
     phase: activityId ? (opens ? "open" : "closed") : "none",
     openedAtMs: opens ? nowMs : null,
     resultsVisible: activityId !== null && activityId === state.activityId ? state.resultsVisible : false,
+    cheer: null,
   };
 }
 
@@ -68,7 +76,7 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
     recomputeScoreboard,
   });
 
-  if (state.status === "lobby" && cmd.command !== "start" && cmd.command !== "setLiveResults" && cmd.command !== "setAutoApprove" && cmd.command !== "setScoreboardNames" && cmd.command !== "startTimer" && cmd.command !== "stopTimer" && cmd.command !== "end") {
+  if (state.status === "lobby" && cmd.command !== "start" && cmd.command !== "setLiveResults" && cmd.command !== "setAutoApprove" && cmd.command !== "setScoreboardNames" && cmd.command !== "startTimer" && cmd.command !== "stopTimer" && cmd.command !== "end" && cmd.command !== "setReactions") {
     return invalid("La sesión no ha iniciado");
   }
 
@@ -97,7 +105,8 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
       if (!state.activityId) return invalid("Este slide no tiene actividad");
       if (state.phase !== "closed") return invalid("La actividad ya está abierta");
       if (state.resultsVisible && isQuiz(state, slides)) return invalid("Oculta los resultados antes de reabrir el quiz");
-      return next({ phase: "open", openedAtMs: nowMs }, false);
+      // El medidor no puede tapar una entrada.
+      return next({ phase: "open", openedAtMs: nowMs, cheer: null }, false);
     case "closeActivity":
       if (state.phase !== "open") return invalid("No hay una actividad abierta");
       return next({ phase: "closed" }, state.resultsVisible);
@@ -134,7 +143,23 @@ export function applyCommand(state: SessionState, slides: Slide[], cmd: Command,
       if (state.timerEndsAtMs === null) return invalid("No hay un cronómetro en curso");
       return next({ timerEndsAtMs: null, timerTotalSec: null }, false);
     case "end":
-      return next({ status: "ended", phase: state.activityId ? "closed" : "none" }, state.resultsVisible);
+      return next({ status: "ended", phase: state.activityId ? "closed" : "none", cheer: null }, state.resultsVisible);
+    case "setReactions":
+      return next({ reactionsEnabled: cmd.enabled }, false);
+    case "startCheer":
+      if (state.phase === "open") return invalid("Cierra la actividad antes de lanzar el aplausómetro");
+      // `id` es la revisión que deja este comando: única y creciente dentro de la sesión.
+      return next({ cheer: { id: state.revision + 1, endsAtMs: nowMs + cmd.seconds * 1000, totalSec: cmd.seconds } }, false);
+    case "stopCheer":
+      if (state.cheer === null) return invalid("No hay un aplausómetro en pantalla");
+      // Ya vencido: se acepta sin cambio, como `stopTimer` con un cronómetro vencido. En curso: termina ya y sigue en pantalla con su pico.
+      if (state.cheer.endsAtMs <= nowMs) return next({}, false);
+      return next({ cheer: { ...state.cheer, endsAtMs: nowMs } }, false);
+    case "clearCheer":
+      if (state.cheer === null) return invalid("No hay un aplausómetro en pantalla");
+      return next({ cheer: null }, false);
+    case "celebrate":
+      return next({ effect: { id: state.revision + 1, kind: "confetti", atMs: nowMs } }, false);
   }
 }
 

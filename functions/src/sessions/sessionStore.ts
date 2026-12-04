@@ -1,4 +1,4 @@
-import type { Slide, SessionState, Team } from "@geek-slides/shared";
+import type { CheerState, EffectState, Slide, SessionState, Team } from "@geek-slides/shared";
 import type { Transaction } from "firebase-admin/firestore";
 import { db, Timestamp } from "../lib/admin";
 import { fail } from "../lib/callable";
@@ -35,6 +35,10 @@ export function sessionStateFromDoc(data: FirebaseFirestore.DocumentData): Sessi
     teamsFormed: data.teamsFormed ?? false,
     revealedActivityIds: (data.revealedActivityIds as string[] | undefined) ?? [],
     scoreboardNames: data.scoreboardNames ?? false,
+    // Un documento escrito antes de la Entrega 4 no trae estos tres: reacciones encendidas, sin aplausómetro ni efecto.
+    reactionsEnabled: data.reactionsEnabled ?? true,
+    cheer: (data.cheer as CheerState | null | undefined) ?? null,
+    effect: (data.effect as EffectState | null | undefined) ?? null,
   };
 }
 

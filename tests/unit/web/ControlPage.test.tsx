@@ -99,6 +99,9 @@ const base: PublicState = {
   results: null,
   teams: null,
   scoreboard: null,
+  reactionsEnabled: true,
+  cheer: null,
+  effect: null,
   updatedAt: "x",
 };
 const show = (over: Partial<PublicState> = {}) => {

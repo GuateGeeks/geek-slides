@@ -17,7 +17,9 @@ export async function deleteSessionData(sessionId: string): Promise<DeleteCounts
   // Orden: RTDB, código y, al final, el documento de sesión (recursiveDelete lo borra el último):
   // mientras exista, sirve de marca para reintentar tras un fallo parcial.
   const live = rtdb.ref(`liveSessions/${sessionId}`);
-  const hadLive = (await live.get()).exists();
+  // `hostId` lo escribe `createSession`: basta para saber si había datos en vivo sin descargar el subárbol entero
+  // (presencia, reacciones, estados y aplausos de toda la sala).
+  const hadLive = (await live.child("hostId").get()).exists();
   await live.remove();
 
   let joinCode = false;
