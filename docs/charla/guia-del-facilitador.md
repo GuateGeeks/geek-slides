@@ -21,6 +21,12 @@ Esta guía está pensada para quien conduce el taller por primera vez. Adapta el
 | Cronómetro visible en proyector y teléfonos; reloj de ritmo («Vas en 37 min · plan 35») | Panel |
 | Comparar la confianza del inicio con la del cierre | Proyector |
 | Reporte de la sesión y exportación CSV/JSON | `/reports` |
+| **Geeky**, la mascota de GuateGeeks, acompaña: aparece mientras carga la página, en las salas de espera, al confirmar una respuesta, en el veredicto del quiz, en los errores y en el cierre | Teléfono y proyector |
+| **Reacciones:** cinco emoji fijos, sin texto, que flotan en la pantalla grande | Teléfono → proyector |
+| **Estado rápido:** «Tengo una pregunta», «Me perdí» o «Listo» | Teléfono → panel (solo conteos) |
+| **Aplausómetro:** un botón gigante de aplauso durante 10 o 20 segundos y un medidor con el pico de la ronda | Panel → teléfono → proyector |
+| **«Celebrar»:** confeti, una vez, en el proyector y en los teléfonos | Panel |
+| Tabla de puntos también en el teléfono, con el equipo de la persona marcado «Tu equipo» | Teléfono |
 
 **Sigue siendo externo** (la app solo pone un botón que lo abre en otra pestaña):
 
@@ -33,13 +39,15 @@ Esta guía está pensada para quien conduce el taller por primera vez. Adapta el
 
 La disponibilidad, los límites, las cuentas que piden, el idioma y su funcionamiento en Guatemala **pueden cambiar**: compruébalos en Android y en iPhone antes del evento. Esta guía no da cifras de planes gratuitos a propósito; que una herramienta tenga versión gratuita no significa que todas sus funciones lo sean. Nadie debe tener que comprar ni instalar nada para participar.
 
-**No existe** un «pasaporte digital» con progreso y retos: era una idea futura del documento original. La tabla de puntos de los quiz y el voto por equipos son lo único que puntúa dentro de la app; la rúbrica del jurado va en papel (sección 6).
+**No existe** un «pasaporte digital» con progreso y retos: era una idea futura del documento original. La tabla de puntos de los quiz y el voto por equipos son lo único que puntúa dentro de la app; la rúbrica del jurado va en papel (sección 6). El Aplausómetro **no puntúa**: su pico no se guarda, no suma a ningún equipo y no decide nada.
+
+Geeky es compañía, no un canal de avisos: lo que dice en su globo lo dice también un texto al lado. Si no se mueve o no aparece, no se pierde ninguna instrucción (sección 8).
 
 ## 2. Las tres pantallas
 
-- **Proyector** (`/present/<sesión>`): el slide en grande, una idea por pantalla. Abajo, siempre, la dirección, el código y un QR pequeño. Arriba a la derecha, el cronómetro: se pone ámbar con 2 minutos o menos, rojo al final y muestra «¡Tiempo!». Los resultados aparecen al publicarlos.
-- **Teléfono**: el título del slide, las instrucciones paso a paso, los botones a herramientas externas y, debajo, la pregunta del momento. Cuando hay equipos, arriba aparece el equipo de la persona y la tarjeta «Tu misión». En los slides sin nada que hacer dice «Mira la pantalla principal».
-- **Panel del presentador** (`/control/<sesión>`, en tu laptop o tableta, **no** en el proyector): slide actual y siguiente, **Notas privadas** con el guion de cada slide, la actividad con sus botones, moderación, el cronómetro, el ritmo, la lista de slides con su minuto planificado y la tarjeta de equipos.
+- **Proyector** (`/present/<sesión>`): el slide en grande, una idea por pantalla. Abajo, siempre, la dirección, el código y un QR pequeño. Arriba a la derecha, el cronómetro: se pone ámbar con 2 minutos o menos, rojo al final y muestra «¡Tiempo!». Los resultados aparecen al publicarlos. A la **izquierda** hay un carril por donde flotan las reacciones (mientras están encendidas, el slide se corre un poco para dejarlo libre: nunca cruzan el texto). **Geeky** va a la **derecha** del slide o, cuando no cabe, hay resultados o hay medidor, **en la barra** inferior; en los slides que lo traen en el JSON hace un gesto y dice una frase corta al entrar. El medidor del Aplausómetro, cuando lo lanzas, ocupa la quinta parte inferior de la pantalla.
+- **Teléfono**: el título del slide, las instrucciones paso a paso, los botones a herramientas externas y, debajo, la pregunta del momento. Cuando hay equipos, arriba aparece el equipo de la persona y la tarjeta «Tu misión». En los slides sin nada que hacer dice «Mira la pantalla principal». Con la sesión en vivo, abajo queda la **barra de reacciones** (Aplauso, Me encanta, Me da risa, Me sorprende, Buenísimo): **no aparece mientras se responde** una actividad abierta, ni durante un Aplausómetro, ni en la sala de espera. Al final de la página está **«Avisar al presentador»**, con «Tengo una pregunta», «Me perdí» y «Listo»: se marca uno, vale para el slide en que se marcó y se suelta solo al cambiar de slide. En el slide de la tabla de puntos el teléfono muestra la misma tabla.
+- **Panel del presentador** (`/control/<sesión>`, en tu laptop o tableta, **no** en el proyector): slide actual y siguiente, **Notas privadas** con el guion de cada slide, la actividad con sus botones, moderación, el cronómetro, el ritmo, la lista de slides con su minuto planificado y la tarjeta de equipos. En el lateral, debajo de Cronómetro y solo con la sesión en vivo, están **«Momentos»** («Aplausómetro 10 s», «Aplausómetro 20 s», «Terminar ahora», «Quitar medidor» y «Celebrar») y **«Estado de la sala»** (cuántas personas marcaron cada aviso en el slide actual, y «Limpiar»). En la tarjeta de la actividad, junto a los otros interruptores, la casilla **«Reacciones en el proyector»**.
 
 Gestos que vas a repetir:
 
@@ -47,6 +55,10 @@ Gestos que vas a repetir:
 - **La actividad se abre sola** al llegar a su slide. «Cerrar actividad» la detiene; «Publicar resultados» la muestra en el proyector y en los teléfonos. Con «Resultados en vivo en el proyector» encendido (viene así), lo publicado se actualiza solo.
 - **Quiz:** el quiz se abre al llegar al slide, sin límite propio. Lee la pregunta y pulsa **«Iniciar 0:30»** en Cronómetro: la cuenta atrás de 30 segundos aparece en el proyector y en los teléfonos. Publicar los resultados **cierra** el quiz solo y cada teléfono ve «¡Correcto!» o «La respuesta era …». Si vuelves a un quiz ya publicado, entra cerrado (nadie puede responder después de ver la correcta).
 - **Cronómetro:** en los slides con tiempo sugerido verás «Iniciar m:ss»; también hay 1, 2, 5 y 10 minutos y «Detener». **Sigue corriendo aunque cambies de slide** (los bloques de trabajo lo aprovechan).
+- **Aplausómetro** (en «Momentos»): «Aplausómetro 10 s» (o «20 s») pone en cada teléfono un botón gigante, «¡Aplaude!», y en el proyector un medidor que sube con los toques de la sala y marca el pico de la ronda. Al acabarse el tiempo, o con «Terminar ahora», el botón desaparece de los teléfonos y el pico **se queda en pantalla** hasta que pulses **«Quitar medidor»** o cambies de slide. No se puede lanzar con una actividad abierta (el botón sale deshabilitado). Como tapa la parte baja del slide, lánzalo en slides con poco texto. Es independiente del cronómetro.
+- **«Celebrar»** (en «Momentos»): confeti una sola vez en el proyector y en todos los teléfonos. Solo con la sesión en vivo.
+- **Reacciones:** vienen encendidas. La casilla «Reacciones en el proyector» las apaga (dejan de verse y la barra desaparece de los teléfonos) y las vuelve a encender.
+- **Estado de la sala:** tres conteos del slide actual. «Limpiar» los pone a cero y suelta lo que cada persona tenía marcado.
 
 ## 3. Lista de preparación
 
@@ -60,6 +72,7 @@ Gestos que vas a repetir:
 - [ ] Preparar el kit digital (plantilla de prompt, ejemplos, lista de herramientas, guía breve de verificación y privacidad, misiones adicionales y un formulario de retroalimentación si se quiere), con enlace corto y QR. No incluir datos personales de asistentes.
 - [ ] Confirmar jurado y reconocimientos; imprimir la hoja del jurado (sección 6), una por jurado.
 - [ ] Personal: una persona facilitadora principal y dos de apoyo.
+- [ ] Con quien administra el sitio: **desplegar** esta versión (Geeky, reacciones, Aplausómetro) siguiendo el orden de la sección [«Despliegue de la Entrega 4» del README](../../README.md#despliegue-de-la-entrega-4): primero las reglas de la base de datos, después las funciones, después la web, sin ninguna sesión en vivo. **Solo entonces**, desde una pestaña recargada, **volver a importar** `presentaciones/ia-en-tus-manos.json`: los gestos y las frases de Geeky van en el JSON, y una presentación importada antes no los trae.
 
 ### El día antes o la mañana del evento
 
@@ -67,6 +80,8 @@ Gestos que vas a repetir:
 - [ ] **Ensayo con 2–3 teléfonos:** crea una sesión de prueba, únete desde los teléfonos y recorre todo el mazo: responde cada tipo de actividad, pulsa «Formar equipos», entrega un enlace, vota y mira la tabla de puntos. Finaliza y borra esa sesión de prueba desde su reporte.
 - [ ] Wi-Fi probado con al menos 40 teléfonos a la vez y una conexión de respaldo.
 - [ ] Proyector: en la computadora del proyector, pulsa «Abrir proyector» en el panel (o abre `/present/<sesión>` con la misma cuenta) y ponlo en **pantalla completa**. Comprueba que el texto se lee desde el fondo de la sala y que el QR se escanea desde las primeras filas.
+- [ ] **En la computadora del proyector** (la misma que se usará ese día, con su navegador): abre una sesión de prueba, manda las **cinco reacciones** desde un teléfono y comprueba que **salen en color**. Si alguna sale como un dibujo de contorno en blanco y negro, a esa máquina le falta una fuente de emoji en color: prueba con otro navegador o con otra computadora. En esa misma sesión lanza un **«Aplausómetro 10 s»** y pulsa **«Celebrar»**.
+- [ ] Ensaya con la sala **iluminada como estará** durante el evento: los colores, las reacciones y el medidor deben leerse desde el fondo con esa luz.
 - [ ] Panel en otro dispositivo (laptop o tableta), con las notas visibles.
 - [ ] Electricidad y cargadores al alcance; una mesa o zona por equipo con su nombre (Emprende, Antiestafas, Turismo, Aprende, Residuos, Entrevista, Convivencia, Comunidad).
 - [ ] Nombre de la red Wi-Fi escrito también en un cartel o pizarra (la sala de espera del proyector no lo muestra).
@@ -128,27 +143,39 @@ Las notas de cada slide (en el panel) traen el guion, qué pulsar y el plan B. A
 | 87 | Qué entregan | Póster, fuente, riesgo, pitch | Siguiente |
 | 89 | Cómo se valora: 20 puntos | Rúbrica y voto del público | Siguiente |
 | **90** | **Investigar (90–115)** | | |
-| 90 | Investigar e idear | Trabajo en equipo | Iniciar 25:00 |
+| 90 | Investigar e idear | Trabajo en equipo | Iniciar 25:00 · mirar «Estado de la sala» cada pocos minutos |
 | 105 | ¿Cómo va tu equipo? | Pulso (el cronómetro sigue) | Mirar resultados en el panel; enviar apoyo |
 | **115** | **Crear (115–140)** | | |
-| 115 | Crear el póster | Canva o tarjeta de texto | Iniciar 25:00 |
+| 115 | Crear el póster | Canva o tarjeta de texto | Iniciar 25:00 · mirar «Estado de la sala» cada pocos minutos |
 | 125 | Prepara tu pitch | Guion de 60 s (el cronómetro sigue) | Siguiente |
 | 132 | Entreguen su póster | Enlace por equipo (el cronómetro sigue) | Moderación: abrir y aprobar cada enlace · Publicar |
 | **140** | **Presentaciones (140–156)** | | |
-| 140 | 60 segundos por equipo | Ocho pitches; el jurado puntúa | Iniciar 1:00 por cada equipo |
+| 140 | 60 segundos por equipo | Ocho pitches; el jurado puntúa; aplauso medido tras cada uno | Por cada equipo: Iniciar 1:00 · al terminar, «Aplausómetro 10 s» · comentar el pico · «Quitar medidor» |
 | **156** | **Votación (156–165)** | | |
 | 156 | Vota por tu favorita | Voto entre equipos | Publicar resultados |
-| 160 | Tabla de puntos de los quiz | Mejores 5 («Participante N») y promedio por equipo | Revisar la vista previa · «Mostrar alias en la tabla del proyector» si todos son apropiados · Actualizar tabla si hace falta |
-| 161 | Reconocimientos | Jurado y público | Siguiente |
+| 160 | Tabla de puntos de los quiz | Mejores 5 («Participante N») y promedio por equipo; Geeky celebra solo al aparecer la tabla | Revisar la vista previa · «Mostrar alias en la tabla del proyector» si todos son apropiados · Actualizar tabla si hace falta |
+| 161 | Reconocimientos | Jurado y público | «Celebrar» al anunciar cada reconocimiento · Siguiente |
 | **165** | **Cierre (165–180)** | | |
 | 165 | Tu confianza ahora | Escala comparada con el minuto 7 | Publicar resultados |
 | 168 | ¿Qué te llevas? | Texto libre | Aprobar 4–6 · Publicar |
 | 172 | ¿Qué tal estuvo? | Escala 1–5 | Publicar es opcional |
 | 174 | Una sugerencia | Texto libre (se revisa después) | Nada |
 | 176 | Llévate el kit | Plantilla, pasos y enlaces en el teléfono | Siguiente |
-| 179 | La IA, en tus manos | Cierre | Finalizar sesión cuando ya no esperes respuestas |
+| 179 | La IA, en tus manos | Cierre | «Celebrar» una vez · Finalizar sesión cuando ya no esperes respuestas |
 
 **Si vas atrasado** (el reloj de ritmo lo dice): recorta explicaciones, no actividades. Lo primero que se puede acortar: las lecturas en voz alta de los textos libres, el slide «¿Cuántos adivinó?» y la sugerencia final. No recortes el tiempo de trabajo en equipo ni las presentaciones.
+
+### Momentos: Aplausómetro, «Celebrar» y «Estado de la sala»
+
+- **Min 140 (`pitches`), por cada equipo:**
+  1. **«Iniciar 1:00»** y el equipo presenta.
+  2. Al terminar, **«Aplausómetro 10 s»**: los teléfonos muestran el botón de aplauso y el proyector el medidor.
+  3. Comenta el pico como «cuánto ruido hicimos». **No es un puntaje ni decide nada**: no es un voto, no se guarda y no se compara entre equipos como resultado. Decide el jurado con su hoja (sección 6); el reconocimiento del público sale del voto del minuto 156.
+  4. **«Quitar medidor»** y pasa al siguiente equipo.
+- **Min 160 (`puntos`):** Geeky celebra solo al aparecer la tabla; no hay que pulsar nada para eso. Los teléfonos ven la misma tabla con su equipo marcado.
+- **Min 161 (`reconocimientos`):** **«Celebrar»** al anunciar cada reconocimiento.
+- **Min 179 (`cierre`):** **«Celebrar»** una vez, antes de finalizar la sesión.
+- **Bloques de trabajo (min 90 y 115):** mira **«Estado de la sala»** cada pocos minutos. «Listo» te dice cuánta gente terminó; «Me perdí», que hay a quién acercarse. El panel muestra cuántas personas, no quiénes: pide a las personas de apoyo que recorran las mesas. Los conteos son del slide actual y vuelven a cero al cambiar de slide.
 
 ## 5. Moderación
 
@@ -158,6 +185,8 @@ Las notas de cada slide (en el panel) traen el guion, qué pulsar y el plan B. A
 - **«Aprobar textos automáticamente»** hace que lo que llegue **a partir de ese momento** entre aprobado; lo pendiente sigue pendiente. Conviene encenderlo solo cuando el volumen es alto y el riesgo bajo: típicamente la **nube de palabras** del minuto 5 (40 palabras sueltas). Apágalo al salir del slide. **Déjalo apagado** en las respuestas abiertas de verificación y, sobre todo, en **«Entreguen su póster»**: cada enlace debe abrirse y revisarse antes de proyectarlo.
 - Una respuesta oculta sigue oculta aunque su autor la edite.
 - **Alias en la tabla de puntos:** los alias los escribe cada asistente al unirse y no pasan por moderación. Por eso la tabla del proyector muestra a todos como «Participante N» hasta que enciendas **«Mostrar alias en la tabla del proyector»** (en el panel, en el slide de la tabla). Antes, revisa los nombres en la **vista previa privada** que aparece justo ahí; si alguno no es apropiado, déjalo apagado. El interruptor se puede apagar en cualquier momento y el proyector vuelve a «Participante N» al instante.
+- **Las reacciones no llevan texto y no se moderan:** son cinco emoji fijos. Si distraen, apágalas con la casilla **«Reacciones en el proyector»**; puedes volver a encenderlas cuando quieras.
+- **El estado rápido solo lo ve quien presenta**, como conteo en «Estado de la sala». No sale en el proyector ni en otros teléfonos.
 
 ## 6. Hoja del jurado
 
@@ -211,6 +240,10 @@ Reconocimientos sugeridos por el documento original (por confirmar): mejor propu
 | **Un teléfono pierde la página** | Volver a escanear el QR o abrir la dirección y el código de la barra inferior del proyector. |
 | **Alguien ve «Aún no tienes equipo.»** | Que recargue la página; si sigue igual, que participe con un equipo a mano alzada. |
 | **Atraso general** | Mira el ritmo y recorta explicaciones (sección 4), no el trabajo en equipo. |
+| **Geeky no se mueve** (su animación no cargó, o el teléfono o la computadora piden menos movimiento) | Sigue ahí, quieto, y todo funciona igual: ningún aviso depende de él. |
+| **Las reacciones no llegan al proyector** | Revisa la casilla «Reacciones en el proyector» y la red. No afectan a nada más: actividades, cronómetro y resultados siguen igual. |
+| **El medidor tapa texto del slide** | «Quitar medidor». |
+| **Alguien satura el medidor o el carril de reacciones** (muchas cuentas a la vez) | Apaga las reacciones con la casilla y, si hace falta, quita el medidor. El medidor no es un voto: no cambia puntos ni resultados. |
 
 ## 9. Después del evento
 
@@ -231,5 +264,7 @@ Estos datos no existen todavía y no deben inventarse. Están marcados en la pre
 | Reconocimientos confirmados y quién los entrega | Slide «Reconocimientos» |
 | Quiénes forman el jurado | Notas del slide «Cómo se valora: 20 puntos» |
 | Fecha, sede, presupuesto y perfil específico del público | Fuera de la presentación: no se muestran en ningún slide |
+
+**Ya no está por definir** el logo ni los colores de GuateGeeks: la app los trae (el logo en la pantalla de carga, en la sala de espera del proyector y en la pantalla final; los colores, en todas las pantallas). No hay nada que rellenar para eso.
 
 El enlace del kit está solo como texto porque los botones del teléfono exigen una dirección `https` real: cuando exista, añádelo también como botón en `phone.links` del slide `kit` y vuelve a importar el JSON.

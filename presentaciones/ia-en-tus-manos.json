@@ -55,6 +55,10 @@
       "h": 0,
       "v": 0,
       "title": "IA en tus manos",
+      "geeky": {
+        "action": "greet",
+        "say": "Hola. Soy Geeky y hoy los acompaño."
+      },
       "layout": "title",
       "kicker": "GuateGeeks",
       "plannedMinute": 0,
@@ -90,6 +94,10 @@
       "h": 2,
       "v": 0,
       "title": "Cómo participar",
+      "geeky": {
+        "action": "point",
+        "say": "Todo pasa en tu teléfono."
+      },
       "kicker": "Bienvenida",
       "plannedMinute": 2,
       "content": {
@@ -245,6 +253,10 @@
       "h": 7,
       "v": 0,
       "title": "IA en simple",
+      "geeky": {
+        "action": "thinking",
+        "say": "Empecemos por lo básico."
+      },
       "layout": "section",
       "kicker": "Parte 1",
       "plannedMinute": 10,
@@ -260,6 +272,9 @@
       "h": 8,
       "v": 0,
       "title": "¿Qué hace un asistente de IA?",
+      "geeky": {
+        "action": "idea"
+      },
       "kicker": "Parte 1 · IA en simple",
       "plannedMinute": 11,
       "content": {
@@ -359,6 +374,10 @@
       "h": 11,
       "v": 0,
       "title": "Reglas del taller",
+      "geeky": {
+        "action": "nod",
+        "say": "Son pocas y se cumplen fácil."
+      },
       "kicker": "Parte 1 · IA en simple",
       "plannedMinute": 17,
       "content": {
@@ -376,6 +395,10 @@
       "h": 12,
       "v": 0,
       "title": "¿Puede la IA adivinar tu dibujo?",
+      "geeky": {
+        "action": "writing",
+        "say": "A dibujar se ha dicho."
+      },
       "layout": "section",
       "kicker": "Parte 2",
       "plannedMinute": 20,
@@ -488,6 +511,9 @@
       "h": 16,
       "v": 0,
       "title": "La idea",
+      "geeky": {
+        "action": "idea"
+      },
       "layout": "statement",
       "plannedMinute": 33,
       "content": {
@@ -502,6 +528,10 @@
       "h": 17,
       "v": 0,
       "title": "Tu cerebro + IA",
+      "geeky": {
+        "action": "gg-mentor",
+        "say": "Pedir bien también se aprende."
+      },
       "layout": "section",
       "kicker": "Parte 3",
       "plannedMinute": 35,
@@ -545,6 +575,9 @@
       "h": 19,
       "v": 0,
       "title": "Una instrucción completa",
+      "geeky": {
+        "action": "tech-blueprint"
+      },
       "kicker": "Parte 3 · Tu cerebro + IA",
       "plannedMinute": 41,
       "content": {
@@ -671,6 +704,10 @@
       "h": 23,
       "v": 0,
       "title": "No todo lo que dice la IA es cierto",
+      "geeky": {
+        "action": "searching",
+        "say": "Antes de creer, miremos de cerca."
+      },
       "layout": "section",
       "kicker": "Parte 4",
       "plannedMinute": 55,
@@ -797,6 +834,10 @@
       "h": 28,
       "v": 0,
       "title": "Era material de práctica",
+      "geeky": {
+        "action": "surprised",
+        "say": "Yo también me la creí."
+      },
       "layout": "statement",
       "plannedMinute": 66,
       "content": {
@@ -876,6 +917,10 @@
       "h": 31,
       "v": 0,
       "title": "Volvemos en 10 minutos",
+      "geeky": {
+        "action": "yawn",
+        "say": "Diez minutos. Estiren las piernas."
+      },
       "layout": "section",
       "kicker": "Pausa",
       "plannedMinute": 70,
@@ -895,6 +940,10 @@
       "h": 32,
       "v": 0,
       "title": "Una solución para Guatemala",
+      "geeky": {
+        "action": "tech-build",
+        "say": "Les toca construir."
+      },
       "layout": "section",
       "kicker": "Parte 5",
       "plannedMinute": 80,
@@ -910,6 +959,10 @@
       "h": 33,
       "v": 0,
       "title": "Formamos equipos",
+      "geeky": {
+        "action": "waving",
+        "say": "Busquen a su equipo con la mirada."
+      },
       "kicker": "Parte 5 · El reto",
       "plannedMinute": 81,
       "content": {
@@ -978,6 +1031,9 @@
       "h": 37,
       "v": 0,
       "title": "Investigar e idear",
+      "geeky": {
+        "action": "tech-focus"
+      },
       "kicker": "Trabajo en equipo · 25 min",
       "plannedMinute": 90,
       "timerSeconds": 1500,
@@ -1123,6 +1179,10 @@
       "h": 41,
       "v": 0,
       "title": "Entreguen su póster",
+      "geeky": {
+        "action": "tech-deploy",
+        "say": "Hora de entregar."
+      },
       "kicker": "Trabajo en equipo",
       "plannedMinute": 132,
       "content": {
@@ -1157,6 +1217,10 @@
       "h": 42,
       "v": 0,
       "title": "60 segundos por equipo",
+      "geeky": {
+        "action": "listen",
+        "say": "Soy todo oídos."
+      },
       "kicker": "Presentaciones",
       "plannedMinute": 140,
       "timerSeconds": 60,
@@ -1215,6 +1279,9 @@
       "h": 45,
       "v": 0,
       "title": "Reconocimientos",
+      "geeky": {
+        "action": "gg-certificate"
+      },
       "kicker": "Votación",
       "plannedMinute": 161,
       "content": {
@@ -1344,6 +1411,10 @@
       "h": 50,
       "v": 0,
       "title": "Llévate el kit",
+      "geeky": {
+        "action": "point",
+        "say": "Esto se lo llevan a casa."
+      },
       "kicker": "Cierre",
       "plannedMinute": 176,
       "content": {
@@ -1383,6 +1454,10 @@
       "h": 51,
       "v": 0,
       "title": "La IA, en tus manos",
+      "geeky": {
+        "action": "love",
+        "say": "Fue un gusto. Hasta la próxima."
+      },
       "layout": "title",
       "kicker": "GuateGeeks",
       "plannedMinute": 179,

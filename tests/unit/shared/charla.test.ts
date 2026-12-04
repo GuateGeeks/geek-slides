@@ -1,6 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parsePresentation, type PresentationFile } from "../../../shared/src/index";
+import {
+  GEEKY_SAY_MAX,
+  GEEKY_SLIDE_ACTIONS,
+  orderSlides,
+  parsePresentation,
+  type PresentationFile,
+} from "../../../shared/src/index";
 
 const file = JSON.parse(readFileSync("presentaciones/ia-en-tus-manos.json", "utf8")) as PresentationFile;
 const slides = file.slides;
@@ -149,5 +155,99 @@ describe("presentaciones/ia-en-tus-manos.json", () => {
         expect(s.notes, s.id).toContain("se cierra solo");
       }
     }
+  });
+});
+
+/** Tabla 12.1 de la spec de la Entrega 4: los 20 slides con Geeky, su acción y su frase (sin `say` = solo acción). */
+const EXPECTED: Record<string, { action: string; say?: string }> = {
+  portada: { action: "greet", say: "Hola. Soy Geeky y hoy los acompaño." },
+  "como-participar": { action: "point", say: "Todo pasa en tu teléfono." },
+  "seccion-ia": { action: "thinking", say: "Empecemos por lo básico." },
+  "ia-en-simple": { action: "idea" },
+  reglas: { action: "nod", say: "Son pocas y se cumplen fácil." },
+  "seccion-quickdraw": { action: "writing", say: "A dibujar se ha dicho." },
+  "quickdraw-idea": { action: "idea" },
+  "seccion-prompt": { action: "gg-mentor", say: "Pedir bien también se aprende." },
+  "prompt-plantilla": { action: "tech-blueprint" },
+  "seccion-verificar": { action: "searching", say: "Antes de creer, miremos de cerca." },
+  "caso-revelacion": { action: "surprised", say: "Yo también me la creí." },
+  pausa: { action: "yawn", say: "Diez minutos. Estiren las piernas." },
+  "seccion-reto": { action: "tech-build", say: "Les toca construir." },
+  equipos: { action: "waving", say: "Busquen a su equipo con la mirada." },
+  "trabajo-investigar": { action: "tech-focus" },
+  entrega: { action: "tech-deploy", say: "Hora de entregar." },
+  pitches: { action: "listen", say: "Soy todo oídos." },
+  reconocimientos: { action: "gg-certificate" },
+  kit: { action: "point", say: "Esto se lo llevan a casa." },
+  cierre: { action: "love", say: "Fue un gusto. Hasta la próxima." },
+};
+
+/**
+ * Las 26 subcadenas que enumera la spec 9.7, literales. No se usa la lista del guion del prototipo
+ * (e5-lines-check.mjs): trae "antes" y haría fallar el say de seccion-verificar.
+ */
+const VETADAS = [
+  "gracias", "entra en", "respuesta recibida", "ya respondiste", "mira la pantalla principal",
+  "esperando a que empiece", "la actividad se cerró", "la sesión terminó", "entraste como", "correcto",
+  "correcta", "respuestas", "conectado", "acertaron", "resultados", "tu misión", "tu equipo", "participante",
+  "pts", "puesto", "conectando", "cargando", "enviando", "ya estás dentro", "ana", "ahora",
+];
+
+/** Acciones de bucle del catálogo. Literal: esta prueba no importa código web. */
+const LOOPS = ["thinking", "searching", "review", "running", "listen", "writing", "tech-network", "tech-focus"];
+
+describe("Geeky en el deck de la charla (Entrega 4, spec 12.1)", () => {
+  const withGeeky = orderSlides(slides).filter((s) => s.geeky !== undefined);
+
+  it("el deck sigue siendo válido y tiene 52 slides", () => {
+    const r = parsePresentation(file);
+    expect(r.ok, r.ok ? "" : r.issues.join("\n")).toBe(true);
+    expect(slides).toHaveLength(52);
+  });
+
+  it("exactamente los 20 slides de la tabla llevan geeky, con su acción y su frase", () => {
+    expect(Object.keys(EXPECTED)).toHaveLength(20);
+    expect(Object.fromEntries(withGeeky.map((s) => [s.id, s.geeky]))).toEqual(EXPECTED);
+    // El orden de la tabla es el de proyección.
+    expect(withGeeky.map((s) => s.id)).toEqual(Object.keys(EXPECTED));
+    for (const s of withGeeky) expect(GEEKY_SLIDE_ACTIONS, s.id).toContain(s.geeky!.action);
+  });
+
+  it("cada say tiene como mucho 90 unidades y ninguna contiene una subcadena vetada", () => {
+    expect(GEEKY_SAY_MAX).toBe(90);
+    expect(VETADAS).toHaveLength(26);
+    const says = withGeeky.filter((s) => s.geeky!.say !== undefined).map((s) => [s.id, s.geeky!.say!] as const);
+    expect(says).toHaveLength(15);
+    for (const [id, say] of says) {
+      expect(say.length, id).toBeGreaterThan(0);
+      expect(say.length, id).toBeLessThanOrEqual(GEEKY_SAY_MAX);
+      const lower = say.toLowerCase();
+      for (const v of VETADAS) expect(lower.includes(v), `${id}: «${say}» contiene «${v}»`).toBe(false);
+    }
+  });
+
+  it("no hay dos slides consecutivos con geeky cuyas acciones sean ambas de bucle", () => {
+    for (const a of LOOPS) expect(GEEKY_SLIDE_ACTIONS, a).toContain(a);
+    expect(withGeeky.some((s) => LOOPS.includes(s.geeky!.action))).toBe(true);
+    for (let i = 1; i < withGeeky.length; i++) {
+      const prev = withGeeky[i - 1]!;
+      const cur = withGeeky[i]!;
+      const both = LOOPS.includes(prev.geeky!.action) && LOOPS.includes(cur.geeky!.action);
+      expect(both, `${prev.id} (${prev.geeky!.action}) → ${cur.id} (${cur.geeky!.action})`).toBe(false);
+    }
+  });
+
+  it("el deck de demo: solo slide-01 lleva geeky (waving, «Hola. Qué bueno verlos.») y sigue siendo válido", () => {
+    const demo = JSON.parse(readFileSync("examples/presentacion-demo.json", "utf8")) as PresentationFile;
+    const r = parsePresentation(demo);
+    expect(r.ok, r.ok ? "" : r.issues.join("\n")).toBe(true);
+    expect(Object.fromEntries(demo.slides.filter((s) => s.geeky !== undefined).map((s) => [s.id, s.geeky]))).toEqual({
+      "slide-01": { action: "waving", say: "Hola. Qué bueno verlos." },
+    });
+    // «Bienvenida» es el único slide sin actividad: el e2e (spec 15.5, paso 11) vuelve a él para ver la señal.
+    expect(demo.slides.find((s) => s.id === "slide-01")?.interaction).toBeNull();
+    const say = demo.slides.find((s) => s.id === "slide-01")?.geeky?.say ?? "";
+    expect(say.length).toBeLessThanOrEqual(GEEKY_SAY_MAX);
+    for (const v of VETADAS) expect(say.toLowerCase().includes(v), `demo: contiene «${v}»`).toBe(false);
   });
 });

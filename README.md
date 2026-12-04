@@ -1,4 +1,4 @@
-# Geek Slides — Entregas 1, 2 y 3
+# Geek Slides — Entregas 1, 2, 3 y 4
 
 Presentaciones interactivas: el presentador importa un JSON, abre una sesión con código y QR, los participantes se unen desde el móvil, el panel navega, el proyector (Reveal.js) lo sigue, y las actividades (opción múltiple, texto libre moderado y escala) muestran resultados publicados o en vivo. Todo corre contra la **Firebase Emulator Suite** (proyecto `demo-geek-slides`); no se usa ningún recurso real.
 
@@ -6,7 +6,9 @@ La Entrega 2 añade texto libre moderado, escala, reportes con exportación CSV/
 
 La Entrega 3 convierte la app en la herramienta del taller «IA en tus manos»: cinco tipos de actividad nuevos, cronómetro, equipos con misión, tabla de puntos, gráficas nuevas, tema visual nuevo y la charla completa en JSON (ver [Entrega 3](#entrega-3)). **La Entrega 3 no está desplegada:** el sitio publicado sigue con la versión anterior hasta que se despliegue esta rama.
 
-Documentos: diseños aprobados en `docs/superpowers/specs/2026-11-30-geek-slides-entrega-1-design.md`, `...-entrega-2-design.md` y `2026-12-02-geek-slides-entrega-3-design.md`, planes en `docs/superpowers/plans/`.
+La Entrega 4 suma a **Geeky**, la mascota de GuateGeeks, como compañero en teléfono y proyector; el sistema visual «Tablero» con movimiento acotado; e interactividad nueva: reacciones, estado rápido, Aplausómetro, «Celebrar» y la tabla de puntos en el teléfono (ver [Entrega 4](#entrega-4)). **La Entrega 4 no está desplegada**; cómo desplegarla, y en qué orden, está en [Despliegue de la Entrega 4](#despliegue-de-la-entrega-4).
+
+Documentos: diseños aprobados en `docs/superpowers/specs/2026-11-30-geek-slides-entrega-1-design.md`, `...-entrega-2-design.md`, `2026-12-02-geek-slides-entrega-3-design.md` y `2026-12-03-geek-slides-entrega-4-design.md`, planes en `docs/superpowers/plans/`.
 
 ## Requisitos
 
@@ -22,6 +24,8 @@ npm install
 cp .env.example .env     # valores de demostración, sin secretos
 npx playwright install chromium   # solo para e2e
 ```
+
+Desde la Entrega 4, `npm install` y `npm ci` **necesitan llegar a GitHub**: `@guategeeks/geeky` es una dependencia git (ver [Dependencia nueva](#dependencia-nueva-geeky)).
 
 `.env` (todas opcionales; valores por defecto en `.env.example`):
 
@@ -109,7 +113,7 @@ Decisiones adicionales: moderar con la misma decisión no actualiza `updatedAt`;
 
 ### Qué se agregó
 
-- **Tema visual nuevo** (provisional, sin marca de GuateGeeks): proyector y teléfono en fondo oscuro de alto contraste; panel y reportes claros con los mismos colores. Las tipografías (Bricolage Grotesque y Atkinson Hyperlegible Next) van dentro del paquete: el proyector no necesita internet para verse bien. Los colores están en `src/styles/theme.css`.
+- **Tema visual nuevo** (provisional y sin marca de GuateGeeks en esta entrega; la Entrega 4 lo sustituye por «Tablero»): proyector y teléfono en fondo oscuro de alto contraste; panel y reportes claros con los mismos colores. Las tipografías (Bricolage Grotesque y Atkinson Hyperlegible Next) van dentro del paquete: el proyector no necesita internet para verse bien. Los colores están en `src/styles/theme.css`.
 - **Proyector:** sala de espera con título, QR grande, dirección, código y «N conectados»; en vivo, el slide según su `layout` y una barra inferior con dirección, código, QR pequeño y «N respuestas» mientras hay una actividad abierta. Los resultados salen en un panel lateral (barras, dona, escala, voto) o casi a pantalla completa (nube, plano de pines, galería de entregas, tabla de puntos).
 - **Teléfono:** el título del slide, las instrucciones para el teléfono y botones a herramientas externas que se abren en otra pestaña (también los enlaces escritos dentro de las instrucciones); debajo, la actividad. Arriba, el equipo de la persona y el cronómetro; la tarjeta «Tu misión» cuando hay equipos.
 - **Cronómetro:** el presentador lo lanza con la duración sugerida del slide o con 1, 2, 5 o 10 minutos, y lo ven proyector y teléfonos. Se pone ámbar con 2 minutos o menos, rojo con 10 segundos y dice «¡Tiempo!». Sigue corriendo al cambiar de slide. Las actividades con `timeLimitSeconds` muestran su propia cuenta atrás.
@@ -174,6 +178,192 @@ Con los emuladores y Vite en marcha (ver [Ejecutar en local](#ejecutar-en-local)
 
 `tests/e2e/taller.spec.ts` hace este mismo recorrido de forma automática con tres teléfonos.
 
+## Entrega 4
+
+> **Nada de esta entrega está desplegado.** Todo lo de esta sección se probó solo contra los emuladores. El despliegue a producción se hace cuando el responsable lo indique, siguiendo [Despliegue de la Entrega 4](#despliegue-de-la-entrega-4).
+
+Diseño: `docs/superpowers/specs/2026-12-03-geek-slides-entrega-4-design.md`. Plan: `docs/superpowers/plans/2026-12-03-geek-slides-entrega-4.md`.
+
+### Qué se agregó
+
+- **Geeky acompaña.** La mascota real de GuateGeeks (paquete `@guategeeks/geeky` 1.2.0) se ve sobre fondo ciruela antes de que cargue JavaScript y después en `/join`, mientras se conecta, en las salas de espera del teléfono y del proyector, al confirmar una respuesta, en el veredicto del quiz, en los errores y en el cierre. Hace un gesto acotado, dice una frase corta de un banco propio y vuelve al reposo. Hay **uno por pantalla**, nunca tapa un control y nunca es el único portador de un mensaje: junto a cada frase hay un texto que dice lo mismo. En el panel del presentador no se anima. Si su animación no carga, queda el Geeky quieto y todo sigue funcionando.
+- **Sistema visual «Tablero».** Escenario ciruela oscuro para teléfono y proyector y herramientas claras para el presentador, con los mismos tokens (`src/styles/theme.css`): colores vivos anclados en la marca GuateGeeks y en los acentos de Geeky, piezas que se pulsan, pegatinas de equipo y cintas. El logo de GuateGeeks va en la pantalla de carga, en la sala de espera del proyector y en la pantalla final. Todos los pares de texto y fondo cumplen WCAG AA, comprobado por una prueba unitaria.
+- **Movimiento con reglas.** Cinco duraciones (100, 150, 240, 420 y 900 ms) y cinco curvas; ningún bucle infinito; con `prefers-reduced-motion` todo queda quieto, también lo que se anima desde JavaScript. Las pruebas e2e corren con movimiento reducido, salvo `tests/e2e/geeky-motion.spec.ts`.
+- **Reacciones.** Con la sesión en vivo, el teléfono muestra una barra con cinco emoji fijos (Aplauso, Me encanta, Me da risa, Me sorprende, Buenísimo) que flotan en un carril a la izquierda del proyector. No llevan texto, son efímeras y tienen límite de frecuencia. La barra no aparece mientras hay una actividad abierta, durante un Aplausómetro ni en la sala de espera. El presentador las apaga y enciende con la casilla «Reacciones en el proyector».
+- **Estado rápido.** «Avisar al presentador» en el teléfono: «Tengo una pregunta», «Me perdí» o «Listo». El panel muestra **solo conteos** del slide actual en «Estado de la sala», con «Limpiar»; nada de esto sale en el proyector ni en otros teléfonos.
+- **Aplausómetro.** En el lateral «Momentos» del panel: «Aplausómetro 10 s» o «Aplausómetro 20 s» ponen en los teléfonos un botón gigante de aplauso y en el proyector un medidor con el pico de la ronda; «Terminar ahora» la corta y «Quitar medidor» lo retira (también lo retira cambiar de slide). No se puede lanzar con una actividad abierta. **No es un voto:** el pico vive solo en el proyector, no se guarda y no puntúa.
+- **«Celebrar».** Confeti una sola vez en el proyector y en los teléfonos; recargar una página no lo repite.
+- **Tabla de puntos en el teléfono.** En un slide con `scoreboard: true` el teléfono muestra la misma tabla, con el equipo de la persona resaltado y la etiqueta «Tu equipo».
+- **Tocar a Geeky y vibración.** En la sala de espera del teléfono, Geeky reacciona al toque. Donde el navegador lo permite, el teléfono vibra un instante al enviar una respuesta y al acabarse el tiempo.
+- **La charla.** `presentaciones/ia-en-tus-manos.json` lleva `geeky` en 20 de sus 52 slides y la [guía del facilitador](docs/charla/guia-del-facilitador.md) dice cuándo lanzar el Aplausómetro y «Celebrar». `examples/presentacion-demo.json` lo lleva en `slide-01`.
+
+Datos y garantías: solo se agregaron campos **opcionales** y valores por defecto (`schemaVersion` sigue en 1); las presentaciones y sesiones anteriores abren sin migrar nada. Solo las funciones escriben en Firestore: los cinco comandos nuevos (`setReactions`, `startCheer`, `stopCheer`, `clearCheer`, `celebrate`) van por `controlSession`, sin invocable nuevo y sin cambios en `firestore.rules`, índices ni `storage.rules`. Reacciones, estado rápido y aplausos viajan por RTDB en tres rutas nuevas (`reactions/{uid}`, `status/{uid}`, `claps/{uid}`), un nodo por persona, validadas campo a campo en `database.rules.json`: solo aceptan enteros y cuatro cadenas fijas. Ningún alias ni texto escrito por un asistente llega a RTDB, a un log, a una animación ni al globo de Geeky. Al terminar la sesión el panel borra esos nodos.
+
+### Dependencia nueva: Geeky
+
+```jsonc
+// package.json (raíz) → "dependencies"
+"@guategeeks/geeky": "github:GuateGeeks/geeky-animation#v1.2.0"
+```
+
+- Es la **única** dependencia nueva (repositorio público, Apache-2.0, sin dependencias propias ni scripts de instalación). La etiqueta `v1.2.0` es el commit `cb81b2dd0aac8f1eea5492fc51cb5127d1637e3b` y el lockfile fija ese SHA.
+- **`npm ci` necesita llegar a GitHub.** Las dependencias git no llevan hash de integridad y no salen del registro de npm: una máquina sin acceso a `github.com` no puede instalar. Vale también para el `npm ci` previo a un despliegue.
+- Solo la usa el espacio de trabajo raíz; `functions/` y `shared/` nunca la importan. Ningún archivo de Geeky se copia al repo.
+- Geeky Live (el cuerpo animado, en SVG) se carga en un chunk diferido propio; la pantalla previa a JavaScript usa el SVG estático del paquete, incrustado en `index.html` al construir. Sin 3D: three.js y el asistente del paquete (`createGeekyAssistant`) no entran en el build.
+
+### Campo nuevo del JSON: `geeky` por slide
+
+Opcional, en cualquier slide. Hace que el Geeky **del proyector** ejecute una acción al entrar al slide y, si se indica, diga una frase. En los archivos del repo va justo después de `title` (fragmento de un slide de `examples/presentacion-demo.json`):
+
+```json
+{
+  "id": "slide-01",
+  "h": 0,
+  "v": 0,
+  "title": "Bienvenida",
+  "geeky": { "action": "waving", "say": "Hola. Qué bueno verlos." },
+  "layout": "title"
+}
+```
+
+| Campo | Valores | Para qué |
+|---|---|---|
+| `geeky.action` | uno de los 38 ids del catálogo (obligatorio si hay `geeky`) | El gesto de Geeky |
+| `geeky.say` | opcional; texto de 1 a 90 caracteres (unidades UTF-16), una sola línea, sin caracteres de control y no en blanco | La frase del globo. Recomendado: 50 caracteres o menos |
+
+El objeto es estricto: cualquier otra llave, o una acción fuera del catálogo («acción de Geeky desconocida»), hace que la importación rechace el archivo.
+
+Catálogo de acciones (`GEEKY_SLIDE_ACTIONS` en `shared/src/geeky.ts`; duración de cada una; ↻ = de bucle, con la duración de su ciclo):
+
+| Para decir… | Acciones |
+|---|---|
+| Saludar | `greet` 2.4 s · `waving` 3.2 s |
+| Pensar | `thinking` ↻ 4 s · `idea` 2.4 s |
+| Buscar, observar | `searching` ↻ 5 s · `review` ↻ 4 s · `look-around` 3.6 s |
+| Escribir, escuchar | `writing` ↻ 3 s · `listen` ↻ 3 s |
+| Leer, aprender | `gg-mentor` 6.0 s · `tech-peek` 5.2 s |
+| Señalar, llamar la atención | `point` 2.2 s · `get-attention` 2.6 s |
+| Sí, no, quién sabe | `nod` 1.1 s · `shake` 1.2 s · `shrug` 1.7 s |
+| Duda, sorpresa, tropiezo | `confused` 2.8 s · `surprised` 1.6 s · `failed` 3.6 s · `dizzy` 3.2 s |
+| Celebrar | `celebrate` 2.6 s · `jumping` 2.6 s · `love` 3.2 s · `giggle` 1.3 s |
+| Descanso | `yawn` 3.0 s |
+| Procesar, red | `running` ↻ 3 s · `tech-network` ↻ 5 s · `tech-connect` 4.8 s |
+| Tecnología | `tech-portal` 4.8 s · `tech-blueprint` 5.4 s · `tech-build` 5.0 s · `tech-compile` 5.8 s · `tech-debug` 5.6 s · `tech-deploy` 5.0 s · `tech-compress` 4.6 s · `tech-reboot` 4.8 s · `tech-focus` ↻ 4 s |
+| Certificado, logro | `gg-certificate` 5.0 s |
+
+Cómo se comporta:
+
+- **`say` es texto plano del presentador:** se pinta como nodo de texto, nunca como Markdown ni HTML, y no pasa por moderación (igual que el cuerpo del slide).
+- **Solo el proyector lo usa.** El teléfono no hace nada con `geeky`: su Geeky reacciona a lo que la persona puede hacer en ese momento.
+- **Slides de tabla de puntos:** el proyector ignora `geeky`; ahí Geeky celebra la tabla.
+- **Slides con actividad:** la acción suena al entrar; cuando se abre un panel de resultados, Geeky pasa a la barra inferior y reacciona a la sala.
+- **Las acciones `tech-*` y `gg-*` llevan utilería** y necesitan el hueco grande junto al slide. Si en ese momento Geeky está en la barra (hay resultados o Aplausómetro, o el margen junto al slide no alcanza), se quedan en un gesto de asentir.
+- **Guía para el deck:** más o menos uno de cada tres slides, y **nunca dos acciones de bucle seguidas**. `tests/unit/shared/charla.test.ts` lo comprueba en la charla, junto con el límite de 90 y la tabla exacta de sus 20 slides.
+- **La lista solo crece:** las versiones importadas son inmutables y quitar un id dejaría presentaciones guardadas sin validar. Una pestaña con un paquete anterior ignora los ids que no conoce.
+- Para dar Geeky a una presentación ya importada hay que **volver a importarla** (se guarda como versión nueva) y crear una sesión con esa versión.
+
+### Presupuesto del paquete: `npm run check:bundle`
+
+```bash
+npm run build
+npm run check:bundle
+```
+
+`tests/build/bundle-budget.mjs` es un guion de Node sin dependencias que lee `dist/` y falla si se pasa el presupuesto. Necesita un build previo, por eso no forma parte de `npm run test:unit`. Comprueba que:
+
+- hay exactamente un chunk de Geeky Live y pesa como mucho **46 000 B** en gzip;
+- el chunk de entrada pesa como mucho **424 000 B** en gzip y no contiene a Geeky Live (`geeky-live-`): se carga aparte, cuando hay un Geeky a la vista;
+- `dist/index.html` (con el SVG de la pantalla de carga y el logo) pesa como mucho **20 000 B**;
+- ningún `.js` contiene `precision highp float` ni `What would you like to do`: three.js y el asistente de Geeky siguen en 0 bytes.
+
+### Probar lo nuevo en local
+
+Con los emuladores y Vite en marcha, importa `examples/presentacion-demo.json`, crea una sesión, abre el proyector y únete desde dos teléfonos o ventanas de incógnito:
+
+1. «Iniciar»: el primer slide no tiene actividad y lleva `geeky`. El Geeky del proyector saluda y dice «Hola. Qué bueno verlos.».
+2. En un teléfono, toca una reacción: flota en el carril izquierdo del proyector. Desmarca «Reacciones en el proyector» en el panel: la barra desaparece del teléfono.
+3. En el otro teléfono, «Me perdí»: «Estado de la sala» muestra «Me perdí: 1» y el proyector no muestra nada. «Limpiar» lo pone a cero.
+4. «Aplausómetro 20 s»: los teléfonos muestran el botón de aplauso y el proyector el medidor. «Terminar ahora» y «Quitar medidor».
+5. «Celebrar»: confeti en el proyector y en los teléfonos; recarga un teléfono y no se repite.
+6. «Siguiente» (un slide con actividad abierta): «Aplausómetro 10 s» queda deshabilitado y el teléfono no tiene barra de reacciones mientras se responde.
+
+`tests/e2e/interactividad.spec.ts` hace este recorrido de forma automática.
+
+## Despliegue de la Entrega 4
+
+> **No ejecutado.** Esta sección es el procedimiento; desde este repositorio no se ha desplegado la Entrega 4. El despliegue a producción se hace cuando el responsable lo indique.
+
+Solo se agregan campos opcionales y valores por defecto. Qué cambia en producción: `database.rules.json`, **todas** las funciones (empaquetan `shared`) y la web. No cambian las reglas de Firestore, los índices ni Storage.
+
+### Antes de desplegar
+
+Los seis en verde, en la rama que se va a desplegar:
+
+```bash
+npm run typecheck
+npm run test:unit
+npm run test:emu       # con las reglas nuevas de RTDB
+npm run test:e2e
+npm run build
+npm run check:bundle   # presupuesto del paquete; necesita el build
+```
+
+### Orden
+
+**Sin ninguna sesión en vivo**, y con **tres comandos separados**: uno solo con `--only database,functions,hosting` no promete orden.
+
+1. **Reglas de RTDB.**
+
+   ```bash
+   npx firebase deploy --only database --project geek-slides --non-interactive
+   ```
+
+   Las tres rutas nuevas son aditivas. La regla de `presence` pasa a exigir claves de dos caracteres: hasta el paso 3, una página con el paquete anterior no registra presencia (solo afecta al conteo de conectados).
+
+2. **Funciones.**
+
+   ```bash
+   npx firebase deploy --only functions --project geek-slides --force --non-interactive
+   ```
+
+   Desde aquí el servidor acepta los cinco comandos nuevos y las presentaciones con `geeky`. Los clientes con el paquete anterior siguen funcionando: ignoran los campos que no conocen.
+
+3. **Web.**
+
+   ```bash
+   npm run build
+   npx firebase deploy --only hosting --project geek-slides --non-interactive
+   ```
+
+   `npm run build` lee `.env.production.local`. Si antes hace falta `npm ci`, necesita alcanzar GitHub por la dependencia de Geeky.
+
+4. **Solo entonces**, desde una pestaña del presentador **recargada**, importar la presentación con `geeky` (`presentaciones/ia-en-tus-manos.json`) y crear una sesión nueva.
+
+5. Crear una **alerta de presupuesto** en el proyecto. Es el **único tope** del costo de descarga de RTDB: las reglas limitan las escrituras aceptadas (una por persona cada 700, 1 000 o 300 ms según la ruta), pero no los bytes que el servidor envía por errores de permiso o por relecturas del nodo propio. Estimación del diseño, sin medir: una charla normal son unas 14 000 escrituras y 3.7 MB de descarga, dentro de la capa gratuita de RTDB (360 MB al día); el peor caso, 40 cuentas escribiendo al límite de las tres reglas durante los 180 minutos, son 2.5 millones de escrituras y unos 457 MB, alrededor de US$0.10. La alerta se crea en la consola, en la facturación del proyecto; es un paso manual del responsable.
+
+6. **Prueba de humo.** El hash del paquete publicado cambió. Después, una sesión de descarte **con el equipo real del proyector**: una reacción **en color**, un Aplausómetro de 10 s, «Celebrar», y Geeky moviéndose en `/join`.
+
+### Si en cambio…
+
+| Si en cambio… | Entonces |
+|---|---|
+| Hosting antes que las funciones | El panel nuevo envía `startCheer`, `celebrate` o `setReactions` y recibe el error genérico de datos inválidos |
+| Hosting antes que las reglas | Reacciones, estados y aplausos se rechazan en silencio |
+| Se importa una presentación con `geeky` antes de desplegar las funciones | El servidor la rechaza: el esquema del slide es estricto y `geeky` es una llave desconocida |
+| Se importa desde una pestaña con el paquete viejo | La página la rechaza antes de subirla (valida con su copia del esquema). Recargar |
+| Un día se añade una sexta reacción y se despliega hosting antes que las reglas | El índice 5 se rechaza en silencio. La guarda de deriva (`tests/unit/shared/live.test.ts`) lo detecta en el repo, no en el orden de despliegue: reglas primero |
+
+### Datos existentes y vuelta atrás
+
+Las sesiones creadas antes siguen funcionando: sus documentos no traen los tres campos nuevos (`reactionsEnabled`, `cheer`, `effect`); se leen como `true`, `null` y `null`, y el primer comando los escribe. Las presentaciones importadas antes siguen siendo válidas; para dar Geeky a los slides hay que reimportar (versión nueva) y crear una sesión con ella.
+
+**Vuelta atrás:** segura para los datos, con dos efectos visibles:
+
+1. las reacciones vuelven a «encendidas»;
+2. al volver a avanzar, un `cheer` o un `effect` guardado antes reaparece hasta el siguiente cambio de slide (el documento de sesión se actualiza por campos y el código viejo no toca esas llaves).
+
+Volver atrás **sin sesiones en vivo**.
+
 ## Scripts
 
 | Comando | Qué hace |
@@ -186,6 +376,7 @@ Con los emuladores y Vite en marcha (ver [Ejecutar en local](#ejecutar-en-local)
 | `npm run test:emu` | Reglas e integración contra emuladores (`firebase emulators:exec`) |
 | `npm run test:e2e` | Compila Functions y ejecuta Playwright contra emuladores (levanta Vite si no está en marcha) |
 | `npm run emulators` | Emuladores en modo interactivo |
+| `npm run check:bundle` | Presupuesto del paquete sobre `dist/` (requiere `npm run build` antes; ver [Entrega 4](#presupuesto-del-paquete-npm-run-checkbundle)) |
 
 Si aparece el aviso `MetadataLookupWarning`, exporta `METADATA_SERVER_DETECTION=none`.
 
@@ -217,6 +408,8 @@ Reinicia `npm run dev`. El QR del proyector apuntará a esa URL. El teléfono de
 
 ## Despliegue futuro (NO ejecutado)
 
+> Nota (Entrega 4): el procedimiento vigente para desplegar esta rama, con su orden obligatorio, está en [Despliegue de la Entrega 4](#despliegue-de-la-entrega-4). Lo que sigue es el texto histórico de las entregas anteriores.
+
 > Nota (Entrega 3): el responsable configuró aparte el proyecto de producción `geek-slides` (alias `prod`) y el sitio publicado sigue con la versión **anterior** a la Entrega 3. Desde este repositorio nunca se ha ejecutado `firebase deploy`; desplegar esta rama queda pendiente de que el responsable lo indique.
 
 Texto original de las Entregas 1 y 2: no se ha desplegado nada. Pasos previstos: crear un proyecto real de Firebase; activar el plan **Blaze** (Functions de 2.ª gen); habilitar **Google** como proveedor en Authentication y añadir los dominios autorizados; sustituir los valores `demo-*` de `.env`; `firebase deploy` (reglas, índices, Functions, Hosting). Nunca se ha ejecutado `firebase deploy` ni `firebase login`.
@@ -225,7 +418,7 @@ Texto original de las Entregas 1 y 2: no se ha desplegado nada. Pasos previstos:
 
 Diferencias del diseño (§14):
 
-1. Sin outbox, proyección RTDB ni reconciliación: el estado público vive en Firestore y se escribe en la misma transacción (§5.2). RTDB solo para presencia.
+1. Sin outbox, proyección RTDB ni reconciliación: el estado público vive en Firestore y se escribe en la misma transacción (§5.2). RTDB solo para presencia (desde la Entrega 4, también para reacciones, estado rápido y aplausos: datos efímeros, un nodo por persona, con reglas).
 2. Agregados recalculados desde respuestas en comandos del presentador, sin documento de agregado incremental (§6).
 3. Proyector = propietario autenticado (§5.4); enlaces delegados en entregas posteriores.
 4. Resultados en vivo calculados en el proyector a partir de las respuestas (§6.1); interruptor `liveResults` nuevo, no presente en la especificación.

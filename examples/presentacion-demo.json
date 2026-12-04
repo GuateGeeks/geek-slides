@@ -9,6 +9,7 @@
       "h": 0,
       "v": 0,
       "title": "Bienvenida",
+      "geeky": { "action": "waving", "say": "Hola. Qué bueno verlos." },
       "layout": "title",
       "kicker": "Taller",
       "plannedMinute": 0,
