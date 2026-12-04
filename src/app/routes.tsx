@@ -13,10 +13,13 @@ import { JoinPage } from "../features/participant/JoinPage";
 import { ParticipantPage } from "../features/participant/ParticipantPage";
 import { ReportsPage } from "../features/reports/ReportsPage";
 import { PresentationsPage } from "../features/presentations/PresentationsPage";
+import { RootError } from "./RootError";
 
 export const routes: RouteObject[] = [
   {
     element: <Layout />,
+    // Si una ruta lanza al pintar, esta página sustituye a Layout y quita el splash (spec 9.2).
+    errorElement: <RootError />,
     children: [
       { path: "/", element: <HomePage /> },
       { path: "/join", element: <JoinPage /> },

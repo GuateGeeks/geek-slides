@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Link, Outlet, useLocation } from "react-router";
+import { dismissSplash } from "../app/splash";
 
 export function Layout() {
   const { pathname } = useLocation();
@@ -7,6 +9,15 @@ export function Layout() {
   const join = pathname === "/join" || pathname.startsWith("/join/");
   // El panel del presentador es una herramienta de dos columnas: usa todo el ancho de una laptop.
   const width = pathname.startsWith("/control/") ? "max-w-7xl" : "max-w-3xl";
+  // Salida del splash previo a JavaScript (spec 9.2), una vez por montaje y con la primera ruta ya pintada.
+  // Solo en /join, y con altura suficiente, el Geeky de la página coincide con el del splash: ahí se funde;
+  // en las demás rutas se quita de golpe para no ver dos.
+  useEffect(() => {
+    dismissSplash({
+      instant: !pathname.startsWith("/join") || (window.matchMedia?.("(max-height: 700px)").matches ?? false),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuenta la ruta con la que arranca la app
+  }, []);
   return (
     <div className={dark ? "theme-dark min-h-screen bg-ink text-fg [color-scheme:dark]" : "min-h-screen bg-slate-50 text-ink"}>
       {join ? null : (
