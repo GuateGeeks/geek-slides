@@ -96,19 +96,19 @@
       "title": "Cómo participar",
       "geeky": {
         "action": "point",
-        "say": "Todo pasa en tu teléfono."
+        "say": "A mí también me vas a ver en tu pantalla."
       },
       "kicker": "Bienvenida",
       "plannedMinute": 2,
       "content": {
         "type": "markdown",
-        "body": "- Wi-Fi: **[POR DEFINIR: nombre de la red y contraseña]**\n- Escanea el QR de abajo o entra a la dirección\n- Escribe el código; el alias es opcional\n- Todo se hace desde tu teléfono"
+        "body": "- Wi-Fi: la red y la contraseña están en el cartel de la sala\n- Escanea el QR de abajo o entra a la dirección\n- Escribe el código; el alias es opcional\n- Todo se hace desde tu teléfono"
       },
       "phone": {
-        "body": "1. Deja esta página abierta todo el taller.\n2. Cuando cambie la pantalla principal, tu teléfono cambia también.\n3. Los botones de herramientas abren otra pestaña: vuelve a esta para responder.\n4. Si se te cierra, escanea el QR otra vez o abre de nuevo la dirección.\n\nWi-Fi: **[POR DEFINIR: nombre de la red y contraseña]**"
+        "body": "1. Deja esta página abierta todo el taller.\n2. Cuando cambie la pantalla principal, tu teléfono cambia también.\n3. Los botones de herramientas abren otra pestaña: vuelve a esta para responder.\n4. Si se te cierra, escanea el QR otra vez o abre de nuevo la dirección.\n\nWi-Fi: la red y la contraseña están en el cartel de la sala. Si no conecta, usa tus datos móviles."
       },
       "interaction": null,
-      "notes": "Minuto 2 · 1 min.\nSeñala la barra inferior del proyector: la dirección, el código y el QR quedan visibles en todos los slides.\nLee en voz alta el nombre de la red Wi-Fi. Pide a quienes ya entraron que ayuden a quien tengan al lado.\nEl alias es opcional y puede aparecer en la tabla de puntos de los quiz: que no pongan su nombre completo ni datos personales.\nPlan B: si el Wi-Fi no aguanta, quien pueda usa datos móviles; quien no logre entrar participa en pareja. Nadie se queda fuera."
+      "notes": "Minuto 2 · 1 min.\nAntes del evento: [POR DEFINIR: nombre de la red Wi-Fi y contraseña]. Escríbelos en un cartel visible de la sala (el slide y los teléfonos remiten a él) y anótalos aquí para leerlos en voz alta.\nSeñala la barra inferior del proyector: la dirección, el código y el QR quedan visibles en todos los slides.\nLee en voz alta el nombre de la red Wi-Fi y la contraseña, y señala el cartel. Pide a quienes ya entraron que ayuden a quien tengan al lado.\nEl alias es opcional y puede aparecer en la tabla de puntos de los quiz: que no pongan su nombre completo ni datos personales.\nPlan B: si el Wi-Fi no aguanta, quien pueda usa datos móviles; quien no logre entrar participa en pareja. Nadie se queda fuera."
     },
     {
       "id": "enc-experiencia",
@@ -297,7 +297,7 @@
       "timerSeconds": 30,
       "content": {
         "type": "markdown",
-        "body": "Un asistente de IA puede dar una respuesta falsa con total seguridad."
+        "body": "Responde en tu teléfono."
       },
       "interaction": {
         "id": "act-quiz-seguridad",
@@ -322,7 +322,7 @@
         "allowUpdate": false,
         "timeLimitSeconds": null
       },
-      "notes": "Minuto 13 · 2 min.\nLos tres quiz suman puntos para la tabla del final: 100 por acierto.\nLee la pregunta en voz alta y luego pulsa Iniciar 0:30 en el panel: la cuenta atrás de 30 segundos aparece en el proyector y en los teléfonos. Deja esos 30 segundos para responder.\nAl terminar, pulsa Publicar resultados: el quiz se cierra solo y cada teléfono muestra «¡Correcto!» o la respuesta correcta.\nRespuesta: Verdadero. Explica: «El asistente no tiene un detector de verdad: genera la respuesta más probable, y suena igual de seguro cuando acierta que cuando se equivoca. Por eso hoy vamos a practicar cómo comprobar»."
+      "notes": "Minuto 13 · 2 min.\nLos tres quiz suman puntos para la tabla del final: 100 por acierto.\nLee la pregunta en voz alta (está en los teléfonos; el proyector la muestra con los resultados) y luego pulsa Iniciar 0:30 en el panel: la cuenta atrás de 30 segundos aparece en el proyector y en los teléfonos. Deja esos 30 segundos para responder.\nAl terminar, pulsa Publicar resultados: el quiz se cierra solo y cada teléfono muestra «¡Correcto!» o la respuesta correcta.\nRespuesta: Verdadero. Explica: «El asistente no tiene un detector de verdad: genera la respuesta más probable, y suena igual de seguro cuando acierta que cuando se equivoca. Por eso hoy vamos a practicar cómo comprobar»."
     },
     {
       "id": "quiz-prompt",
@@ -530,7 +530,7 @@
       "title": "Tu cerebro + IA",
       "geeky": {
         "action": "gg-mentor",
-        "say": "Pedir bien también se aprende."
+        "say": "Yo aprendí a preguntar a fuerza de intentos."
       },
       "layout": "section",
       "kicker": "Parte 3",
@@ -919,7 +919,7 @@
       "title": "Volvemos en 10 minutos",
       "geeky": {
         "action": "yawn",
-        "say": "Diez minutos. Estiren las piernas."
+        "say": "Me tomo un respiro con ustedes."
       },
       "layout": "section",
       "kicker": "Pausa",
@@ -942,7 +942,7 @@
       "title": "Una solución para Guatemala",
       "geeky": {
         "action": "tech-build",
-        "say": "Les toca construir."
+        "say": "Yo pongo las herramientas; las ideas son suyas."
       },
       "layout": "section",
       "kicker": "Parte 5",
@@ -959,10 +959,6 @@
       "h": 33,
       "v": 0,
       "title": "Formamos equipos",
-      "geeky": {
-        "action": "waving",
-        "say": "Busquen a su equipo con la mirada."
-      },
       "kicker": "Parte 5 · El reto",
       "plannedMinute": 81,
       "content": {
@@ -1059,7 +1055,7 @@
         ]
       },
       "interaction": null,
-      "notes": "Minuto 90 · 25 min.\nPanel: pulsa Iniciar 25:00. El cronómetro sigue corriendo aunque cambies de slide.\nCircula con las personas de apoyo: una visita por equipo en los primeros 10 minutos. Pregunta «¿a quién ayudan?» y «¿cómo saben que es un problema?».\nEn el minuto 105 pasa al slide «¿Cómo va tu equipo?». Avisa cuando queden 2 minutos.\nPlan B sin internet: que trabajen la definición del problema, el público y la propuesta en texto con lo que saben, y marquen qué datos deberán verificar cuando vuelva la conexión. Reconoce que así se practica menos con IA."
+      "notes": "Minuto 90 · 25 min.\nPanel: pulsa Iniciar 25:00. El cronómetro sigue corriendo aunque cambies de slide.\nMira «Estado de la sala» en el panel cada pocos minutos: «Listo» dice cuántas personas terminaron y «Me perdí», que hay a quién acercarse. Son solo conteos del slide actual: pide a las personas de apoyo que recorran las mesas.\nCircula con las personas de apoyo: una visita por equipo en los primeros 10 minutos. Pregunta «¿a quién ayudan?» y «¿cómo saben que es un problema?».\nEn el minuto 105 pasa al slide «¿Cómo va tu equipo?». Avisa cuando queden 2 minutos.\nPlan B sin internet: que trabajen la definición del problema, el público y la propuesta en texto con lo que saben, y marquen qué datos deberán verificar cuando vuelva la conexión. Reconoce que así se practica menos con IA."
     },
     {
       "id": "pulso",
@@ -1149,7 +1145,7 @@
         ]
       },
       "interaction": null,
-      "notes": "Minuto 115 · 25 min.\nPanel: pulsa Iniciar 25:00.\nEn el minuto 125 pasa a «Prepara tu pitch» y en el 132 a «Entreguen su póster»; el cronómetro sigue corriendo. Avisa cuando queden 2 minutos.\nCanva puede pedir iniciar sesión: basta con que una persona del equipo tenga acceso. Elijan elementos gratuitos; algunas funciones de IA de Canva pueden estar limitadas en el plan gratuito.\nPlan B: si Canva no está disponible, una tarjeta de texto o una captura de notas desde el teléfono es un entregable válido."
+      "notes": "Minuto 115 · 25 min.\nPanel: pulsa Iniciar 25:00. Igual que en «Investigar e idear», mira «Estado de la sala» cada pocos minutos.\nEn el minuto 125 pasa a «Prepara tu pitch» y en el 132 a «Entreguen su póster»; el cronómetro sigue corriendo. Avisa cuando queden 2 minutos.\nCanva puede pedir iniciar sesión: basta con que una persona del equipo tenga acceso. Elijan elementos gratuitos; algunas funciones de IA de Canva pueden estar limitadas en el plan gratuito.\nPlan B: si Canva no está disponible, una tarjeta de texto o una captura de notas desde el teléfono es un entregable válido."
     },
     {
       "id": "pitch-guion",
@@ -1232,7 +1228,7 @@
         "body": "Escucha a cada equipo: fíjate en su problema, su solución y su riesgo. Después vas a votar por tu propuesta favorita (no puedes votar por tu equipo)."
       },
       "interaction": null,
-      "notes": "Minuto 140 · 16 min: 60 segundos por equipo y hasta 60 segundos de cambio.\nPanel: cuando empiece a hablar cada equipo, pulsa Iniciar 1:00. Al terminar, el siguiente sube y vuelves a pulsar Iniciar 1:00.\nEl jurado puntúa cada pitch en su hoja (guía del facilitador) mientras ocurre.\nSi quieres mostrar los pósters en el proyector, ábrelos antes en pestañas del navegador desde el botón Abrir de cada entrega (slide «Entreguen su póster») y cambia de ventana en cada pitch; si no, el equipo presenta con su teléfono.\nPlan B: si un equipo no está listo, pasa al siguiente y retómalo al final."
+      "notes": "Minuto 140 · 16 min: 60 segundos por equipo y hasta 60 segundos de cambio.\nPanel, por cada equipo: cuando empiece a hablar, pulsa Iniciar 1:00. Al terminar, pulsa «Aplausómetro 10 s» (en Momentos) y comenta el pico como «cuánto ruido hicimos»: no es un puntaje, no se guarda y no decide nada. Pulsa «Quitar medidor» y sube el siguiente equipo.\nEl jurado puntúa cada pitch en su hoja (guía del facilitador) mientras ocurre.\nSi quieres mostrar los pósters en el proyector, ábrelos antes en pestañas del navegador desde el botón Abrir de cada entrega (slide «Entreguen su póster») y cambia de ventana en cada pitch. Al terminar cada pitch, vuelve a la ventana del proyector (pantalla completa) antes de pulsar el Aplausómetro: con otra ventana delante no se ven ni el medidor ni las reacciones. Si no hay pósters en pantalla, el equipo presenta con su teléfono.\nPlan B: si un equipo no está listo, pasa al siguiente y retómalo al final."
     },
     {
       "id": "voto",
@@ -1286,10 +1282,10 @@
       "plannedMinute": 161,
       "content": {
         "type": "markdown",
-        "body": "- Mejor propuesta\n- Solución más creativa\n- Mejor trabajo colaborativo\n- Favorita del público\n\n**[POR DEFINIR: reconocimientos confirmados y quién los entrega]**"
+        "body": "- Mejor propuesta\n- Solución más creativa\n- Mejor trabajo colaborativo\n- Favorita del público"
       },
       "interaction": null,
-      "notes": "Minuto 161 · 4 min.\nSon los reconocimientos que sugiere el documento original; confirma antes del evento cuáles se entregan y en qué consisten. No anuncies premios que no estén confirmados.\nLos tres primeros salen de la rúbrica del jurado; «Favorita del público» sale del voto.\nEmpate: prioriza utilidad y verificación, o comparte el reconocimiento.\nPide permiso antes de fotografiar a los equipos o publicar sus trabajos."
+      "notes": "Minuto 161 · 4 min.\nAntes del evento: [POR DEFINIR: reconocimientos confirmados y quién los entrega]. Quita del slide los que no se confirmen y vuelve a importar el JSON.\nSon los reconocimientos que sugiere el documento original; confirma antes del evento cuáles se entregan y en qué consisten. No anuncies premios que no estén confirmados.\nLos tres primeros salen de la rúbrica del jurado; «Favorita del público» sale del voto.\nAl anunciar cada reconocimiento, pulsa «Celebrar» (en Momentos): confeti en el proyector y en los teléfonos.\nEmpate: prioriza utilidad y verificación, o comparte el reconocimiento.\nPide permiso antes de fotografiar a los equipos o publicar sus trabajos."
     },
     {
       "id": "enc-confianza-despues",
@@ -1419,10 +1415,10 @@
       "plannedMinute": 176,
       "content": {
         "type": "markdown",
-        "body": "- Plantilla de prompt y ejemplo\n- Herramientas del taller\n- Pasos para verificar y cuidar tus datos\n- Kit completo: **[POR DEFINIR: enlace corto y QR del kit digital]**"
+        "body": "- Plantilla de prompt y ejemplo\n- Herramientas del taller\n- Pasos para verificar y cuidar tus datos\n- Todo queda en tu teléfono"
       },
       "phone": {
-        "body": "**Plantilla:**\n\n```\nAyúdame a [tarea]. Contexto: [situación]. Audiencia: [personas]. Disponemos de [recursos]. Restricciones: [límites]. Entrega [formato]. Señala supuestos y datos que debo verificar.\n```\n\n**Antes de creer o compartir:** ¿qué se afirma?, ¿quién lo dice?, ¿de cuándo y de dónde es?, ¿qué sigue sin saberse?\n\n**Tus datos:** nada de datos personales, financieros, médicos ni contraseñas en una IA.\n\nKit digital completo: **[POR DEFINIR: enlace del kit digital]**",
+        "body": "**Plantilla:**\n\n```\nAyúdame a [tarea]. Contexto: [situación]. Audiencia: [personas]. Disponemos de [recursos]. Restricciones: [límites]. Entrega [formato]. Señala supuestos y datos que debo verificar.\n```\n\n**Antes de creer o compartir:** ¿qué se afirma?, ¿quién lo dice?, ¿de cuándo y de dónde es?, ¿qué sigue sin saberse?\n\n**Tus datos:** nada de datos personales, financieros, médicos ni contraseñas en una IA.\n\nGuarda esta pantalla con una captura si la quieres tener a mano.",
         "links": [
           {
             "label": "Abrir ChatGPT",
@@ -1447,7 +1443,7 @@
         ]
       },
       "interaction": null,
-      "notes": "Minuto 176 · 3 min.\nDi que el teléfono ya tiene la plantilla, los pasos y los enlaces a las herramientas; que lo guarden con una captura de pantalla si quieren.\nEl kit completo (plantilla, ejemplos, herramientas, guía de verificación y privacidad, misiones adicionales) se comparte por [POR DEFINIR: enlace corto y QR del kit digital].\nNo incluyas en el kit datos personales de asistentes sin su autorización."
+      "notes": "Minuto 176 · 3 min.\nDi que el teléfono ya tiene la plantilla, los pasos y los enlaces a las herramientas; que lo guarden con una captura de pantalla si quieren.\nEl kit completo (plantilla, ejemplos, herramientas, guía de verificación y privacidad, misiones adicionales) se comparte por [POR DEFINIR: enlace corto y QR del kit digital]. Cuando exista, añádelo al slide (proyector y teléfono) y como botón en phone.links, y vuelve a importar el JSON.\nNo incluyas en el kit datos personales de asistentes sin su autorización."
     },
     {
       "id": "cierre",
@@ -1469,7 +1465,7 @@
         "body": "Gracias por participar. Pide con contexto, verifica antes de compartir y cuida tus datos."
       },
       "interaction": null,
-      "notes": "Minuto 179 · 1 min.\nAgradece a la sala, a las personas de apoyo y al jurado.\nCuando ya no esperes respuestas, pulsa Finalizar sesión (los teléfonos dejan de poder responder). Después revisa y exporta el reporte de la sesión."
+      "notes": "Minuto 179 · 1 min.\nAgradece a la sala, a las personas de apoyo y al jurado.\nPulsa «Celebrar» (en Momentos) una vez, mientras agradeces: solo funciona con la sesión en vivo.\nCuando ya no esperes respuestas, pulsa Finalizar sesión (los teléfonos dejan de poder responder). Después revisa y exporta el reporte de la sesión."
     }
   ]
 }

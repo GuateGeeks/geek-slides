@@ -140,6 +140,41 @@ describe("presentaciones/ia-en-tus-manos.json", () => {
     for (const s of slides) expect(s.phone?.body ?? "", s.id).not.toContain("](http");
   });
 
+  it("lo que ve el público no lleva [POR DEFINIR]: los pendientes van solo en las notas", () => {
+    // Todo salvo `notes` llega al proyector o a los teléfonos (títulos, cintas, cuerpos, enlaces, actividades, equipos).
+    const visible = JSON.stringify({ ...file, slides: slides.map(({ notes: _notes, ...rest }) => rest) });
+    expect(visible).not.toMatch(/POR DEFINIR/i);
+    // El Wi-Fi no se conoce aún: el slide remite al cartel de la sala y las notas recuerdan rellenarlo.
+    const participar = slides.find((s) => s.id === "como-participar")!;
+    expect(participar.content.body).toMatch(/Wi-Fi/);
+    expect(participar.content.body).toMatch(/cartel/);
+    expect(participar.phone?.body ?? "").toMatch(/cartel/);
+    expect(participar.notes).toMatch(/\[POR DEFINIR: [^\]]*Wi-Fi[^\]]*\]/);
+  });
+
+  it("ningún slide con actividad repite la pregunta en su cuerpo (el panel de resultados ya la muestra)", () => {
+    const norm = (t: string) => t.replace(/[*_#>\s]+/g, " ").trim().toLowerCase();
+    for (const s of slides) {
+      if (!s.interaction) continue;
+      expect(norm(s.content.body).includes(norm(s.interaction.prompt)), s.id).toBe(false);
+    }
+  });
+
+  it("las notas dicen cuándo pulsar los Momentos, como la agenda de la guía", () => {
+    const notes = (id: string) => slides.find((s) => s.id === id)?.notes ?? "";
+    const pitches = notes("pitches");
+    expect(pitches).toContain("Aplausómetro 10 s");
+    expect(pitches).toContain("Quitar medidor");
+    expect(pitches).toMatch(/no es un puntaje/i);
+    // Con un póster en pantalla el medidor no se ve: antes de lanzarlo se vuelve a la ventana del proyector.
+    expect(pitches).toMatch(/vuelve a la ventana del proyector/i);
+    expect(notes("reconocimientos")).toContain("Celebrar");
+    const cierre = notes("cierre");
+    expect(cierre).toContain("Celebrar");
+    expect(cierre.indexOf("Celebrar")).toBeLessThan(cierre.indexOf("Finalizar sesión"));
+    for (const id of ["trabajo-investigar", "trabajo-crear"]) expect(notes(id), id).toContain("Estado de la sala");
+  });
+
   it("los quiz valen 100 puntos y las actividades las controla quien presenta", () => {
     for (const s of slides) {
       const it = s.interaction;
@@ -158,22 +193,25 @@ describe("presentaciones/ia-en-tus-manos.json", () => {
   });
 });
 
-/** Tabla 12.1 de la spec de la Entrega 4: los 20 slides con Geeky, su acción y su frase (sin `say` = solo acción). */
+/**
+ * Tabla 12.1 de la spec de la Entrega 4 con los cambios de la ola de arreglos: los 19 slides con Geeky, su acción y
+ * su frase (sin `say` = solo acción). `equipos` ya no lleva Geeky (su frase llegaba antes de formar los equipos y la
+ * señal de «equipos formados» ya reacciona en su momento); tres frases que repetían el slide se cambiaron.
+ */
 const EXPECTED: Record<string, { action: string; say?: string }> = {
   portada: { action: "greet", say: "Hola. Soy Geeky y hoy los acompaño." },
-  "como-participar": { action: "point", say: "Todo pasa en tu teléfono." },
+  "como-participar": { action: "point", say: "A mí también me vas a ver en tu pantalla." },
   "seccion-ia": { action: "thinking", say: "Empecemos por lo básico." },
   "ia-en-simple": { action: "idea" },
   reglas: { action: "nod", say: "Son pocas y se cumplen fácil." },
   "seccion-quickdraw": { action: "writing", say: "A dibujar se ha dicho." },
   "quickdraw-idea": { action: "idea" },
-  "seccion-prompt": { action: "gg-mentor", say: "Pedir bien también se aprende." },
+  "seccion-prompt": { action: "gg-mentor", say: "Yo aprendí a preguntar a fuerza de intentos." },
   "prompt-plantilla": { action: "tech-blueprint" },
   "seccion-verificar": { action: "searching", say: "Antes de creer, miremos de cerca." },
   "caso-revelacion": { action: "surprised", say: "Yo también me la creí." },
-  pausa: { action: "yawn", say: "Diez minutos. Estiren las piernas." },
-  "seccion-reto": { action: "tech-build", say: "Les toca construir." },
-  equipos: { action: "waving", say: "Busquen a su equipo con la mirada." },
+  pausa: { action: "yawn", say: "Me tomo un respiro con ustedes." },
+  "seccion-reto": { action: "tech-build", say: "Yo pongo las herramientas; las ideas son suyas." },
   "trabajo-investigar": { action: "tech-focus" },
   entrega: { action: "tech-deploy", say: "Hora de entregar." },
   pitches: { action: "listen", say: "Soy todo oídos." },
@@ -205,8 +243,8 @@ describe("Geeky en el deck de la charla (Entrega 4, spec 12.1)", () => {
     expect(slides).toHaveLength(52);
   });
 
-  it("exactamente los 20 slides de la tabla llevan geeky, con su acción y su frase", () => {
-    expect(Object.keys(EXPECTED)).toHaveLength(20);
+  it("exactamente los 19 slides de la tabla llevan geeky, con su acción y su frase", () => {
+    expect(Object.keys(EXPECTED)).toHaveLength(19);
     expect(Object.fromEntries(withGeeky.map((s) => [s.id, s.geeky]))).toEqual(EXPECTED);
     // El orden de la tabla es el de proyección.
     expect(withGeeky.map((s) => s.id)).toEqual(Object.keys(EXPECTED));
@@ -217,12 +255,31 @@ describe("Geeky en el deck de la charla (Entrega 4, spec 12.1)", () => {
     expect(GEEKY_SAY_MAX).toBe(90);
     expect(VETADAS).toHaveLength(26);
     const says = withGeeky.filter((s) => s.geeky!.say !== undefined).map((s) => [s.id, s.geeky!.say!] as const);
-    expect(says).toHaveLength(15);
+    expect(says).toHaveLength(14);
     for (const [id, say] of says) {
       expect(say.length, id).toBeGreaterThan(0);
       expect(say.length, id).toBeLessThanOrEqual(GEEKY_SAY_MAX);
       const lower = say.toLowerCase();
       for (const v of VETADAS) expect(lower.includes(v), `${id}: «${say}» contiene «${v}»`).toBe(false);
+    }
+  });
+
+  it("ningún say repite una palabra de cinco letras o más del título, la cinta o el cuerpo del slide", () => {
+    // El globo sale en el proyector, junto al slide: si repite lo que ya está escrito suena a eco, no a compañía.
+    const words = (t: string) =>
+      new Set(
+        t
+          .normalize("NFD")
+          .replace(/\p{M}/gu, "")
+          .toLowerCase()
+          .split(/[^\p{L}\d]+/u)
+          .filter((w) => w.length >= 5),
+      );
+    for (const s of withGeeky) {
+      if (s.geeky!.say === undefined) continue;
+      const slideWords = words([s.title, s.kicker ?? "", s.content.body].join(" "));
+      const repeated = [...words(s.geeky!.say)].filter((w) => slideWords.has(w));
+      expect(repeated, `${s.id}: «${s.geeky!.say}»`).toEqual([]);
     }
   });
 

@@ -312,7 +312,7 @@ Sin archivos de imagen: todo es CSS sobre tokens.
 |---|---|
 | **Tablero** | `background-color: var(--color-canvas)` + `--pattern-pegboard` en un `::before` con `pointer-events: none`, enmascarado con un degradado para que los puntos solo se vean donde no hay texto (banda superior en el teléfono; bordes en la sala de espera del proyector; banda izquierda en un slide). Estático. Sin grano |
 | **Bloques** | Rectángulos redondeados o discos de un color plano con contorno `--stroke` en `edge`, inclinados entre −9° y +6°, siempre saliéndose por un borde o detrás de una pieza opaca (los dos tras el QR). **Máximo tres por pantalla, nunca debajo de texto, nunca detrás de Geeky.** Viven en una capa `aria-hidden` con `overflow: clip` |
-| **Confeti plano** | Cinco formas (punto, aro, triángulo, barra, cruz) de 10–26 px en colores de token. Estático en los márgenes de salas de espera; en movimiento solo con «Celebrar» (8.3) |
+| **Confeti plano** | Cinco formas (punto, aro, triángulo, barra, cruz) de 10–26 px en colores de token. Estático en los márgenes de salas de espera; en movimiento solo con «Celebrar» (8.3). En el proyector, el de «Celebrar» se escala con `--confetti-scale: 2.6` en `.projector-root` (26–68 px; siguen siendo 48 piezas como mucho) para leerse desde el fondo de la sala |
 | **Cinta** | Etiqueta de contexto (el `kicker`): tira `accent` con tinta, extremos de boleto (`clip-path`), giro de −1.5°, Bricolage 700. Es el único estilo de etiqueta; no hay rótulos en mayúsculas espaciadas. Variante `success` para «respuesta revelada» |
 | **Pozos** | Todo lo que se llena (pista de barras, mecha, pasos de espera, campos en escenario) es un hueco en `well` |
 | **Tarjetas y paneles** | `surface`, borde `--stroke-quiet` en `line`, `--radius-card`, **sin caída** (no se pulsan). Cabecera del teléfono y barra de unión: `surface` opaco con una línea `line` (se elimina el `backdrop-blur` actual) |
@@ -410,7 +410,7 @@ Keyframes y utilidades `--animate-*` en `theme.css`:
 | `travel` | Toda tecla y opción | al pulsar: `translate` 0 → `--drop` y sombra → 0; al soltar vuelve | bajar `instant` · `responsive`; subir `fast` · `spring` | cambia sin transición |
 | elegir | Opción | recorrido a 4 px, relleno → color de la opción, ✓ con `stamp` | `instant` + `fast` · `standard` + `slow` | estado final de golpe |
 | `stamp` | Pegatina al asignarse el equipo, «+100», «Más votada», «Correcta», ✓ de la confirmación | opacidad 0→1, `scale` 2.1 → .94 → 1 | `slow` · `enter` | de golpe |
-| crecer | Barras de resultados y de equipo | Clases exactas: `motion-safe:transition-[width] motion-safe:duration-(--duration-slow) motion-safe:ease-standard`. **Las tres con prefijo**: `Scoreboard.test.tsx:80-85` falla si `[data-bar]` lleva alguna clase que empiece por `transition` o `duration` sin `motion-safe:` **[V]**. En el primer pintado crecen desde 0 con `@starting-style { width: 0 }` dentro de `@media (prefers-reduced-motion: no-preference)` (sin JS; donde no exista `@starting-style` aparecen ya a su ancho) | `slow` · `standard` | ancho final de golpe |
+| crecer | Barras de resultados y de equipo | Clases exactas: `motion-safe:transition-[width] motion-safe:duration-(--duration-slow) motion-safe:ease-standard`. **Las tres con prefijo**: `Scoreboard.test.tsx:80-85` falla si `[data-bar]` lleva alguna clase que empiece por `transition` o `duration` sin `motion-safe:` **[V]**. En el primer pintado crecen desde 0 con `@starting-style { width: 0 !important }` (el ancho va en el atributo `style`, que gana a una regla normal) dentro de `@media (prefers-reduced-motion: no-preference)` (sin JS; donde no exista `@starting-style` aparecen ya a su ancho) | `slow` · `standard` | ancho final de golpe |
 | `tick` | Solo los contadores «N conectados» y «N respuestas» | el elemento se remonta con `key` = valor y entra: opacidad .4→1, `translate` 0 .15em → 0. **Un solo nodo de texto, nunca el viejo y el nuevo a la vez**; sin conteo progresivo | `fast` · `enter` | el texto cambia |
 | `pop` | Cifra del cronómetro en los últimos 10 s | `scale` 1 → 1.14 → 1, **10 iteraciones de 1 s** declaradas por la clase del estado (CSS puro, cuenta finita; `Countdown` se vuelve a dibujar 4 veces por segundo y no la reinicia porque la clase no cambia) | 1 s × 10 · `responsive` (el segundo es el periodo del reloj, no una duración de interfaz; vive en `--animate-pop`) | solo cambian color y texto |
 | mecha | Barra de progreso del cronómetro | `scaleX` 1 → 0 lineal, `animation-duration` = total, `animation-delay` negativo = lo ya transcurrido; se fija una vez al montar | total del reloj · lineal | oculta (`motion-reduce:hidden`) |
@@ -515,37 +515,47 @@ Geeky es un par de anteojos y nada más: la montura es el personaje. Reglas que 
 
 ```html
 <meta name="theme-color" content="#1f0d2e" />
+<title>Geek Slides</title>
+<!-- Splash previo a JavaScript: src/build/geekySplash.ts rellena los tres marcadores al construir y en desarrollo. -->
 <style>
   :root { /*geeky:tokens*/ }
-  html, body { margin: 0; background: var(--splash-bg); }
+  html, body { margin: 0; }
+  /* El fondo del escenario solo mientras hay splash; después lo pone theme.css según la ruta. */
+  html:has(#splash) { background: var(--splash-bg); }
   #splash { position: fixed; inset: 0; z-index: 2147483000; display: grid; justify-items: center; align-content: start; gap: 1.25rem;
     padding-top: 2rem; background: var(--splash-bg); color: var(--splash-frame); pointer-events: none; }
   #splash .splash-geeky { inline-size: var(--splash-size); block-size: var(--splash-size);
     animation: splash-in var(--splash-in) cubic-bezier(0, 0, 0, 1) both, splash-breathe 2.4s cubic-bezier(0.4, 0, 0.2, 1) var(--splash-in) 6; }
   #splash .splash-logo { inline-size: 8.5rem; }
   #splash .splash-logo svg { display: block; inline-size: 100%; block-size: auto; }
-  #splash-help { margin: 0; padding: 0 1rem; text-align: center; font: 600 1rem/1.4 system-ui, sans-serif; color: var(--splash-fg);
+  #splash-help { margin: 0; padding: 0 1rem; text-align: center; font: 600 1rem/1.4 "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif; color: var(--splash-fg);
     visibility: hidden; animation: splash-help 0s linear forwards; animation-delay: 12s !important; }
+  /* Sin JavaScript: la hoja del build se enlaza en <head> y carga igual, así que Atkinson suele estar; si no, el respaldo. */
+  #splash-nojs { position: relative; z-index: 2147483001; margin: 0; padding: 16rem 1rem 0; text-align: center;
+    font: 600 1.125rem/1.4 "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif; color: var(--splash-fg); }
   #splash[data-leaving] { opacity: 0; transition: opacity var(--splash-out) cubic-bezier(0.3, 0, 1, 1); }
   @keyframes splash-in { from { opacity: 0; transform: translateY(0.5rem) scale(0.94); } }
   @keyframes splash-breathe { 50% { transform: scale(1.03); } }
   @keyframes splash-help { to { visibility: visible; } }
   @media (prefers-reduced-motion: reduce) { #splash .splash-geeky { animation: none; } #splash[data-leaving] { transition: none; } }
 </style>
+<!-- Con JavaScript bloqueado, recargar no ayuda: el aviso de los 12 s no sale y no se pisa con el de <noscript>. -->
+<noscript><style>#splash-help { display: none; }</style></noscript>
 …
 <div id="splash">
   <div class="splash-geeky" aria-hidden="true"><!--geeky:splash--></div>
   <div class="splash-logo"><!--brand:logo--></div>
   <p id="splash-help">Esto está tardando. Revisa tu conexión y recarga la página.</p>
 </div>
-<noscript><p style="position:relative;z-index:2147483001;padding:16rem 1rem 0;text-align:center;font:600 1.125rem system-ui,sans-serif;color:#fff">Geek Slides necesita JavaScript para funcionar.</p></noscript>
+<noscript><p id="splash-nojs">Geek Slides necesita JavaScript para funcionar.</p></noscript>
 <div id="root"></div>
 ```
 
 - Acotado: una entrada de 900 ms, seis respiraciones de 2.4 s y quieto. `pointer-events: none`: nunca traga un toque ni retrasa un clic de Playwright.
-- **Tres salidas**, para que nunca tape la app: (a) `Layout` llama a `dismissSplash()` en un efecto tras su primer pintado; (b) `src/main.tsx` registra `window.addEventListener("error", …)` y `("unhandledrejection", …)` que lo llaman, antes de `createRoot`; (c) la ruta raíz gana `errorElement: <RootError />`, una página mínima que lo llama y muestra «Algo salió mal.» con un botón «Recargar». Si el paquete de JavaScript nunca llega, a los 12 s aparece el aviso de texto por CSS. **El retraso lleva `!important` en `#splash-help` a propósito:** la hoja de estilos del build se enlaza en el `<head>` y carga antes que el JavaScript **[V, `dist/index.html`]**, y su interruptor de movimiento reducido pone `animation-delay: 0s !important` en `*` (8.3); sin esa línea, con movimiento reducido (y en todos los e2e) el aviso «Esto está tardando…» saldría al instante en cada carga. Las dos reglas son `!important` y sin capa, así que gana la de mayor especificidad (`#splash-help`).
+- **Tres salidas**, para que nunca tape la app: (a) `Layout` llama a `dismissSplash()` en un efecto tras su primer pintado; (b) `installSplashGuards()` de `src/app/splash.ts` registra `window.addEventListener("error", …)` y `("unhandledrejection", …)` que lo llaman; se instala **al evaluarse `splash.ts`** (si hay `#splash`), que es el primer import de `src/main.tsx`, así que cubre también un módulo de la app que lance al cargar; `main.tsx` la vuelve a llamar (idempotente) antes de `createRoot`; (c) la ruta raíz gana `errorElement: <RootError />`, una página mínima que lo llama y muestra «Algo salió mal.» con un botón «Recargar». Si el paquete de JavaScript nunca llega, a los 12 s aparece el aviso de texto por CSS. **El retraso lleva `!important` en `#splash-help` a propósito:** la hoja de estilos del build se enlaza en el `<head>` y carga antes que el JavaScript **[V, `dist/index.html`]**, y su interruptor de movimiento reducido pone `animation-delay: 0s !important` en `*` (8.3); sin esa línea, con movimiento reducido (y en todos los e2e) el aviso «Esto está tardando…» saldría al instante en cada carga. Las dos reglas son `!important` y sin capa, así que gana la de mayor especificidad (`#splash-help`).
 - `src/app/splash.ts`: `dismissSplash(options?: { instant?: boolean }): void`. Idempotente y **sin efecto si `#splash` no existe** (jsdom, segunda llamada). Con `instant` o con `prefersReducedMotion()` quita el nodo en la misma tarea; si no, pone `data-leaving` y lo quita en `transitionend` o a los `motionMs("base") + 160` ms. `Layout` pasa `instant: !pathname.startsWith("/join") || (window.matchMedia?.("(max-height: 700px)").matches ?? false)` (con poca altura el Geeky de `/join` es `md` y va a un lado, 9.10: ya no coincide con el del splash): solo en `/join` el Geeky de la página está en el mismo sitio y tamaño que el del splash (arriba a 2rem, centrado, `--geeky-lg`), así que solo ahí el fundido muestra un Geeky que no se mueve; en las demás rutas se quita de golpe para no ver dos.
-- No hay destello: `html, body` ya tienen el fondo del splash; el efecto corre con la primera ruta ya pintada debajo.
+- No hay destello: mientras existe `#splash`, `html:has(#splash)` lleva el fondo del splash; después lo pone `theme.css` según la ruta (claro en las herramientas, `ink` = lienzo del escenario en `/join`, `/s/*` y el proyector). El efecto corre con la primera ruta ya pintada debajo.
+- Sin JavaScript: el `<p id="splash-nojs">` usa la letra de la marca (Atkinson, con respaldo de sistema) y `var(--splash-fg)`; un `<noscript><style>` en `<head>` oculta `#splash-help` (recargar no ayuda y los dos avisos se pisarían). `#splash-help` también usa Atkinson.
 
 ### 9.3 Archivos
 
@@ -767,7 +777,7 @@ export type QueueState = {
   current: { cue: GeekyCue; seq: number; startedAt: number; until: number; eventAt: number } | null;
   next: { cue: GeekyCue; eventAt: number } | null;                 // un solo puesto de espera
   lastAt: Readonly<Record<string, number>>;                        // último inicio por clave
-  said: { line: GeekyCue["say"]; seq: number; index: number; scope?: string } | null;   // la frase vive aparte de la acción
+  said: { line: GeekyCue["say"]; seq: number; index: number; at: number; scope?: string } | null;   // la frase vive aparte de la acción; `at` = inicio de su señal
   turns: Readonly<Record<string, number>>;                         // turno por momento del banco
   seq: number;
 };
@@ -788,14 +798,15 @@ export function deriveRoomEvents(prev: RoomSnapshot | null, next: RoomSnapshot, 
 
 // src/lib/geeky/useGeekyDirector.ts
 export type GeekyDirection = { action: GeekyActionId; then?: GeekyActionId; params?: { angle?: number; dir?: 1 | -1 };
-  playKey: number; cueAt?: number; ttlMs?: number; mood: GeekyMood; say: string | null; announce: boolean };
+  playKey: number; cueAt?: number; ttlMs?: number; mood: GeekyMood; say: string | null; sayAt?: number; announce: boolean };
+// `sayAt` = `said.at`: el globo cuenta la vida de la frase desde ahí (un montaje nuevo en otro hueco solo muestra lo que le queda)
 export function useGeekyDirector(surface: Surface, mood: GeekyMood, scope: string | null, ctx: DirectorContext):
   { direction: GeekyDirection; emit: (...events: RoomEvent[]) => void };
 ```
 
-**Cola.** Reglas de `offer`, en orden: (0) retirar `current` y `next` cuya clave esté en `cue.cancels` y subir `seq`; (1) si la actual terminó (`now >= until`), promover la que espera si sigue dentro de su `ttlMs`, o vaciar; (2) **enfriamiento:** si una señal con la misma clave empezó hace menos de `cooldownMs`, descartar; (3) nada en curso, o la oferta tiene **más prioridad**: empieza ya (interrumpe); (4) misma clave que la actual: descartar; (5) prioridad 0: descartar si hay algo sonando; (6) si no, toma el puesto de espera si está libre o lo ocupa una prioridad igual o menor.
+**Cola.** Reglas de `offer`, en orden: (0) retirar `current` y `next` cuya clave esté en `cue.cancels` y subir `seq`; (1) si la actual terminó (`now >= until`), promover la que espera si sigue dentro de su `ttlMs`, o vaciar; (2) **enfriamiento:** si una señal con la misma clave empezó hace menos de `cooldownMs`, descartar; (3) nada en curso, o la oferta tiene **más prioridad**: empieza ya (interrumpe); (4) misma clave que la actual: descartar; (5) prioridad 0: descartar si hay algo sonando; (6) si no, toma el puesto de espera si está libre, si lo ocupa una señal que ya no sonaría (al terminar la actual, `max(now, until)`, habrá pasado su `ttlMs`: cuenta como libre) o si lo ocupa una prioridad igual o menor.
 
-- **La frase no muere con la acción:** al empezar una señal, `said` toma su frase (o `null`) y el turno; `tick` **no** borra `said`. El gancho devuelve, en reposo, `{ action: "idle", playKey: queue.seq, say: textoDe(queue.said) }`: como `playKey` no cambia, el efecto `[text, turn]` del globo no se reinicia y su propio temporizador `balloonMs` es lo único que oculta la frase.
+- **La frase no muere con la acción:** al empezar una señal, `said` toma su frase (o `null`), el turno y `at` (la hora de inicio de la señal); `tick` **no** borra `said`. El gancho devuelve, en reposo, `{ action: "idle", playKey: queue.seq, say: textoDe(queue.said), sayAt: queue.said.at }`: como `playKey` no cambia, el efecto `[text, turn, at]` del globo no se reinicia. La vida de la frase es `balloonMs`, **contada desde `sayAt`**: es lo único que la oculta, y un globo que se monta después (Geeky cambió de hueco) solo muestra lo que le queda, o nada si ya se cumplió.
 - **`scope` es la pantalla:** `scope = screen === "live" ? "slide:" + currentSlideId : screen`, con `screen` en `"join" | "connecting" | "lobby" | "live" | "ended" | "gone" | "forbidden" | "error"`. Las señales de entrada y de espera llevan `scope: ctx.screen`; las de slide, `"slide:" + slideId`. Al cambiar el `scope`, se retiran las señales (actual o en espera) y la frase de otro ámbito, y se promueve la que espera. Así «Estoy buscando la sala.» no sigue sonando sobre «¡Ya estás dentro!». `screen` se calcula con las mismas condiciones, y en el mismo orden, que los retornos de cada página **[V, `ParticipantPage.tsx:34-69`, `ProjectorPage.tsx:60-105`]**:
 
   | Superficie | Condición (en orden) | `screen` | Hueco de Geeky |
@@ -828,19 +839,19 @@ Prioridades: 5 fin de sesión; 4 lo que debe verse ya (veredicto, se acabó el t
 | `lobbyEntered` | Primer render de la sala de espera | Entrada |
 | `arrival` | Proyector, sala de espera: sube `usePresenceCount` | El primer valor es la línea base |
 | `sessionStarted` | `diff`: `status` `lobby` → `live` | `slideHasGeeky` = el primer slide trae `geeky` |
-| `slideChanged` | `diff`: cambia `currentSlideId` | `hint` = sin actividad y sin contenido `phone` útil. `geeky` solo en el proyector, de `state.slide?.geeky`; `null` en un slide de tabla y `null` si `toGeekyAction(action)` no conoce el id. **En el teléfono siempre `null`** |
+| `slideChanged` | `diff`: cambia `currentSlideId` | `hint` = sin actividad, sin contenido `phone` útil y sin tabla de puntos (`isHintSlide` del teléfono). `geeky` solo en el proyector, de `state.slide?.geeky`; `null` en un slide de tabla y `null` si `toGeekyAction(action)` no conoce el id. **En el teléfono siempre `null`** |
 | `sendingSlow` | `ActivityView`: 1 500 ms después de `pending` y sigue | |
 | `responseAccepted` | `ActivityView`: se resolvió `submitResponse` | Nunca desde la instantánea de la respuesta propia. `editable` = `allowUpdate && activityPhase === "open"` |
 | `responsesArriving` | Proyector: creció `records.length` tras `loaded`, base por actividad | Solo el conteo |
 | `activityClosed` | `diff`: `open` → `closed`, misma actividad | |
 | `resultsPublished` | `diff`: `resultsVisible` falso → verdadero con `results` | `quizRatio` = `correctCount / respondents` si `results.type === "quiz"` y `respondents > 0`; `null` en cualquier otro caso (otro tipo, o quiz sin respuestas: se trata como «no quiz») |
 | `quizVerdict` | `diff`, teléfono: resultados de quiz visibles y `ownOptionId` conocido, en la instantánea en que se publican | Al recargar no hay veredicto |
-| `timerLast10`, `timeUp` | `useClockMoments(endsAtMs, { last10, timeUp })` (firma en 9.3): dos `setTimeout`, a `endsAtMs − 10 000` y a `endsAtMs`, desde la hora que eligió `pickClock` (`null` sin reloj) | Solo si el cruce se observa: en cada callback, `if (document.hidden \|\| Math.abs(Date.now() - objetivo) > 1500) return;` (un temporizador vencido con el teléfono bloqueado no dispara al desbloquear). `relevant` = slide sin actividad abierta, o actividad abierta ya respondida y editable |
+| `timerLast10`, `timeUp` | `useClockMoments(endsAtMs, { last10, timeUp })` (firma en 9.3): dos `setTimeout`, a `endsAtMs − 10 000` y a `endsAtMs`, desde la hora que eligió `pickClock` (`null` sin reloj) | Solo si el cruce se observa: un cruce que ya pasó al programar no se programa; en cada callback, `if (document.hidden \|\| Math.abs(Date.now() - objetivo) > 1500) return;` (un temporizador vencido con el teléfono bloqueado no dispara al desbloquear). Solo en vivo: el cronómetro «Empezamos en» de la sala de espera no tiene momentos. `relevant` = slide sin actividad abierta, o actividad abierta ya respondida y editable |
 | `teamsFormed` | `diff`: `teams` `null` → lista | |
 | `ownTeamAssigned` | `diff`, teléfono: `conocido(s) = s.memberLoaded && s.state !== null`; se emite solo si `conocido(prev) && conocido(next)`, hay equipo y antes no lo había o cambió | No dispara al recargar ni tras un error del oyente |
 | `scoreboardShown` | `diff`: `scoreboard` `null` → objeto | `hasPoints` = `individuals.length > 0` |
 | `celebrate` | **El `onFire` de `useRoomEffect`** (10.5), no un `diff` | Confeti y Geeky comparten un solo predicado |
-| `cheerStarted`, `cheerEnded` | `diff` de `cheerRound`; el gancho lo reevalúa con un temporizador al `endsAtMs` (reloj de servidor, con la misma guarda de 1 500 ms) | `cheerEnded` solo si la ronda acabó por tiempo o `stopCheer` (`next.state.cheer !== null`) **y** `currentSlideId` no cambió en el mismo `diff` |
+| `cheerStarted`, `cheerEnded` | `diff` de `cheerRound` (`cheerStarted` solo si la ronda no estaba ya en el estado anterior: recargar a mitad de ronda no la anuncia); el gancho lo reevalúa con un temporizador al `endsAtMs` (reloj de servidor, con la misma guarda de 1 500 ms) | `cheerEnded` solo si la ronda acabó por tiempo o `stopCheer` (`next.state.cheer !== null`) **y** `currentSlideId` no cambió en el mismo `diff` |
 | `connectionLost` | `connection === "offline"` durante 1 500 ms seguidos | `"connecting"` no es «perdida» |
 | `connectionRestored` | `offline` → `live` con un estado ya leído | Cancela `connectionLost` |
 | `error` | `catch` de envío; `error` del oyente | |
@@ -939,7 +950,7 @@ export function useProjectorGeeky(input: {
 - `ParticipantPage` guarda `lastSent: { activityId: string; value: ResponseValue } | null` (estado nuevo); `ActivityView` gana `onSent(value)` y `emit`, y llama a `onSent` y a `emit({ type: "responseAccepted", editable })` al resolverse `submitResponse`. Así el veredicto del quiz no depende de cuándo llegue la instantánea de `useOwnResponse`.
 - `JoinPage` no usa `usePhoneGeeky`: llama a `useGeekyDirector("phone", "neutral", "join", { screen: "join", controlsNearby: false })` y emite `appEntered` al montar, `joinPending` a los 800 ms de `pending` y `joinFailed` en el `catch`.
 
-`baseMood` (ánimo del reposo, primera coincidencia): `presenter` → `neutral`; `ended` → `love`; teléfono y `offline` → `worried`; `lobby` → `happy`; teléfono con actividad abierta sin responder → `curious`; resto → `neutral`. Única excepción, fuera de la función: en el proyector con `screen === "forbidden"` el ánimo base es `curious`.
+`baseMood` (ánimo del reposo, primera coincidencia): `presenter` → `neutral`; `ended` → `love`; teléfono y `offline` → `worried`; `lobby` → `curious` en el teléfono y `happy` en el proyector (que en su sala de espera, fuera de la función, reposa `neutral`: ver Anexo E); teléfono con actividad abierta sin responder → `curious`; resto → `neutral`. Única excepción, fuera de la función: en el proyector con `screen === "forbidden"` el ánimo base es `curious`.
 
 `usePhoneGeeky` y `useProjectorGeeky` comparten el resto: cada uno guarda la `RoomSnapshot` anterior en un `ref`; en un efecto con las claves que importan (`state?.revision`, `connection`, `ownOptionId`, `teamId`, `memberLoaded`, `cheerRound`) emite `deriveRoomEvents(prev, next, surface)` y guarda `next` (la segunda pasada de StrictMode ve `prev === next` y no emite); emite la señal de entrada al cambiar de pantalla; llama a `useClockMoments`; y pasa `baseMood(…)`, el `scope` y el contexto a `useGeekyDirector`. `useOwnMember` gana `loaded: boolean`: `false` hasta su primera instantánea, tras un error del oyente, sin `uid` y al cambiar de `uid`; `true` tras cualquier instantánea correcta, exista o no el documento (15.1).
 
@@ -1478,24 +1489,23 @@ Antes de fijarlos, todos pasan por el guion de choques con localizadores (9.7); 
 
 ### 12.1 `presentaciones/ia-en-tus-manos.json`
 
-Se añade `geeky` a 20 de los 52 slides (ninguna otra cosa cambia; se reimporta como versión nueva). Ninguna frase habla de datos de la charla ni repite un localizador de las pruebas.
+Se añade `geeky` a 19 de los 52 slides (se reimporta como versión nueva). Ninguna frase habla de datos de la charla ni repite un localizador de las pruebas, ni repite lo que dice el slide. Tras la revisión final (Anexo E) cambian también el contenido y las notas: `equipos` ya no lleva Geeky, cuatro frases son nuevas (`como-participar`, `seccion-prompt`, `pausa`, `seccion-reto`), los textos de Wi-Fi, reconocimientos y kit se ven sin marcadores (`[POR DEFINIR]` solo queda en las notas), `quiz-seguridad` tiene un cuerpo nuevo, y las notas de 8 slides ganan los «Momentos» y los textos de Wi-Fi, kit y reconocimientos, para que coincidan con la guía.
 
 | Slide (`id`) | `action` | `say` |
 |---|---|---|
 | `portada` | `greet` | «Hola. Soy Geeky y hoy los acompaño.» |
-| `como-participar` | `point` | «Todo pasa en tu teléfono.» |
+| `como-participar` | `point` | «A mí también me vas a ver en tu pantalla.» |
 | `seccion-ia` | `thinking` | «Empecemos por lo básico.» |
 | `ia-en-simple` | `idea` | — |
 | `reglas` | `nod` | «Son pocas y se cumplen fácil.» |
 | `seccion-quickdraw` | `writing` | «A dibujar se ha dicho.» |
 | `quickdraw-idea` | `idea` | — |
-| `seccion-prompt` | `gg-mentor` | «Pedir bien también se aprende.» |
+| `seccion-prompt` | `gg-mentor` | «Yo aprendí a preguntar a fuerza de intentos.» |
 | `prompt-plantilla` | `tech-blueprint` | — |
 | `seccion-verificar` | `searching` | «Antes de creer, miremos de cerca.» |
 | `caso-revelacion` | `surprised` | «Yo también me la creí.» |
-| `pausa` | `yawn` | «Diez minutos. Estiren las piernas.» |
-| `seccion-reto` | `tech-build` | «Les toca construir.» |
-| `equipos` | `waving` | «Busquen a su equipo con la mirada.» |
+| `pausa` | `yawn` | «Me tomo un respiro con ustedes.» |
+| `seccion-reto` | `tech-build` | «Yo pongo las herramientas; las ideas son suyas.» |
 | `trabajo-investigar` | `tech-focus` | — |
 | `entrega` | `tech-deploy` | «Hora de entregar.» |
 | `pitches` | `listen` | «Soy todo oídos.» |
@@ -1674,7 +1684,7 @@ Orden, **sin ninguna sesión en vivo**, con tres comandos separados (uno solo co
 | Se importa desde una pestaña con el bundle viejo | La página lo rechaza antes de subirlo (valida con su copia del esquema). Recargar |
 | Un día se añade una sexta reacción y se despliega hosting antes que las reglas | El índice 5 se rechaza en silencio. La guarda de deriva lo detecta en el repo, no en el orden de despliegue: reglas primero |
 
-Datos existentes: las sesiones creadas antes siguen funcionando (sus documentos no traen los tres campos; se leen como `true`, `null`, `null` y el primer comando los escribe). Las presentaciones importadas antes siguen siendo válidas; para dar Geeky a los slides hay que reimportar (versión nueva) y crear una sesión con ella. **Vuelta atrás:** segura para los datos, con dos efectos visibles: las reacciones vuelven a «encendidas», y al volver a avanzar un `cheer` o `effect` guardado antes reaparece hasta el siguiente cambio de slide (el documento de sesión se actualiza por campos y el código viejo no toca esas llaves). Volver atrás sin sesiones en vivo. El despliegue a producción se hace cuando el responsable lo indique.
+Datos existentes: las sesiones creadas antes siguen funcionando (sus documentos no traen los tres campos; se leen como `true`, `null`, `null` y el primer comando los escribe). Las presentaciones importadas antes siguen siendo válidas; para dar Geeky a los slides hay que reimportar (versión nueva) y crear una sesión con ella. **Vuelta atrás** a la Entrega 3 (`b070c84`, procedimiento copiado del README): segura para los datos. **Sin ninguna sesión en vivo**, en el orden inverso al despliegue, los tres pasos seguidos y con tres comandos separados, cada uno desde un árbol de trabajo en `b070c84` (con sus dependencias instaladas y `.env.production.local`): (1) web: volver a la versión de la Entrega 3 en el historial de Hosting, o `npm run build` y `npx firebase deploy --only hosting --project geek-slides --non-interactive`; (2) funciones: `npx firebase deploy --only functions --project geek-slides --force --non-interactive`; (3) reglas de RTDB: `npx firebase deploy --only database --project geek-slides --non-interactive`. Efectos visibles: (1) las reacciones vuelven a «encendidas»; (2) al volver a avanzar, un `cheer` o `effect` guardado antes reaparece hasta el siguiente cambio de slide (el documento de sesión se actualiza por campos y el código viejo no toca esas llaves); (3) **entre los pasos 1 y 3, «conectados» marca 0** (la regla nueva de `presence` exige claves de dos caracteres y el paquete anterior usa claves de 20): no abrir una sesión hasta terminar el paso 3; (4) **desde el paso 2, el servidor rechaza importar cualquier presentación con `geeky`** (el esquema del slide de la Entrega 3 es estricto); las versiones ya importadas siguen abriendo; para importar una nueva, quitar antes todas las llaves `geeky` del JSON. El despliegue a producción se hace cuando el responsable lo indique.
 
 ## 17. Riesgos y pendientes
 
@@ -2125,7 +2135,7 @@ Cada frase va entre «». La clave es la de las tablas de 9.8.
 | `quizCorrect` | Teléfono | «Esa la sabías.»<br>«Bien visto.»<br>«Así era.»<br>«Punto para ti.» |
 | `quizWrong` | Teléfono | «Casi. A mí también me ha pasado.»<br>«No era esa. Ya sabes una cosa más.»<br>«Esta vez no. No pasa nada.»<br>«Se vale fallar. Seguimos.» |
 | `timerLast10` | Teléfono | «Quedan unos segundos.»<br>«Últimos segundos.»<br>«Si falta algo, este es el momento.»<br>«Cierra tu idea.» |
-| `timeUp` | Teléfono | «Se acabó el tiempo.»<br>«Hasta aquí llegó el reloj.»<br>«Tiempo cumplido.»<br>«Suelta el lápiz.» |
+| `timeUp` | Teléfono | «Se acabó el tiempo.»<br>«Hasta aquí llegó el reloj.»<br>«Tiempo cumplido.»<br>«Ahí quedó el tiempo.» |
 | `ownTeamAssigned` | Teléfono | «Ya tienes equipo. Arriba dice cuál.»<br>«Te tocó equipo. Búscalos con la mirada.»<br>«Ya son equipo. Abajo está lo que les toca.»<br>«Tienes equipo. Preséntense.» |
 | `scoreboardShown` | Teléfono | «Así va la tabla.»<br>«Los puntos, hasta este momento.»<br>«Busca a los tuyos en la tabla.»<br>«Aquí están los puntos.» |
 | `celebrate` | Teléfono | «¡Eso!»<br>«Esto hay que celebrarlo.»<br>«Qué buen momento.»<br>«Me sumo a la fiesta.» |
@@ -2137,7 +2147,7 @@ Cada frase va entre «». La clave es la de las tablas de 9.8.
 | `sessionGone` | Teléfono | «Esta sala ya cerró.»<br>«Aquí ya no hay nadie.»<br>«Esta puerta ya no abre.»<br>«Si tienes otro código, entramos.» |
 | `projectorLobby` | Proyector | «Los espero aquí.»<br>«Hay lugar para todos.»<br>«Saquen el teléfono, los espero.»<br>«Pasen, pasen.» |
 | `projectorArrival` | Proyector | «Uno más. Qué bueno.»<br>«Bienvenida, bienvenido.»<br>«Ya te vi llegar.»<br>«Qué gusto verlos.» |
-| `projectorTimeUp` | Proyector | «Se acabó el tiempo.»<br>«Hasta aquí llegó el reloj.»<br>«Tiempo cumplido.»<br>«Manos arriba del teclado.» |
+| `projectorTimeUp` | Proyector | «Se acabó el tiempo.»<br>«Hasta aquí llegó el reloj.»<br>«Tiempo cumplido.»<br>«Llegamos a cero.» |
 | `projectorCheer` | Proyector | «Que se oiga hasta acá.»<br>«Más fuerte, que yo los oigo.»<br>«Eso suena bien.»<br>«Así se aplaude.» |
 
 ## Anexo C. `database.rules.json` completo
@@ -2294,7 +2304,7 @@ Analizado como JSON; **no ejecutado en un emulador** (15.3). `hostId` y `members
 
 @layer components { /* reglas .geeky* de 9.4 y 9.6 */ }
 
-@media (prefers-reduced-motion: no-preference) { [data-bar] { @starting-style { width: 0; } } }
+@media (prefers-reduced-motion: no-preference) { [data-bar] { @starting-style { width: 0 !important; } } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;  animation-delay: 0s !important;  animation-iteration-count: 1 !important;
@@ -2313,3 +2323,75 @@ Material de la maqueta (carpeta temporal indicada en la cabecera):
 | `shoot.mjs`, `shots/*.png` | `node shoot.mjs` (Playwright del repo): seis pantallas, dos hojas de componentes y dos comprobaciones a 360 × 640; 0 animaciones en curso al capturar, ningún texto fuera de su pantalla, ningún objetivo táctil bajo 44 px **[V]** |
 
 Verificado al escribir este documento: valores y contraste de todos los tokens; maqueta en flujo sin solapes a 390 × 844 y 360 × 640; emoji en color con la pila `--font-emoji`; estructura actual de `Layout`, `theme.css`, `teamColors.ts`, `palette.ts`, `presence.ts`, `ParticipantPage` (tarjeta de actividad), `routes.tsx`, `main.tsx`, `playwright.config.ts`, `toPublicActivity` (los puntos del quiz son públicos) y los 52 slides del deck; que el renderizador SVG de Geeky Live acepta `currentColor`. Heredado de los informes de diseño y de sus revisiones, sin volver a ejecutar aquí: medidas de bytes, simulaciones del controlador y de la cola, barrido de frases contra localizadores, comportamiento de Playwright con `reducedMotion`. No ejecutado por nadie: las reglas de RTDB en el emulador, Geeky Live en un teléfono real, la app construida con estos tokens.
+
+## Anexo E. Cambios tras la revisión final (2026-12-04)
+
+Desviaciones respecto al texto de arriba que dejó la ola de arreglos tras la revisión de toda la rama y de las capturas reales. Una línea por cambio, con su motivo. Donde el cuerpo de la spec ya se corrigió, se indica.
+
+**Geeky y director**
+- 9.8 Cola, regla (6): un puesto de espera cuya señal ya no sonaría cuenta como libre, es decir, si al terminar la actual (`max(now, until)`) habrá pasado su `ttlMs`, no solo si ya lo pasó. Motivo: una señal que caducará antes de poder empezar nunca sonaría y no debe bloquear a una más nueva (Q1). La primera versión del arreglo solo miraba `now` y el e2e lo destapó: `cheerEnded` aún vigente por 300 ms descartaba la señal del slide y luego caducaba tras «Celebrar». Corregido en 9.8.
+- 9.8 «La frase no muere con la acción»: la vida del globo se cuenta desde `sayAt` (inicio de la señal), no solo con el temporizador `balloonMs` del propio globo; `said` gana `at` y `GeekyDirection` gana `sayAt` opcional. Motivo: un montaje nuevo en otro hueco ya no repite una frase vieja (C1). Corregido en 9.8.
+- 9.8 `baseMood`: la sala de espera del teléfono reposa `curious` en vez de `happy`; el proyector no cambia en la función. Motivo: el párpado inferior de `happy`, quieto a tamaño de teléfono, se leía como cansancio (V-telefono-13; la maqueta aprobada no lleva esa línea). Corregido en 9.8.
+- 9.8 «De dónde sale cada evento» / 10.5: `cheerStarted` exige que la ronda no estuviera ya en el estado anterior. Motivo: mantener la garantía de que recargar a mitad de sesión no anuncia nada (M8). Corregido en 9.8.
+- 9.8 fila `timerLast10`/`timeUp` y 10.8: un cruce que ya pasó al programar nunca se programa (antes se admitía si era de hace menos de 1500 ms). Motivo: la regla de la spec es que solo dispara un cruce observado (M9). Corregido en 9.8.
+- Anexo B / 9.7 / restricción global «las 122 frases del Anexo B»: dos frases de fin de tiempo sustituidas («Ahí quedó el tiempo.», «Llegamos a cero.»). Motivo: «Suelta el lápiz.» y «Manos arriba del teclado.» no encajaban con los relojes de esta charla (M21). Corregido en el Anexo B.
+- 9.8 fila `slideChanged`: `hint` también es falso en el slide de la tabla de puntos (misma regla que `isHintSlide` del teléfono). Motivo: Geeky aún podía señalar arriba sobre la tabla del teléfono (M30). Corregido en 9.8.
+- 9.8 fila `timerLast10`/`timeUp` en el proyector: solo hay momentos del reloj en vivo; el cronómetro «Empezamos en» de la sala de espera ya no dispara frases de ejercicio. Motivo: M28, mitad del proyector (el teléfono ya lo hacía). Corregido en 9.8.
+- 10.3 barra de reacciones: no se pinta mientras hay `cheer` en el estado y el reloj de servidor aún no se asentó (como mucho 3 s). Motivo: al recargar a mitad de una ronda la barra aparecía y desaparecía (segunda mitad de M8).
+
+**Teléfono**
+- 9.10 fila de slide: Geeky ya no va dentro de `SlideCard`; los slides de pista tienen un escenario (lg, globo debajo, centrado, con escenografía) justo tras la tarjeta y los demás una fila md/`end` tras ella. Motivo: V-telefono-3/4 y la maqueta; la pantalla más vista estaba vacía. Se mantienen un solo Geeky, decorativo, y nunca mientras se responde.
+- 9.6 «Sin salto»: la reserva del globo en las filas sm/md del teléfono baja de 4 líneas a 2 (3 en `/join` compacto) y la caja se recorta un 25 % arriba y abajo. Motivo: quita la caja muerta de unos 100 px; a cambio, una frase de 3 líneas alarga la fila una línea mientras se ve.
+- 11.1 tarjeta del slide: con actividad no se pinta si el slide no trae contenido para el teléfono, y si lo trae va sin la cinta del kicker. Motivo: V-telefono-2, una sola cinta y un solo titular.
+- 11.1 actividad cerrada / veredicto del quiz: con resultados la pregunta es una línea pequeña dentro de la tarjeta de resultados (en el quiz, entre el veredicto y las barras, vía `caption` de `QuizResults`) en vez de un titular de 26 px; «La actividad se cerró» solo se oculta en un quiz revelado. Motivo: V-telefono-2, el veredicto quedaba al 61 % de la pantalla.
+- 11.1 entradas tras recargar: opción múltiple, quiz y escala parten de la respuesta enviada (`own` en `MobileInputProps`) mientras la persona no toque nada. Motivo: C3, tras recargar la pregunta salía vacía aunque decía «Ya respondiste».
+- 7.5 / 11.1 escenografía: ahora también en `/join` (solo el héroe grande) y en el escenario de pista en vivo (variante `phone-ended`); la de la sala de espera y la pantalla final se ancla al héroe; la cruz menta se oculta por debajo de 380 px. Motivo: V-telefono-4/7/10, colores vivos.
+- 11.1 sala de espera: la ficha «Conectado» / «Reconectando…» va en la línea de la barra en vez de ser la primera fila del flujo; el bloque se centra en vertical. Motivo: V-telefono-6 y la maqueta.
+- 11.1 pin: la cuadrícula del plano usa `line-strong` en vez de `line`; `themeContrast.test.ts` fija `line-strong` sobre `well` ≥ 3:1 en los dos contextos (271 filas, 263 comprobadas). Motivo: M15, `line` sobre `well` no llega a 3:1.
+- 9.10 `/join`: el héroe compacto (md, `end`) también se usa tras un error, no solo con alto máximo de 700 px. Motivo: V-telefono-9.
+- 11.1 «Enviar» tras responder sin cambios permitidos: sigue presente y deshabilitado, pero compacto y con borde `line`. Motivo: V-telefono-11.
+- 10.4 envío del estado rápido: además de una escritura cada 1500 ms, las escrituras se encadenan a la confirmación con 1100 ms de separación tras ella. Motivo: M3.
+- 11.1 sesión terminada: el bloque se centra en vertical. Motivo: V-telefono-15.
+- 12.2 guía, sección 2: el slide de la tabla de puntos muestra la tabla en vez de «Mira la pantalla principal». Motivo: M30.
+
+**Proyector**
+- 9.10 hueco del Aplausómetro: Geeky va en un hueco nuevo `meter` (md, globo `end`) dentro de la franja del medidor, no en la barra de unión sin globo. Motivo: M29, las cuatro frases `projectorCheer` del Anexo B nunca se veían; sigue habiendo un solo Geeky, decorativo, nunca dentro de un `status` ni de un `timer`.
+- 9.10 hueco `stage` («globo: ancho del hueco»): el hueco deja 2vw libres del borde físico y el globo usa 34 px en vez de 40, con `text-balance`. Motivo: sobrebarrido del proyector y líneas de dos palabras (V-proyector-3).
+- 9.8 `baseMood`: el reposo de la sala de espera del proyector es `neutral` en vez de `happy` (excepción fuera de la función). Motivo: los párpados de `happy` se veían aburridos (V-proyector-4); la maqueta muestra a Geeky atento. El saludo y las llegadas siguen en `happy`.
+- 9.8/9.10 sala de espera del proyector: además de la entrada y las llegadas, `lobbyEntered` se vuelve a ofrecer cada 15 s, como mucho 8 veces desde la última entrada o llegada. Acotado, no es un bucle sin fin (V-proyector-4).
+- 11.2 Tabla de puntos: el nombre del primer puesto baja de 96 px según su largo (mínimo 1.3em); un empate arriba no lleva losa de acento y los puestos se numeran con empates; las barras de equipo se escalan contra el mejor promedio, no contra `maxPoints`; el cuerpo se alinea arriba y la letra se ajusta al alto. Motivo: V-proyector-1, 2, 7 y 8, C5 y la maqueta.
+- 11.2 Panel de resultados lateral: título y resultados se encogen juntos para caber (mínimo 0.6) y el panel se centra en vertical. Motivo: C6 y V-proyector-5. Se conservan los ganchos del DOM.
+- 11.2 Franja «Equipos formados»: también se va al cambiar de slide, no solo a los 20 s (V-proyector-8). Se conservan su rol y su texto exacto.
+- 11.2/8.4 Ficha del reloj sin panel: el deck reserva a la derecha el ancho de la ficha mientras hay reloj; en 16:9 el slide solo se corre a la izquierda y en 4:3 se encoge un poco en vez de quedar bajo la ficha (M10).
+- 7.5 confeti de «Celebrar» en el proyector: `--confetti-scale` sube a 2.6 (piezas de 26–68 px; antes 1.8, 18–47 px); siguen siendo 48 piezas como mucho (14). Motivo: V-proyector-10, a 1.8 aún se veía escaso desde el fondo de la sala. Corregido en 7.5.
+- 7.6 cinta del slide en el proyector: `.slide-kicker` lleva `overflow-wrap: anywhere`. Motivo: segunda mitad de M16, la cinta se recortaba igual que la `Ribbon`.
+
+**Herramientas (panel, reportes, inicio)**
+- 11.2 (fila «Cargando proyector…») y 11.4 (`Layout`: `.theme-dark` solo en `/join` y `/s/*`): `/present/*` también es `theme-dark`. Motivo: objetivo 1 de la sección 2, sin destello blanco entre el splash ciruela y el proyector oscuro (M31).
+- 11.6 textos nuevos: «Cierra la actividad para usar el Aplausómetro.», «Elegir archivo», «No pudimos cargar el panel.», «Tu charla, interactiva» y «Entra con el código que ves en la pantalla, o prepara y presenta tu charla.»; «Cargando…» en la cabecera reutiliza un texto existente. Motivo: V-6, V-12, M12 y V-15; `geekyLines.test` pasa, ninguno choca con el banco de Geeky.
+- 11.3 (tarjeta de actividad: solo la acción siguiente en `primary`): la regla vale para todo el panel; «Siguiente», «Actualizar tabla» e «Iniciar m:ss» son `ghost` salvo cuando son la acción siguiente. Motivo: M13 y V-5, exactamente una acción siguiente primaria.
+- 11.3 (casillas dentro de la tarjeta de actividad): con resultados o moderación a la vista, las casillas y «Notas privadas» van después de ellos. Motivo: V-3, resultados visibles en la primera pantalla a 1440 × 900.
+- 11.3 (disposición del panel): con resultados privados o moderación, en laptop la zona bajo la isla se parte en dos columnas: actividad, moderación y resultados a la izquierda; notas y casillas a la derecha. Motivo: I2, votos y notas del momento en la primera pantalla. El orden en pantalla estrecha no cambia.
+- 11.3 (moderación frente a resultados, I3): con un tipo moderado (nube, texto libre, entregas) la moderación va justo tras la tarjeta de actividad, con alto acotado en laptop (`lg:max-h-[24rem]`, la lista se desplaza dentro), y los resultados privados debajo; sin moderación, los resultados van justo tras la tarjeta. Motivo: aprobar es la tarea en vivo; con los resultados antes, cada aprobación hacía crecer la nube y empujaba la lista bajo el puntero, y 8 tarjetas de entregas la dejaban a unos 1500 px.
+- 10.4 («tres cifras con su etiqueta», `li` con un solo nodo de texto): la cifra grande es contenido generado por CSS desde `data-count` con texto alternativo vacío, y la etiqueta visible la repite («2» / «Me perdí: 2»). Motivo: la composición más cercana a la maqueta que conserva el nodo de texto único.
+- 11.3 fila «Reportes» (textos que se conservan): «Estado: Finalizada» pasa a la ficha «Finalizada» (ninguna prueba comprobaba el texto viejo); con 0 respuestas el reporte oculta los encabezados de grupo vacíos. Motivo: V-17 y V-16.
+- Inicio (`/`): el `<h1>` deja de ser «Geek Slides» (ninguna prueba lo comprobaba). Motivo: V-15, la barra ya muestra el nombre.
+- 11.3 tarjeta «Equipos»: «Formar equipos» y «Asignar a quienes no tienen equipo» son teclas `ghost` en vez de `primary`. Motivo: I1 y M13, una sola tecla primaria a la vez.
+- 7.3 / 7.6 galería de entregas (`TeamGallery`): cada tarjeta lleva a la izquierda una franja decorativa en el color de su equipo con contorno `border-2 border-edge`. Motivo: V-herramientas-18, la galería del reporte eran ocho tarjetas lila iguales.
+- 7.6 resultados del quiz en teléfono y panel: con un rótulo corto, «✓ Correcta» y «Tu respuesta» van en la línea del rótulo, antes de «conteo · %» (como ya pasaba en el proyector); si no caben, parten la línea. Motivo: V-herramientas-19, la fila correcta quedaba más alta que las demás.
+
+**Marco (splash, movimiento)**
+- 8.2 «crecer» / Anexo D: la regla es `@starting-style { width: 0 !important }` en vez de `width: 0`. Motivo: el ancho en línea gana a un estilo de partida normal y las barras no crecían desde 0. Corregido en 8.2 y en el Anexo D.
+- 9.2 `index.html`: `html, body` ya no lleva el fondo del splash; lo lleva `html:has(#splash)` mientras existe el splash y después `theme.css` lo pone por ruta (claro en herramientas, `ink` = lienzo del escenario en `/join`, `/s/*` y el proyector). Motivo: las páginas claras mostraban el fondo oscuro del splash fuera de la página (M17). La garantía «sin destello» se mantiene. Corregido en 9.2.
+- 9.2 `index.html`: el `<p>` de `<noscript>` tiene `id="splash-nojs"` y su regla vive en el `<style>` del splash (Atkinson con respaldo de sistema, `var(--splash-fg)` en vez de `#fff`); un `<noscript><style>` en `<head>` oculta `#splash-help`, y `#splash-help` usa Atkinson. Motivo: solape de los dos avisos (M7) y letra de la marca (V-telefono-14). Corregido en 9.2.
+- 9.2 salida (b): las guardias se instalan al cargarse `src/app/splash.ts`, primer import de `main.tsx`, no solo en el cuerpo de `main.tsx`. Motivo: es la única forma de cubrir un módulo que lance al cargar, como promete la spec. `main.tsx` sigue llamando a `installSplashGuards()` antes de `createRoot`. Corregido en 9.2.
+
+**Contenido**
+- 12.1: la spec congelaba el deck («ninguna otra cosa cambia») con 20 slides con Geeky. Ahora: 19 (sin `equipos`), cuatro frases nuevas, textos de Wi-Fi, reconocimientos y kit visibles sin marcadores, cuerpo nuevo de `quiz-seguridad`, y textos de «Momentos», Wi-Fi, kit y reconocimientos en las notas de 8 slides. Motivo: el público nunca debe ver `[POR DEFINIR]`, las frases de Geeky no deben repetir el slide y las notas deben coincidir con la guía. Se conserva: un solo Geeky, decorativo, frases ≤ 90 caracteres sin subcadenas prohibidas, nunca dos acciones de bucle seguidas, ninguna instrucción que dependa solo de Geeky. Corregido en 12.1.
+- 12.2: la guía añade más de lo que pide la tabla: cartel de Wi-Fi obligatorio, comprobar dónde va Geeky, volver a la ventana del proyector antes del Aplausómetro, los conteos que vuelven al regresar a un slide, marcadores solo en las notas. Son añadidos; nada contradice la tabla.
+- 16: la vuelta atrás del README ahora tiene orden, tres comandos y cuatro efectos visibles (la spec daba dos efectos y ningún orden); el paso 6 de la prueba de humo se redacta como comprobación. Corregido en 16 (copiado del README).
+
+**Pruebas**
+- 15.3, última línea («Las esperas añaden unos 6 s»): ahora unos 2.7 s; las esperas que solo separaban escrituras se sustituyeron por envejecer el `at` del nodo (M24). Cada una de las tres separaciones se sigue midiendo con una espera real y cada `uid` se usa en una sola prueba.
+- 15.5 paso 11 de `interactividad.spec.ts`: se quitó la espera a que el Geeky del proyector esté en reposo antes de «Anterior» (se había añadido solo por Q1, ya corregido en `cueQueue.ts`): la señal del slide entra aunque el puesto de espera lo ocupe una señal caducada.
+- Esperas de reposo de Geeky en e2e y capturas: se espera `[data-geeky]:not([data-awake])`, no `data-action="idle"`. Motivo: `data-action` pasa a `idle` al vencer la señal en la cola, pero el actor sigue despierto hasta unos 1.7 s más (asentado y parpadeo de reposo); por eso las capturas de `/join` salían con los párpados cerrados (C2). `geeky-motion.spec.ts` ya usaba `data-awake`.

@@ -1,10 +1,10 @@
 # Geek Slides — Entregas 1, 2, 3 y 4
 
-Presentaciones interactivas: el presentador importa un JSON, abre una sesión con código y QR, los participantes se unen desde el móvil, el panel navega, el proyector (Reveal.js) lo sigue, y las actividades (opción múltiple, texto libre moderado y escala) muestran resultados publicados o en vivo. Todo corre contra la **Firebase Emulator Suite** (proyecto `demo-geek-slides`); no se usa ningún recurso real.
+Presentaciones interactivas: el presentador importa un JSON, abre una sesión con código y QR, los participantes se unen desde el móvil, el panel navega, el proyector (Reveal.js) lo sigue, y las actividades (opción múltiple, texto libre moderado y escala) muestran resultados publicados o en vivo. En desarrollo y en las pruebas todo corre contra la **Firebase Emulator Suite** (proyecto `demo-geek-slides`); producción es el proyecto `geek-slides` (alias `prod` de `.firebaserc`, https://geek-slides.web.app).
 
 La Entrega 2 añade texto libre moderado, escala, reportes con exportación CSV/JSON, la lista «Mis sesiones» y retención de 30 días con borrado manual y programado.
 
-La Entrega 3 convierte la app en la herramienta del taller «IA en tus manos»: cinco tipos de actividad nuevos, cronómetro, equipos con misión, tabla de puntos, gráficas nuevas, tema visual nuevo y la charla completa en JSON (ver [Entrega 3](#entrega-3)). **La Entrega 3 no está desplegada:** el sitio publicado sigue con la versión anterior hasta que se despliegue esta rama.
+La Entrega 3 convierte la app en la herramienta del taller «IA en tus manos»: cinco tipos de actividad nuevos, cronómetro, equipos con misión, tabla de puntos, gráficas nuevas, tema visual nuevo y la charla completa en JSON (ver [Entrega 3](#entrega-3)). **La Entrega 3 está desplegada en producción** desde el 2026-12-03 (`master`, `b070c84`).
 
 La Entrega 4 suma a **Geeky**, la mascota de GuateGeeks, como compañero en teléfono y proyector; el sistema visual «Tablero» con movimiento acotado; e interactividad nueva: reacciones, estado rápido, Aplausómetro, «Celebrar» y la tabla de puntos en el teléfono (ver [Entrega 4](#entrega-4)). **La Entrega 4 no está desplegada**; cómo desplegarla, y en qué orden, está en [Despliegue de la Entrega 4](#despliegue-de-la-entrega-4).
 
@@ -109,7 +109,7 @@ Decisiones adicionales: moderar con la misma decisión no actualiza `updatedAt`;
 
 ## Entrega 3
 
-> **Nada de esta entrega está desplegado todavía.** El sitio publicado (proyecto `geek-slides`, alias `prod` de `.firebaserc`) sigue con la versión anterior hasta que el responsable despliegue esta rama. Todo lo de esta sección se probó solo contra los emuladores.
+> **Desplegada en producción** (proyecto `geek-slides`, alias `prod` de `.firebaserc`) el 2026-12-03, desde `master` (`b070c84`). Antes del despliegue, todo lo de esta sección se probó contra los emuladores.
 
 ### Qué se agregó
 
@@ -157,7 +157,7 @@ Tipos de actividad nuevos (y cambios en los existentes):
 
 [`presentaciones/ia-en-tus-manos.json`](presentaciones/ia-en-tus-manos.json) es la presentación completa de «IA en tus manos: de consumidor a creador» (GuateGeeks): 52 slides, 180 minutos, 40 personas, ocho equipos, con minuto planificado, cronómetro, instrucciones para el teléfono y notas para quien facilita en cada slide; usa todos los tipos de actividad, `liveResults: true` y aprobación manual de textos (`autoApproveText: false`). La guía para conducirla (agenda, moderación, hoja del jurado, contingencias, lista de preparación y lo que sigue por definir) está en [`docs/charla/guia-del-facilitador.md`](docs/charla/guia-del-facilitador.md).
 
-Los datos que aún no existen (red Wi-Fi, kit digital, reconocimientos, jurado) van como `[POR DEFINIR: …]`: complétalos en el JSON y vuelve a importarlo (se guarda como versión nueva). `tests/unit/shared/charla.test.ts` comprueba que el archivo es válido y que respeta la agenda.
+Los datos que aún no existen (red Wi-Fi, kit digital, reconocimientos, jurado) van como `[POR DEFINIR: …]` **solo en las notas** (`notes`), que ve quien presenta: ningún texto que ve el público lleva el marcador y los slides se leen bien sin esos datos (el slide «Cómo participar» remite al cartel del Wi-Fi de la sala). Cuando los tengas, complétalos en el JSON y vuelve a importarlo (se guarda como versión nueva). `tests/unit/shared/charla.test.ts` comprueba que el archivo es válido, que respeta la agenda y que ningún marcador llega al público.
 
 ### Ensayo local con la charla
 
@@ -195,7 +195,7 @@ Diseño: `docs/superpowers/specs/2026-12-03-geek-slides-entrega-4-design.md`. Pl
 - **«Celebrar».** Confeti una sola vez en el proyector y en los teléfonos; recargar una página no lo repite.
 - **Tabla de puntos en el teléfono.** En un slide con `scoreboard: true` el teléfono muestra la misma tabla, con el equipo de la persona resaltado y la etiqueta «Tu equipo».
 - **Tocar a Geeky y vibración.** En la sala de espera del teléfono, Geeky reacciona al toque. Donde el navegador lo permite, el teléfono vibra un instante al enviar una respuesta y al acabarse el tiempo.
-- **La charla.** `presentaciones/ia-en-tus-manos.json` lleva `geeky` en 20 de sus 52 slides y la [guía del facilitador](docs/charla/guia-del-facilitador.md) dice cuándo lanzar el Aplausómetro y «Celebrar». `examples/presentacion-demo.json` lo lleva en `slide-01`.
+- **La charla.** `presentaciones/ia-en-tus-manos.json` lleva `geeky` en 19 de sus 52 slides y la [guía del facilitador](docs/charla/guia-del-facilitador.md) dice cuándo lanzar el Aplausómetro y «Celebrar». `examples/presentacion-demo.json` lo lleva en `slide-01`.
 
 Datos y garantías: solo se agregaron campos **opcionales** y valores por defecto (`schemaVersion` sigue en 1); las presentaciones y sesiones anteriores abren sin migrar nada. Solo las funciones escriben en Firestore: los cinco comandos nuevos (`setReactions`, `startCheer`, `stopCheer`, `clearCheer`, `celebrate`) van por `controlSession`, sin invocable nuevo y sin cambios en `firestore.rules`, índices ni `storage.rules`. Reacciones, estado rápido y aplausos viajan por RTDB en tres rutas nuevas (`reactions/{uid}`, `status/{uid}`, `claps/{uid}`), un nodo por persona, validadas campo a campo en `database.rules.json`: solo aceptan enteros y cuatro cadenas fijas. Ningún alias ni texto escrito por un asistente llega a RTDB, a un log, a una animación ni al globo de Geeky. Al terminar la sesión el panel borra esos nodos.
 
@@ -258,7 +258,7 @@ Cómo se comporta:
 - **Slides de tabla de puntos:** el proyector ignora `geeky`; ahí Geeky celebra la tabla.
 - **Slides con actividad:** la acción suena al entrar; cuando se abre un panel de resultados, Geeky pasa a la barra inferior y reacciona a la sala.
 - **Las acciones `tech-*` y `gg-*` llevan utilería** y necesitan el hueco grande junto al slide. Si en ese momento Geeky está en la barra (hay resultados o Aplausómetro, o el margen junto al slide no alcanza), se quedan en un gesto de asentir.
-- **Guía para el deck:** más o menos uno de cada tres slides, y **nunca dos acciones de bucle seguidas**. `tests/unit/shared/charla.test.ts` lo comprueba en la charla, junto con el límite de 90 y la tabla exacta de sus 20 slides.
+- **Guía para el deck:** más o menos uno de cada tres slides, y **nunca dos acciones de bucle seguidas**. `tests/unit/shared/charla.test.ts` lo comprueba en la charla, junto con el límite de 90, la tabla exacta de sus 19 slides y que ninguna frase repita una palabra del slide.
 - **La lista solo crece:** las versiones importadas son inmutables y quitar un id dejaría presentaciones guardadas sin validar. Una pestaña con un paquete anterior ignora los ids que no conoce.
 - Para dar Geeky a una presentación ya importada hay que **volver a importarla** (se guarda como versión nueva) y crear una sesión con esa versión.
 
@@ -291,7 +291,7 @@ Con los emuladores y Vite en marcha, importa `examples/presentacion-demo.json`, 
 
 ## Despliegue de la Entrega 4
 
-> **No ejecutado.** Esta sección es el procedimiento; desde este repositorio no se ha desplegado la Entrega 4. El despliegue a producción se hace cuando el responsable lo indique.
+> **No ejecutado.** Esta sección es el procedimiento; la Entrega 4 no se ha desplegado. Producción tiene hoy la Entrega 3 (desde el 2026-12-03) y ya guarda sesiones reales: por eso el orden y la condición «sin ninguna sesión en vivo». El despliegue a producción se hace cuando el responsable lo indique.
 
 Solo se agregan campos opcionales y valores por defecto. Qué cambia en producción: `database.rules.json`, **todas** las funciones (empaquetan `shared`) y la web. No cambian las reglas de Firestore, los índices ni Storage.
 
@@ -341,7 +341,7 @@ npm run check:bundle   # presupuesto del paquete; necesita el build
 
 5. Crear una **alerta de presupuesto** en el proyecto. Es el **único tope** del costo de descarga de RTDB: las reglas limitan las escrituras aceptadas (una por persona cada 700, 1 000 o 300 ms según la ruta), pero no los bytes que el servidor envía por errores de permiso o por relecturas del nodo propio. Estimación del diseño, sin medir: una charla normal son unas 14 000 escrituras y 3.7 MB de descarga, dentro de la capa gratuita de RTDB (360 MB al día); el peor caso, 40 cuentas escribiendo al límite de las tres reglas durante los 180 minutos, son 2.5 millones de escrituras y unos 457 MB, alrededor de US$0.10. La alerta se crea en la consola, en la facturación del proyecto; es un paso manual del responsable.
 
-6. **Prueba de humo.** El hash del paquete publicado cambió. Después, una sesión de descarte **con el equipo real del proyector**: una reacción **en color**, un Aplausómetro de 10 s, «Celebrar», y Geeky moviéndose en `/join`.
+6. **Prueba de humo.** Comprueba que el hash del paquete publicado cambió: el `index-*.js` que pide https://geek-slides.web.app es el de `dist/assets` (el sitio ya sirve el build nuevo). Después, una sesión de descarte **con el equipo real del proyector**: una reacción **en color**, un Aplausómetro de 10 s, «Celebrar», y Geeky moviéndose en `/join`.
 
 ### Si en cambio…
 
@@ -357,12 +357,33 @@ npm run check:bundle   # presupuesto del paquete; necesita el build
 
 Las sesiones creadas antes siguen funcionando: sus documentos no traen los tres campos nuevos (`reactionsEnabled`, `cheer`, `effect`); se leen como `true`, `null` y `null`, y el primer comando los escribe. Las presentaciones importadas antes siguen siendo válidas; para dar Geeky a los slides hay que reimportar (versión nueva) y crear una sesión con ella.
 
-**Vuelta atrás:** segura para los datos, con dos efectos visibles:
+**Vuelta atrás** a la Entrega 3 (`b070c84`): segura para los datos. **Sin ninguna sesión en vivo**, en el orden inverso al despliegue, los tres pasos seguidos y con tres comandos separados, cada uno desde un árbol de trabajo en `b070c84` (con sus dependencias instaladas y `.env.production.local`):
+
+1. **Web.** En la consola de Firebase, en el historial de versiones de Hosting, vuelve a la versión de la Entrega 3; o compila `b070c84` y publícalo:
+
+   ```bash
+   npm run build
+   npx firebase deploy --only hosting --project geek-slides --non-interactive
+   ```
+
+2. **Funciones.**
+
+   ```bash
+   npx firebase deploy --only functions --project geek-slides --force --non-interactive
+   ```
+
+3. **Reglas de RTDB.**
+
+   ```bash
+   npx firebase deploy --only database --project geek-slides --non-interactive
+   ```
+
+Efectos visibles:
 
 1. las reacciones vuelven a «encendidas»;
-2. al volver a avanzar, un `cheer` o un `effect` guardado antes reaparece hasta el siguiente cambio de slide (el documento de sesión se actualiza por campos y el código viejo no toca esas llaves).
-
-Volver atrás **sin sesiones en vivo**.
+2. al volver a avanzar, un `cheer` o un `effect` guardado antes reaparece hasta el siguiente cambio de slide (el documento de sesión se actualiza por campos y el código viejo no toca esas llaves);
+3. **entre los pasos 1 y 3, «conectados» marca 0** en la sala de espera del proyector y en el panel: la regla nueva de `presence` exige claves de dos caracteres y el paquete anterior registra la presencia con claves de 20 (`push`), que se rechazan. Las notas de la portada piden esperar a que «conectados» se acerque al número de asistentes: no abras una sesión hasta terminar el paso 3;
+4. **desde el paso 2, el servidor rechaza importar cualquier presentación con `geeky`** (el esquema del slide de la Entrega 3 es estricto y no conoce esa llave), también `presentaciones/ia-en-tus-manos.json`. Las versiones ya importadas siguen abriendo: el código anterior solo valida al importar y no copia `geeky` al estado público. Para importar una versión nueva, quita antes todas las llaves `geeky` del JSON.
 
 ## Scripts
 
@@ -406,13 +427,13 @@ VITE_PUBLIC_BASE_URL=http://192.168.1.50:5173
 
 Reinicia `npm run dev`. El QR del proyector apuntará a esa URL. El teléfono debe estar en la misma red.
 
-## Despliegue futuro (NO ejecutado)
+## Despliegues anteriores (histórico)
 
-> Nota (Entrega 4): el procedimiento vigente para desplegar esta rama, con su orden obligatorio, está en [Despliegue de la Entrega 4](#despliegue-de-la-entrega-4). Lo que sigue es el texto histórico de las entregas anteriores.
+> Nota (Entrega 4): el procedimiento vigente para desplegar esta rama, con su orden obligatorio y su vuelta atrás, está en [Despliegue de la Entrega 4](#despliegue-de-la-entrega-4). Lo que sigue es historia de las entregas anteriores.
 
-> Nota (Entrega 3): el responsable configuró aparte el proyecto de producción `geek-slides` (alias `prod`) y el sitio publicado sigue con la versión **anterior** a la Entrega 3. Desde este repositorio nunca se ha ejecutado `firebase deploy`; desplegar esta rama queda pendiente de que el responsable lo indique.
+> Nota (Entrega 3): el responsable configuró el proyecto de producción `geek-slides` (alias `prod`) el 2026-12-02 y desplegó la Entrega 3 (`master`, `b070c84`) el 2026-12-03 con un solo `npx firebase deploy --only functions,firestore,database,hosting --project geek-slides --force --non-interactive`. Ese comando único valió para la Entrega 3; **para la Entrega 4 no vale**: usa los tres pasos de [Despliegue de la Entrega 4](#despliegue-de-la-entrega-4).
 
-Texto original de las Entregas 1 y 2: no se ha desplegado nada. Pasos previstos: crear un proyecto real de Firebase; activar el plan **Blaze** (Functions de 2.ª gen); habilitar **Google** como proveedor en Authentication y añadir los dominios autorizados; sustituir los valores `demo-*` de `.env`; `firebase deploy` (reglas, índices, Functions, Hosting). Nunca se ha ejecutado `firebase deploy` ni `firebase login`.
+Texto original de las Entregas 1 y 2 (pasos previstos entonces; el responsable los cumplió al configurar `geek-slides`): crear un proyecto real de Firebase; activar el plan **Blaze** (Functions de 2.ª gen); habilitar **Google** como proveedor en Authentication y añadir los dominios autorizados; sustituir los valores `demo-*` de `.env`; `firebase deploy` (reglas, índices, Functions, Hosting).
 
 ## Decisiones y diferencias respecto a la especificación
 
@@ -442,12 +463,30 @@ Decisiones adicionales y limitaciones conocidas:
 ## Pasos manuales pendientes (NO realizados)
 
 - Prueba con teléfonos reales por LAN desde WSL2.
-- Despliegue real (ver arriba).
+- Despliegue de la Entrega 4 (ver [Despliegue de la Entrega 4](#despliegue-de-la-entrega-4)).
+- Tras desplegar la Entrega 4: reimportar `presentaciones/ia-en-tus-manos.json` desde una pestaña del presentador recargada (trae el contenido y las notas nuevos) y crear con ella la sesión de la charla.
 - Prueba de carga con 100 asistentes.
 - Medición de latencia p95.
 - Si Chromium no arranca por librerías del sistema: `sudo npx playwright install-deps chromium` (no fue necesario en esta máquina).
 
 ## Resultados de validación
+
+### Entrega 4
+
+Fecha: 2026-12-04, rama `entrega-4` tras la ola de arreglos y su compuerta de integración (WSL2, Node 22.23.4, Playwright 1.65.1, Chromium). Salida real, resumida, de cada comando en este orden, todos con código de salida 0:
+
+| Comando | Resultado |
+|---|---|
+| `npm run typecheck` | sin errores (código de salida 0) |
+| `npm run test:unit` | Test Files 114 passed (114); Tests 1259 passed (1259) |
+| `npm run test:emu` | Test Files 11 passed (11); Tests 199 passed (199) |
+| `npm run build` | typecheck OK y `✓ built in 857ms`; avisos: chunk > 500 kB y dos `INEFFECTIVE_DYNAMIC_IMPORT` en `src/lib/callFunction.ts` (los mismos de entregas anteriores) |
+| `npm run check:bundle` | `index.html` 18 277 B (límite 20 000); entrada 422 279 B gzip (límite 424 000); Geeky Live 39 888 B gzip (límite 46 000); «Presupuesto del bundle: correcto» |
+| `METADATA_SERVER_DETECTION=none npm run test:e2e` | 5 passed (3.8m): `entrega2.spec.ts` (26.8s), `flujo.spec.ts` (11.1s), `geeky-motion.spec.ts` (11.2s), `interactividad.spec.ts` (17.2s) y `taller.spec.ts` (21.2s) |
+
+La primera corrida de e2e de la compuerta falló en `interactividad.spec.ts`, paso 11, tras quitar la espera a que Geeky estuviera en reposo antes de «Anterior»: la cola aún descartaba la señal del slide si en el puesto de espera había una señal vigente que caducaría antes de poder empezar. Se corrigió el producto (`src/lib/geeky/cueQueue.ts`, regla 6, con su prueba unitaria), no la prueba.
+
+### Entrega 3
 
 Fecha: 2026-12-03, rama `entrega-3` (WSL2, Node 22.23.4, Playwright 1.65.1, Chromium). Salida real, resumida, de `npm run typecheck && npm run test:unit && npm run test:emu && METADATA_SERVER_DETECTION=none npm run test:e2e && npm run build` (todos con código de salida 0):
 
