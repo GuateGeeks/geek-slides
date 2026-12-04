@@ -1,2 +1,0 @@
-src/features/participant/JoinPage.tsx
-src/features/participant/PhoneLinks.tsx
