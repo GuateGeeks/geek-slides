@@ -1,2 +1,0 @@
-src/features/projector/Lobby.tsx
-src/features/projector/projector.css

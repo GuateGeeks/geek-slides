@@ -1,47 +1,14 @@
 /*
- * Tema del proyector (spec §7.1). Solo usa los tokens de src/styles/theme.css; sin fuentes ni recursos remotos.
- * Se lee desde el fondo de la sala: cuerpo grande, títulos en Bricolage, una idea por pantalla.
+ * Slides del proyector (spec 7.5). Solo usa los tokens de color y de fuente de src/styles/theme.css; sin fuentes
+ * ni recursos remotos. Se lee desde el fondo de la sala: cuerpo grande, títulos en Bricolage, una idea por pantalla.
+ *
+ * - El fondo no está aquí: el tablero de puntos lo pinta la raíz del proyector (clases board y projector-root
+ *   del tema), con su máscara para que los puntos solo se vean donde no hay texto.
+ * - Reveal ya escala el slide: aquí todo se mide en em sobre la base de 38 px, nunca con los tokens de grosor
+ *   o de radio de la interfaz, y nada se sale de la caja del slide.
+ * - El kicker es una cinta: tira accent con tinta, extremos de boleto y un giro leve. Es la única etiqueta.
  */
 
-/* Fondo: tinta con una retícula de puntos tenue que se apaga hacia el centro (no compite con el contenido). */
-.projector-bg {
-  isolation: isolate;
-  background-color: var(--color-ink);
-}
-.projector-bg::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: radial-gradient(circle, var(--color-line) 1.5px, transparent 2px);
-  background-size: 44px 44px;
-  background-position: 22px 22px;
-  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 40%, #000 100%);
-  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 40%, #000 100%);
-}
-
-/* El código de la sala de espera, en teclas: lo que la gente tiene que teclear. */
-.join-key {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.15em;
-  padding: 0.08em 0.14em 0.12em;
-  border: 2px solid var(--color-line);
-  border-bottom-width: 0.12em;
-  border-bottom-color: var(--color-primary);
-  border-radius: 0.16em;
-  background: var(--color-surface);
-  line-height: 1;
-}
-
-/* «Empezamos en»: la etiqueta de Countdown es pequeña para leerse desde el fondo de la sala. */
-.projector-timer [role="timer"] > span:first-child {
-  font-size: 1.75rem;
-  line-height: 1.2;
-}
-
-/* ——— Slides ——— */
 .reveal {
   font-family: var(--font-sans);
   font-size: 38px;
@@ -56,16 +23,27 @@
 }
 .reveal .slide-head {
   display: grid;
-  gap: 0.2em;
+  justify-items: start;
+  gap: 0.34em;
 }
+
+/* Cinta. */
 .reveal .slide-kicker {
+  display: inline-block;
+  max-width: 100%;
   margin: 0;
+  padding: 0.26em 0.88em 0.2em;
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
   font-family: var(--font-display);
-  font-size: 0.62em;
-  font-weight: 600;
+  font-size: 0.9em;
+  font-weight: 700;
+  font-stretch: 92%;
   line-height: 1.2;
-  color: var(--color-primary);
+  rotate: -1.5deg;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.42em) 50%, 100% 100%, 0 100%, 0.42em 50%);
 }
+
 .reveal h1,
 .reveal h2,
 .reveal h3,
@@ -73,6 +51,7 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 700;
+  font-stretch: 88%;
   line-height: 1.05;
   letter-spacing: -0.015em;
   text-transform: none;
@@ -82,6 +61,10 @@
 .reveal .slide-title,
 .reveal .slide-body h1 {
   font-size: 1.55em;
+  font-weight: 800;
+  font-stretch: 80%;
+  line-height: 1;
+  letter-spacing: -0.02em;
 }
 .reveal .slide-body h2 {
   font-size: 1.2em;
@@ -111,22 +94,38 @@
   margin-left: 0;
   padding-left: 1.1em;
 }
+/* Viñetas: cuadrados coral con contorno, centrados en la primera línea de cada elemento. */
 .reveal ul {
-  list-style: disc;
+  list-style: none;
+}
+.reveal ul > li {
+  position: relative;
+}
+.reveal ul > li::before {
+  content: "";
+  position: absolute;
+  top: 0.475em;
+  left: -0.95em;
+  width: 0.4em;
+  height: 0.4em;
+  box-sizing: border-box;
+  border: 0.07em solid var(--color-edge);
+  background-color: var(--color-primary);
 }
 .reveal li + li {
   margin-top: 0.3em;
 }
-.reveal li::marker {
-  color: var(--color-primary);
-  font-weight: 700;
+.reveal ol > li::marker {
+  color: var(--color-primary-fg);
+  font-family: var(--font-display);
+  font-weight: 800;
 }
 .reveal strong {
   font-weight: 700;
   color: var(--color-fg);
 }
 .reveal a {
-  color: var(--color-primary);
+  color: var(--color-accent-fg);
   text-decoration: underline;
   text-decoration-thickness: 0.06em;
   text-underline-offset: 0.15em;
@@ -135,7 +134,7 @@
   font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   font-size: 0.85em;
   padding: 0.05em 0.25em;
-  border: 1px solid var(--color-line);
+  border: 0.04em solid var(--color-line);
   border-radius: 0.2em;
   background: var(--color-surface);
 }
@@ -145,8 +144,8 @@
   padding: 0.6em 0.8em;
   font-size: 0.6em;
   line-height: 1.45;
-  border: 1px solid var(--color-line);
-  border-radius: 0.4em;
+  border: 0.07em solid var(--color-line);
+  border-radius: 0.6em;
   background: var(--color-surface);
   box-shadow: none;
   overflow: auto;
@@ -161,7 +160,7 @@
   width: auto;
   margin: 0;
   padding: 0 0 0 0.7em;
-  border-left: 0.12em solid var(--color-accent);
+  border-left: 0.14em solid var(--color-accent);
   background: none;
   box-shadow: none;
   font-style: normal;
@@ -173,37 +172,37 @@
 }
 .reveal hr {
   border: 0;
-  border-top: 2px solid var(--color-line);
+  border-top: 0.06em solid var(--color-line);
 }
 
-/* Portada: el título manda, el kicker lo presenta y el cuerpo queda en segundo plano. */
+/* Portada: el título manda, la cinta lo presenta y el cuerpo queda en segundo plano. */
 .reveal [data-layout="title"] .slide-frame {
   gap: 0.9em;
-}
-.reveal [data-layout="title"] .slide-kicker {
-  font-size: 0.8em;
 }
 .reveal [data-layout="title"] .slide-title {
   font-size: 2.6em;
   font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.03em;
+  font-stretch: 78%;
+  line-height: 0.92;
+  letter-spacing: -0.025em;
 }
 .reveal [data-layout="title"] .slide-body {
   font-size: 1.05em;
   color: var(--color-muted);
 }
 
-/* Separador: el kicker («Parte 2», «Bloque 3») es la pieza grande; una regla jade marca el corte. */
-.reveal [data-layout="section"] .slide-frame {
-  padding-left: 0.6em;
-  border-left: 0.16em solid var(--color-primary);
+/* Separador: la cinta («Parte 2», «Bloque 3») es la pieza grande, con 2.6em de alto de línea; el título va debajo. */
+.reveal [data-layout="section"] .slide-head {
+  gap: 0.6em;
 }
 .reveal [data-layout="section"] .slide-kicker {
-  font-size: 2.6em;
+  padding: 0 0.5em;
+  font-size: 2em;
   font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.03em;
+  font-stretch: 80%;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.3em) 50%, 100% 100%, 0 100%, 0.3em 50%);
 }
 .reveal [data-layout="section"] .slide-title {
   font-size: 1.45em;
@@ -212,25 +211,43 @@
   color: var(--color-muted);
 }
 
-/* Frase: una sola idea enorme. Si hay cuerpo, la frase es el cuerpo y el título queda como contexto. */
+/*
+ * Frase: una sola idea enorme sobre el tablero, con un subrayado de bloque accent bajo la última línea. La
+ * pantalla no se invierte. Si hay cuerpo, la frase es el cuerpo y el título queda como contexto.
+ */
 .reveal [data-layout="statement"] .slide-title {
   font-size: 0.9em;
   font-weight: 600;
+  font-stretch: 88%;
+  line-height: 1.1;
+  letter-spacing: 0;
   color: var(--color-muted);
 }
 .reveal [data-layout="statement"] .slide-title--alone,
 .reveal [data-layout="statement"] .slide-body h1 {
   font-size: 2.4em;
   font-weight: 800;
-  line-height: 1;
+  font-stretch: 78%;
+  line-height: 0.98;
   letter-spacing: -0.025em;
   color: var(--color-fg);
 }
 .reveal [data-layout="statement"] .slide-body p {
   font-family: var(--font-display);
-  font-size: 1.9em;
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
+  font-size: 2.4em;
+  font-weight: 800;
+  font-stretch: 78%;
+  line-height: 1;
+  letter-spacing: -0.025em;
   text-wrap: balance;
+  color: var(--color-fg);
+}
+.reveal [data-layout="statement"] .slide-title--alone::after,
+.reveal [data-layout="statement"] .slide-body > :is(h1, p):last-child::after {
+  content: "";
+  display: block;
+  width: min(100%, 3.4em);
+  height: 0.18em;
+  margin-top: 0.2em;
+  background-color: var(--color-accent);
 }

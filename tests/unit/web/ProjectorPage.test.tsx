@@ -4,16 +4,44 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import type { PublicState, Slide } from "@geek-slides/shared";
+import { installIntersectionObserver, installResizeObserver } from "../helpers/domShims";
 
 vi.mock("qrcode", () => ({ default: { toDataURL: async () => "data:image/png;base64,AAAA" } }));
+// El deck simulado conserva la forma de Reveal (`.reveal > .slides`): es lo que mide `useDeckGutter`.
 vi.mock("../../../src/features/projector/RevealDeck", () => ({
   RevealDeck: ({ slides, h, v }: { slides: Slide[]; h: number; v: number }) => (
-    <div data-testid="deck" data-h={h} data-v={v}>
-      {slides.map((s) => (
-        <p key={s.id}>{s.title}</p>
-      ))}
+    <div data-testid="deck" data-h={h} data-v={v} className="reveal">
+      <div className="slides">
+        {slides.map((s) => (
+          <p key={s.id}>{s.title}</p>
+        ))}
+      </div>
     </div>
   ),
+}));
+// Los módulos que importan `rtdb` se simulan (regla 8 del plan): reloj de servidor, flujo de reacciones y medidor.
+vi.mock("../../../src/lib/serverClock", () => ({
+  serverNow: () => Date.now(),
+  isServerClockSettled: () => true,
+  isRealtimeConnected: () => true,
+  startServerClock: () => undefined,
+}));
+const stream = vi.hoisted(() => ({ calls: [] as { sessionId: string; active: boolean }[] }));
+vi.mock("../../../src/features/projector/useReactionStream", () => ({
+  useReactionStream: (sessionId: string, active: boolean) => {
+    stream.calls.push({ sessionId, active });
+  },
+}));
+let meterValue: { level: number; peak: number; running: boolean } | null = null;
+const useCheerMeter = vi.fn((_sid: string, cheer: unknown, _audience: number) => (cheer ? meterValue : null));
+vi.mock("../../../src/features/projector/useCheerMeter", () => ({
+  useCheerMeter: (sid: string, cheer: unknown, audience: number) => useCheerMeter(sid, cheer, audience),
+}));
+// El chunk de Geeky Live nunca se importa en estas pruebas: se cuenta cuántas veces se pide.
+const geekyLive = vi.hoisted(() => ({ load: vi.fn<() => Promise<unknown>>(() => new Promise(() => {})) }));
+vi.mock("../../../src/components/geeky/loadGeekyLive", () => ({
+  loadGeekyLive: geekyLive.load,
+  isGeekyLiveLoaded: () => false,
 }));
 
 let hookValue: { state: PublicState | null; connection: string; error: unknown; retry: () => void };
@@ -30,9 +58,12 @@ vi.mock("../../../src/features/presenter/useResponses", () => ({
   useResponses: (sid: string, aid: string | null) => useResponses(sid, aid),
 }));
 let connected = 0;
-vi.mock("../../../src/features/presenter/usePresenceCount", () => ({ usePresenceCount: () => connected }));
+const usePresenceCount = vi.fn((_sid: string) => connected);
+vi.mock("../../../src/features/presenter/usePresenceCount", () => ({ usePresenceCount: (sid: string) => usePresenceCount(sid) }));
 
+import { Lobby } from "../../../src/features/projector/Lobby";
 import { ProjectorPage } from "../../../src/features/projector/ProjectorPage";
+import { GEEKY_LINES } from "../../../src/lib/geeky/lines";
 import { AppError } from "../../../src/lib/errors";
 import { joinUrl } from "../../../src/lib/publicUrl";
 
@@ -84,18 +115,26 @@ const teams = [
   { id: "t2", name: "Quetzales", mission: "m2" },
 ];
 
+let restores: (() => void)[] = [];
 beforeEach(() => {
   records = [];
   responsesError = null;
   connected = 0;
   loaded = true;
+  meterValue = null;
+  stream.calls = [];
   useResponses.mockClear();
+  useCheerMeter.mockClear();
+  usePresenceCount.mockClear();
+  geekyLive.load.mockReset();
+  geekyLive.load.mockImplementation(() => new Promise(() => {}));
   sessionHook = { session: { joinCode: "ABC123", presentationId: "p", versionId: "v" }, error: null, retry: () => undefined };
   versionHook = { version: { title: "Demo", slides }, error: null, retry: () => undefined };
   show();
 });
 afterEach(() => {
   cleanup();
+  for (const restore of restores.splice(0)) restore();
   vi.useRealTimers();
 });
 
@@ -441,5 +480,880 @@ describe("ProjectorPage", () => {
     show(lobby);
     rerender(tree());
     expect(screen.getByText("3 conectados").className).toContain("numerals");
+  });
+});
+
+/*
+ * Entrega 4: Geeky en su hueco, carril de reacciones, medidor del Aplausómetro, confeti y sistema «Tablero».
+ * A Geeky se le comprueba por atributos y por pertenencia de su frase al banco, nunca por una frase literal.
+ */
+const intro = { currentSlideId: "s1", horizontalIndex: 0, activityId: null, activityPhase: "none", activity: null } as const;
+const slideInfo = (geeky: { action: string; say: string | null } | null, title = "Intro") =>
+  ({ title, layout: "content", kicker: null, phone: null, geeky }) as PublicState["slide"];
+const board = { individuals: [{ name: "Ana", points: 30 }], teams: [{ teamId: "t1", average: 30, members: 1 }], maxPoints: 30 };
+const withBoard = { ...intro, currentSlideId: "tabla", teams, slide: slideInfo(null, "Tabla de puntos"), scoreboard: board };
+const geekys = () => [...document.querySelectorAll<HTMLElement>("[data-geeky]")];
+/** El único Geeky de la pantalla. */
+const geeky = () => {
+  expect(geekys()).toHaveLength(1);
+  return geekys()[0]!;
+};
+const balloon = () => document.querySelector<HTMLElement>("[data-geeky-balloon]");
+const liveRoot = () => document.querySelector<HTMLElement>("[data-reactions]");
+const connecting = () => {
+  hookValue = { state: null, connection: "connecting", error: null, retry: () => undefined };
+};
+
+describe("ProjectorPage: Geeky, reacciones, Aplausómetro y «Tablero»", () => {
+  it("conectando, sala de espera, fin, sesión borrada, cuenta equivocada y otro fallo: un solo [data-geeky][data-size=stage] con tech-network, greet, waving, shrug, idle (ánimo curious) y failed", () => {
+    const expectStage = (action: string) => {
+      expect(geeky().getAttribute("data-size")).toBe("stage");
+      expect(geeky().getAttribute("data-action")).toBe(action);
+      // decorativo: la caja va oculta a los lectores y no es una imagen
+      expect(geeky().querySelector(".geeky-stage")!.getAttribute("aria-hidden")).toBe("true");
+      expect(geeky().querySelector("img")).toBeNull();
+    };
+
+    connecting();
+    renderPage();
+    expectStage("tech-network");
+    expect(screen.getByRole("status").textContent).toBe("Conectando…");
+    expect(balloon()).toBeNull();
+    cleanup();
+
+    show(lobby);
+    renderPage();
+    expectStage("greet");
+    expect(geeky().getAttribute("data-mood")).toBe("happy");
+    // en la sala de espera sí habla: su frase es una de las del momento, en un globo decorativo
+    expect(GEEKY_LINES.projectorLobby as readonly string[]).toContain(balloon()!.textContent);
+    expect(balloon()!.getAttribute("aria-hidden")).toBe("true");
+    cleanup();
+
+    show({ status: "ended" });
+    renderPage();
+    expectStage("waving");
+    expect(geeky().getAttribute("data-mood")).toBe("love");
+    expect(balloon()).toBeNull();
+    cleanup();
+
+    hookValue = { state: null, connection: "live", error: new AppError("SESSION_ENDED"), retry: () => undefined };
+    renderPage();
+    expectStage("shrug");
+    expect(screen.getByRole("status").textContent).toBe("La sesión ya no existe");
+    expect(balloon()).toBeNull();
+    cleanup();
+
+    show();
+    sessionHook = { session: null, error: new AppError("FORBIDDEN"), retry: () => undefined };
+    renderPage();
+    expectStage("idle");
+    expect(geeky().getAttribute("data-mood")).toBe("curious");
+    expect(balloon()).toBeNull();
+    cleanup();
+
+    sessionHook = { session: { joinCode: "ABC123", presentationId: "p", versionId: "v" }, error: null, retry: () => undefined };
+    versionHook = { version: null, error: new AppError("UNAVAILABLE"), retry: () => undefined };
+    renderPage();
+    expectStage("failed");
+    // sobre el aviso, nunca dentro
+    const alert = screen.getByRole("alert");
+    expect(alert.querySelector("[data-geeky]")).toBeNull();
+    expect(geeky().compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(balloon()).toBeNull();
+  });
+  it("la sala de espera sin documento de sesión es la pantalla «Conectando…» con el mismo Geeky", () => {
+    connecting();
+    sessionHook = { session: null, loaded: false, error: null, retry: () => undefined };
+    const { rerender } = renderPage();
+    const first = geeky();
+    expect(first.getAttribute("data-action")).toBe("tech-network");
+
+    // Llega el estado (sala de espera) antes que el documento de sesión: misma pantalla, mismo nodo.
+    show(lobby);
+    rerender(tree());
+    expect(screen.getByRole("status").textContent).toBe("Conectando…");
+    expect(geeky()).toBe(first);
+    expect(geeky().getAttribute("data-size")).toBe("stage");
+    expect(geeky().getAttribute("data-action")).toBe("tech-network");
+    expect(document.querySelector("main")).toBeNull();
+    expect(screen.queryByAltText(/Código QR/)).toBeNull();
+
+    // Con el documento de sesión aparece la sala de espera y Geeky saluda.
+    sessionHook = { session: { joinCode: "ABC123", presentationId: "p", versionId: "v" }, error: null, retry: () => undefined };
+    rerender(tree());
+    expect(document.querySelector("main")).not.toBeNull();
+    expect(screen.queryByText("Conectando…")).toBeNull();
+    expect(geeky().getAttribute("data-action")).toBe("greet");
+  });
+  it("en vivo en jsdom (margen 0) Geeky va en la barra con data-size=md y sin globo; con tabla de puntos, en la cabecera del panel", () => {
+    const { rerender } = renderPage();
+    expect(geeky().getAttribute("data-size")).toBe("md");
+    expect(geeky().closest("footer")).not.toBeNull();
+    expect(balloon()).toBeNull();
+    // entre el texto de unión y el QR
+    const qr = screen.getByAltText(/Código QR/);
+    expect(geeky().compareDocumentPosition(qr) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(byWholeText(joinSentence())).compareDocumentPosition(geeky()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    show(withBoard);
+    rerender(tree());
+    expect(geeky().getAttribute("data-size")).toBe("md");
+    expect(geeky().closest("footer")).toBeNull();
+    const panel = screen.getByRole("complementary", { name: "Resultados" });
+    expect(panel.contains(geeky())).toBe(true);
+    const heading = screen.getByRole("heading", { level: 2, name: "Tabla de puntos" });
+    // en la cabecera, a la derecha del título, fuera del cuerpo de la tabla y de cualquier recorte
+    expect(heading.parentElement!.contains(geeky())).toBe(true);
+    expect(heading.compareDocumentPosition(geeky()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Mejores puntajes").closest("section")!.contains(geeky())).toBe(false);
+    for (let el: HTMLElement | null = geeky().parentElement; el && el !== panel.parentElement; el = el.parentElement) {
+      expect(el.className).not.toMatch(/overflow-(y-)?(auto|hidden|clip)/);
+    }
+    expect(balloon()).toBeNull();
+  });
+  it("con margen de 152 px o más Geeky va en el margen del slide con data-size=stage, globo arriba y su tamaño sale del margen", async () => {
+    const resize = installResizeObserver();
+    restores.push(resize.restore);
+    const original = Element.prototype.getBoundingClientRect;
+    const rect = (right: number) => ({ x: 0, y: 0, left: 0, top: 0, right, bottom: 700, width: right, height: 700, toJSON: () => ({}) }) as DOMRect;
+    let slidesRight = 1050;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this.classList.contains("slides")) return rect(slidesRight);
+      if (this.querySelector(":scope > .reveal")) return rect(1280);
+      return original.call(this);
+    };
+    restores.push(() => {
+      Element.prototype.getBoundingClientRect = original;
+    });
+    const frame = () => act(async () => void (await new Promise((resolve) => setTimeout(resolve, 60))));
+
+    show({ ...intro, slide: slideInfo(null) });
+    const { rerender } = renderPage();
+    await frame();
+    expect(geeky().getAttribute("data-size")).toBe("stage");
+    expect(geeky().closest("footer")).toBeNull();
+    const slot = geeky().parentElement!;
+    // dentro del contenedor del deck, fuera de Reveal, pegado al margen derecho y sin capturar el puntero
+    expect(slot.parentElement!.querySelector(":scope > .reveal")).not.toBeNull();
+    expect(geeky().closest(".reveal")).toBeNull();
+    expect(slot.className).toContain("absolute");
+    expect(slot.className).toContain("right-0");
+    expect(slot.className).toContain("pointer-events-none");
+    expect(slot.style.width).toBe("230px");
+    // --geeky-stage = min(margen − 24 px, tope): 16rem en `content`
+    expect(slot.style.getPropertyValue("--geeky-stage")).toBe("min(206px, 16rem)");
+    expect(balloon()!.className).toContain("geeky-balloon--above");
+
+    // en portada, separador y frase el tope sube a 22.5rem
+    for (const layout of ["title", "section", "statement"] as const) {
+      show({ ...intro, slide: { ...slideInfo(null)!, layout } });
+      rerender(tree());
+      expect(geeky().parentElement!.style.getPropertyValue("--geeky-stage"), layout).toBe("min(206px, 22.5rem)");
+    }
+
+    // Se abre un panel lateral: el deck se encoge, ya no cabe y Geeky pasa a la barra.
+    slidesRight = 1270;
+    show({ resultsVisible: true, liveResults: false, results: published as never });
+    rerender(tree());
+    await frame();
+    expect(geeky().getAttribute("data-size")).toBe("md");
+    expect(geeky().closest("footer")).not.toBeNull();
+
+    cleanup();
+
+    // Con el panel abierto (Geeky en la barra) se pasa a un slide con `geeky`: el panel se cierra a la vez y el
+    // margen se mide un fotograma después. La señal, nacida ya con el layout libre, sube al margen en cuanto
+    // llega la medida, con su frase.
+    show({ resultsVisible: true, liveResults: false, results: published as never });
+    const next = renderPage();
+    await frame();
+    expect(geeky().closest("footer")).not.toBeNull();
+    slidesRight = 1050;
+    show({ ...intro, currentSlideId: "s3", slide: slideInfo({ action: "idea", say: "Una idea para el deck" }) });
+    next.rerender(tree());
+    expect(geeky().getAttribute("data-action")).toBe("idea");
+    expect(geeky().closest("footer")).not.toBeNull();
+    // el deck recupera su ancho: el navegador avisa al ResizeObserver
+    act(() => resize.notify());
+    await frame();
+    expect(geeky().getAttribute("data-action")).toBe("idea");
+    expect(geeky().getAttribute("data-size")).toBe("stage");
+    expect(balloon()!.textContent).toBe("Una idea para el deck");
+    expect(balloon()!.getAttribute("aria-hidden")).toBe("true");
+    // el `say` es un nodo de texto: nunca marcado
+    expect(balloon()!.children).toHaveLength(0);
+  });
+  it("al empezar la sesión, la señal del primer slide suena en el margen aunque el deck se mida después", async () => {
+    restores.push(installResizeObserver().restore);
+    const original = Element.prototype.getBoundingClientRect;
+    const rect = (right: number) => ({ x: 0, y: 0, left: 0, top: 0, right, bottom: 700, width: right, height: 700, toJSON: () => ({}) }) as DOMRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this.classList.contains("slides")) return rect(1050);
+      if (this.querySelector(":scope > .reveal")) return rect(1280);
+      return original.call(this);
+    };
+    restores.push(() => {
+      Element.prototype.getBoundingClientRect = original;
+    });
+    show(lobby);
+    const { rerender } = renderPage();
+    expect(geeky().getAttribute("data-action")).toBe("greet");
+    show({ ...intro, slide: { ...slideInfo({ action: "waving", say: "Hola a toda la sala" })!, layout: "title" } });
+    rerender(tree());
+    // recién montada la vista en vivo aún no hay medida: Geeky empieza en la barra…
+    expect(geeky().getAttribute("data-action")).toBe("waving");
+    expect(geeky().closest("footer")).not.toBeNull();
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 60))));
+    // …y en cuanto se mide el margen, la misma señal suena allí, con su frase.
+    expect(geeky().getAttribute("data-size")).toBe("stage");
+    expect(geeky().getAttribute("data-action")).toBe("waving");
+    expect(balloon()!.textContent).toBe("Hola a toda la sala");
+    expect(geeky().parentElement!.style.getPropertyValue("--geeky-stage")).toBe("min(206px, 22.5rem)");
+  });
+  it("una frase que no llegó a verse en la barra no aparece después, cuando Geeky vuelve al margen en reposo", () => {
+    vi.useFakeTimers();
+    const resize = installResizeObserver();
+    restores.push(resize.restore);
+    const original = Element.prototype.getBoundingClientRect;
+    const rect = (right: number) => ({ x: 0, y: 0, left: 0, top: 0, right, bottom: 700, width: right, height: 700, toJSON: () => ({}) }) as DOMRect;
+    // Con un panel lateral el deck se encoge y el margen no alcanza.
+    let slidesRight = 1270;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this.classList.contains("slides")) return rect(slidesRight);
+      if (this.querySelector(":scope > .reveal")) return rect(1280);
+      return original.call(this);
+    };
+    restores.push(() => {
+      Element.prototype.getBoundingClientRect = original;
+    });
+    /** El navegador avisa del nuevo tamaño y pasa el fotograma de la medida. */
+    const measured = () => {
+      act(() => resize.notify());
+      act(() => vi.advanceTimersByTime(50));
+    };
+    const balloonText = () => balloon()?.textContent ?? "";
+
+    // Resultados a la vista y el cronómetro a punto de vencer: Geeky está en la barra, sin globo.
+    show({ resultsVisible: true, liveResults: false, results: published as never, timer: { endsAtMs: Date.now() + 2000, totalSec: 60 } });
+    const { rerender } = renderPage();
+    measured();
+    expect(geeky().closest("footer")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(2000));
+    expect(geeky().getAttribute("data-action")).toBe("surprised");
+    expect(balloon()).toBeNull();
+    act(() => vi.advanceTimersByTime(6000));
+    expect(geeky().getAttribute("data-action")).toBe("idle");
+
+    // Otro slide, sin reloj ni panel: Geeky vuelve al margen en reposo y la frase del reloj vencido se perdió.
+    slidesRight = 1050;
+    show({ ...intro, slide: slideInfo(null) });
+    rerender(tree());
+    measured();
+    expect(geeky().getAttribute("data-size")).toBe("stage");
+    expect(geeky().getAttribute("data-action")).toBe("idle");
+    expect(balloonText()).toBe("");
+    expect(balloon()!.getAttribute("data-visible")).toBe("false");
+
+    // Una señal nueva vuelve a hablar.
+    show({ ...intro, currentSlideId: "s3", slide: slideInfo({ action: "idea", say: "Una idea para el deck" }) });
+    rerender(tree());
+    expect(geeky().getAttribute("data-size")).toBe("stage");
+    expect(geeky().getAttribute("data-action")).toBe("idea");
+    expect(balloonText()).toBe("Una idea para el deck");
+    expect(balloon()!.getAttribute("data-visible")).toBe("true");
+    // …y se calla sola: frase fuera y Geeky en reposo.
+    act(() => vi.advanceTimersByTime(8000));
+    expect(geeky().getAttribute("data-action")).toBe("idle");
+    expect(balloonText()).toBe("");
+
+    // Una frase ya dicha tampoco se repite si Geeky sale del margen y vuelve sin señal nueva (la ventana se estrecha y se ensancha).
+    slidesRight = 1270;
+    measured();
+    expect(geeky().closest("footer")).not.toBeNull();
+    slidesRight = 1050;
+    measured();
+    expect(geeky().getAttribute("data-size")).toBe("stage");
+    expect(balloonText()).toBe("");
+    expect(balloon()!.getAttribute("data-visible")).toBe("false");
+  });
+  it("la frase del Aplausómetro no aparece al quitar el medidor: en la barra no hubo globo", () => {
+    vi.useFakeTimers();
+    const resize = installResizeObserver();
+    restores.push(resize.restore);
+    const original = Element.prototype.getBoundingClientRect;
+    const rect = (right: number) => ({ x: 0, y: 0, left: 0, top: 0, right, bottom: 700, width: right, height: 700, toJSON: () => ({}) }) as DOMRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this.classList.contains("slides")) return rect(1050);
+      if (this.querySelector(":scope > .reveal")) return rect(1280);
+      return original.call(this);
+    };
+    restores.push(() => {
+      Element.prototype.getBoundingClientRect = original;
+    });
+
+    show({ ...intro, slide: slideInfo(null) });
+    const { rerender } = renderPage();
+    act(() => vi.advanceTimersByTime(50));
+    expect(geeky().getAttribute("data-size")).toBe("stage");
+
+    // Empieza una ronda: el medidor manda a Geeky a la barra, donde escucha sin globo.
+    meterValue = { level: 10, peak: 10, running: true };
+    show({ ...intro, slide: slideInfo(null), cheer: { id: 9, endsAtMs: Date.now() + 20_000, totalSec: 20 } });
+    rerender(tree());
+    expect(geeky().getAttribute("data-action")).toBe("listen");
+    expect(geeky().closest("footer")).not.toBeNull();
+    expect(balloon()).toBeNull();
+    act(() => vi.advanceTimersByTime(6000));
+    expect(geeky().getAttribute("data-action")).toBe("idle");
+
+    // «Quitar medidor» con la ronda en curso: Geeky vuelve al margen callado.
+    meterValue = null;
+    show({ ...intro, slide: slideInfo(null) });
+    rerender(tree());
+    act(() => vi.advanceTimersByTime(50));
+    expect(geeky().getAttribute("data-size")).toBe("stage");
+    expect(geeky().getAttribute("data-action")).toBe("idle");
+    expect(balloon()!.textContent).toBe("");
+    expect(balloon()!.getAttribute("data-visible")).toBe("false");
+  });
+  it("Geeky nunca lleva role=img ni role=status, y sigue habiendo un solo role=status con la franja de equipos", () => {
+    vi.useFakeTimers();
+    show({ teams: null });
+    const { rerender } = renderPage();
+    show({ teams });
+    rerender(tree());
+    // equipos formados: Geeky reacciona en la barra (la utilería no cabe en `md`: asiente)
+    expect(geeky().getAttribute("data-action")).toBe("nod");
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    expect(screen.getByRole("status").textContent).toBe("Equipos formados: mira tu teléfono");
+    expect(screen.getByRole("status").querySelector("[data-geeky]")).toBeNull();
+    expect(geeky().querySelector("[role]")).toBeNull();
+    expect(geeky().getAttribute("role")).toBeNull();
+    expect(geeky().querySelector("[aria-live]")).toBeNull();
+    cleanup();
+
+    for (const prepare of [() => show(lobby), () => show({ status: "ended" }), connecting]) {
+      prepare();
+      renderPage();
+      expect(geeky().querySelector("[role]")).toBeNull();
+      expect(geeky().getAttribute("role")).toBeNull();
+      // el logo es la única imagen con nombre además del QR
+      for (const img of screen.queryAllByRole("img")) expect(geeky().contains(img)).toBe(false);
+      cleanup();
+    }
+  });
+  it("un slide con geeky hace que data-action sea su acción; en un slide de tabla se ignora; un id desconocido no da señal", () => {
+    show({ ...intro, slide: slideInfo(null) });
+    const first = renderPage();
+    expect(geeky().getAttribute("data-action")).toBe("idle");
+    show({ ...intro, currentSlideId: "s3", slide: slideInfo({ action: "idea", say: "Una idea para el deck" }) });
+    first.rerender(tree());
+    expect(geeky().getAttribute("data-action")).toBe("idea");
+    // en la barra no hay globo: el `say` no se pinta en ningún sitio
+    expect(document.body.textContent).not.toContain("Una idea para el deck");
+    cleanup();
+
+    // Slide de tabla con `geeky`: manda la señal de la tabla (hay puntos: celebra), no la del slide.
+    show({ ...intro, teams, slide: slideInfo(null) });
+    const second = renderPage();
+    show({ ...withBoard, slide: slideInfo({ action: "yawn", say: null }, "Tabla de puntos") });
+    second.rerender(tree());
+    expect(geeky().getAttribute("data-action")).toBe("celebrate");
+    cleanup();
+
+    // Un id que este bundle no conoce (deck importado con uno más nuevo) no da señal ni rompe nada.
+    show({ ...intro, slide: slideInfo(null) });
+    const third = renderPage();
+    show({ ...intro, currentSlideId: "s5", slide: slideInfo({ action: "moonwalk", say: "Texto" }) });
+    third.rerender(tree());
+    expect(geeky().getAttribute("data-action")).toBe("idle");
+    expect(screen.getByTestId("deck")).toBeTruthy();
+    cleanup();
+
+    // Cargar la página en un slide con `geeky` no es un evento: la primera instantánea no anuncia nada.
+    show({ ...intro, slide: slideInfo({ action: "idea", say: null }) });
+    renderPage();
+    expect(geeky().getAttribute("data-action")).toBe("idle");
+  });
+  it("sala de espera: logo GuateGeeks en línea, «Apunta la cámara de tu teléfono», el conteo viene de usePresenceCount de la página y Lobby no lo llama", () => {
+    connected = 7;
+    show(lobby);
+    const { rerender } = renderPage();
+    const logo = screen.getByRole("img", { name: "GuateGeeks" });
+    expect(logo.tagName.toLowerCase()).toBe("svg");
+    // una sola imagen de verdad: el QR, con su loseta y sus dos bloques detrás
+    expect(document.querySelectorAll("img")).toHaveLength(1);
+    const qr = screen.getByAltText(/Código QR/);
+    const stack = qr.parentElement!;
+    expect(stack.className).toContain("relative");
+    expect(stack.className).toContain("isolate");
+    expect(stack.className).not.toMatch(/\bbg-/);
+    expect(stack.querySelectorAll("[data-scenery] [data-block]")).toHaveLength(2);
+    expect(screen.getByText("Apunta la cámara de tu teléfono")).toBeTruthy();
+    expect(screen.getByText("7 conectados")).toBeTruthy();
+
+    // la página es la única que escucha la presencia (un oyente por pestaña): una llamada por pintado, no dos
+    usePresenceCount.mockClear();
+    rerender(tree());
+    expect(usePresenceCount).toHaveBeenCalledTimes(1);
+    expect(usePresenceCount).toHaveBeenCalledWith("S1");
+    connected = 8;
+    rerender(tree());
+    expect(screen.getByText("8 conectados")).toBeTruthy();
+    expect(screen.queryByText("7 conectados")).toBeNull();
+
+    // <main> propio, el último de la página, con el código y el conteo dentro; Geeky al pie, con globo al lado
+    const mains = document.querySelectorAll("main");
+    const main = mains[mains.length - 1]!;
+    expect(main.contains(screen.getByText("ABC123"))).toBe(true);
+    expect(main.contains(screen.getByText("8 conectados"))).toBe(true);
+    expect(main.contains(geeky())).toBe(true);
+    expect(balloon()!.className).toContain("geeky-balloon--end");
+    // el código va en teclas que caen escalonadas, una vez
+    const keys = [...main.querySelectorAll<HTMLElement>("[data-join-key]")];
+    expect(keys.map((key) => key.textContent).join("")).toBe("ABC123");
+    keys.forEach((key, i) => {
+      expect(key.className).toContain("motion-safe:animate-drop-in");
+      expect(key.className).toContain("motion-safe:stagger");
+      expect(key.style.getPropertyValue("--i")).toBe(String(i));
+    });
+    expect(keys[0]!.parentElement!.getAttribute("aria-hidden")).toBe("true");
+    cleanup();
+
+    // Lobby por sí solo no escucha nada: pinta el número que le dan.
+    usePresenceCount.mockClear();
+    render(<Lobby title="Demo" url={joinUrl("ABC123")} code="ABC123" timer={null} connected={3} />);
+    expect(usePresenceCount).not.toHaveBeenCalled();
+    expect(screen.getByText("3 conectados")).toBeTruthy();
+    expect(document.querySelector("[data-geeky]")).toBeNull();
+  });
+  it("fin: «Gracias» entero en su h1, título y logo; en vivo no hay logo", () => {
+    show({ status: "ended" });
+    renderPage();
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading.textContent).toBe("Gracias");
+    expect(heading.childNodes).toHaveLength(1);
+    expect(screen.getByText("Demo")).toBeTruthy();
+    const logo = screen.getByRole("img", { name: "GuateGeeks" });
+    expect(logo.tagName.toLowerCase()).toBe("svg");
+    expect(document.querySelector("img")).toBeNull();
+    // Geeky sobre la palabra; dos bloques de escenografía
+    expect(geeky().compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelectorAll("[data-scenery] [data-block]")).toHaveLength(2);
+    // sin barra de unión, deck ni carril
+    expect(screen.queryByTestId("deck")).toBeNull();
+    expect(screen.queryByText(byWholeText(joinSentence()))).toBeNull();
+    cleanup();
+
+    show();
+    renderPage();
+    expect(screen.queryByRole("img", { name: "GuateGeeks" })).toBeNull();
+    expect(document.querySelector("[data-scenery]")).toBeNull();
+  });
+  it("data-reactions=on con reacciones activas y off si están apagadas; el carril solo existe en vivo", () => {
+    const { rerender } = renderPage();
+    expect(liveRoot()!.getAttribute("data-reactions")).toBe("on");
+    expect(liveRoot()!.className).toContain("projector-root");
+    const lane = document.querySelector("[data-reaction-lane]")!;
+    expect(lane.getAttribute("aria-hidden")).toBe("true");
+    expect(liveRoot()!.contains(lane)).toBe(true);
+    // el carril está reservado: el deck se aparta y nada lo ocupa
+    const deckArea = screen.getByTestId("deck").parentElement!;
+    expect(deckArea.className).toContain("group-data-[reactions=on]/live:ps-(--reaction-lane)");
+
+    show({ reactionsEnabled: false });
+    rerender(tree());
+    expect(liveRoot()!.getAttribute("data-reactions")).toBe("off");
+    // el carril sigue montado (los discos que flotan terminan), pero ya no escucha
+    expect(document.querySelector("[data-reaction-lane]")).not.toBeNull();
+
+    // panel ancho: el mismo desplazamiento a la izquierda, solo con reacciones
+    show({
+      resultsVisible: true,
+      liveResults: false,
+      activity: { ...activity, type: "word-cloud", config: {} } as never,
+      results: { type: "word-cloud", respondents: 1, approvedCount: 1, words: [{ text: "ia", count: 1 }] } as never,
+    });
+    rerender(tree());
+    expect(screen.getByRole("complementary", { name: "Resultados" }).parentElement!.className).toContain("group-data-[reactions=on]/live:left-(--reaction-lane)");
+    cleanup();
+
+    // un estado público antiguo no trae el campo: cuenta como encendidas
+    const old = { ...base } as Record<string, unknown>;
+    delete old["reactionsEnabled"];
+    hookValue = { state: old as unknown as PublicState, connection: "live", error: null, retry: () => undefined };
+    renderPage();
+    expect(liveRoot()!.getAttribute("data-reactions")).toBe("on");
+    cleanup();
+
+    for (const prepare of [() => show(lobby), () => show({ status: "ended" }), connecting]) {
+      prepare();
+      renderPage();
+      expect(liveRoot()).toBeNull();
+      expect(document.querySelector("[data-reaction-lane]")).toBeNull();
+      cleanup();
+    }
+  });
+  it("ReactionLane recibe active=false con las reacciones apagadas y no se monta en la sala de espera ni al terminar", () => {
+    const { rerender } = renderPage();
+    expect(stream.calls.at(-1)).toEqual({ sessionId: "S1", active: true });
+    show({ reactionsEnabled: false });
+    rerender(tree());
+    expect(stream.calls.at(-1)).toEqual({ sessionId: "S1", active: false });
+    cleanup();
+
+    for (const prepare of [() => show(lobby), () => show({ ...lobby, reactionsEnabled: true }), () => show({ status: "ended" }), connecting]) {
+      stream.calls = [];
+      prepare();
+      renderPage();
+      expect(stream.calls).toEqual([]);
+      cleanup();
+    }
+    // el proyector nunca monta nada del estado rápido
+    show();
+    renderPage();
+    expect(document.querySelector("[aria-pressed]")).toBeNull();
+  });
+  it("con cheer en el estado hay medidor con los valores de useCheerMeter y Geeky pasa a la barra; sin cheer no hay medidor", () => {
+    connected = 31;
+    show(withBoard);
+    const { rerender } = renderPage();
+    expect(screen.queryByRole("meter")).toBeNull();
+    expect(useCheerMeter).toHaveBeenLastCalledWith("S1", null, 31);
+    const panel = screen.getByRole("complementary", { name: "Resultados" });
+    expect(panel.contains(geeky())).toBe(true);
+
+    const cheer = { id: 9, endsAtMs: Date.now() + 8000, totalSec: 10 };
+    meterValue = { level: 40, peak: 70, running: true };
+    show({ ...withBoard, cheer });
+    rerender(tree());
+    expect(useCheerMeter).toHaveBeenLastCalledWith("S1", cheer, 31);
+    const meter = screen.getByRole("meter", { name: "Aplausómetro" });
+    expect(meter.getAttribute("aria-valuenow")).toBe("40");
+    expect(meter.getAttribute("data-peak")).toBe("70");
+    expect(meter.getAttribute("data-running")).toBe("true");
+    expect(meter.querySelectorAll("[data-cell]")).toHaveLength(24);
+    expect(within(meter).getByText("Quedan 8 s")).toBeTruthy();
+    // sobre la barra de unión, dentro del área en vivo y encima del panel, que sigue en pantalla
+    expect(liveRoot()!.contains(meter)).toBe(true);
+    expect(meter.closest("footer")).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Resultados" })).toBeTruthy();
+    // con medidor Geeky va en la barra
+    expect(geeky().closest("footer")).not.toBeNull();
+    expect(geeky().getAttribute("data-size")).toBe("md");
+
+    // ronda terminada: el medidor sigue con su pico hasta que el presentador lo quita
+    meterValue = { level: 0, peak: 70, running: false };
+    show({ ...withBoard, cheer: { ...cheer, endsAtMs: Date.now() - 1 } });
+    rerender(tree());
+    expect(screen.getByRole("meter").getAttribute("data-running")).toBe("false");
+    expect(within(screen.getByRole("meter")).getByText("Ronda terminada")).toBeTruthy();
+    expect(within(screen.getByRole("meter")).getByText("Pico de esta ronda: 70")).toBeTruthy();
+
+    show(withBoard);
+    rerender(tree());
+    expect(screen.queryByRole("meter")).toBeNull();
+    cleanup();
+
+    // fuera de la vista en vivo no se escucha ningún aplauso, aunque el estado traiga la marca
+    for (const prepare of [() => show({ ...lobby, cheer }), () => show({ status: "ended", cheer })]) {
+      useCheerMeter.mockClear();
+      prepare();
+      renderPage();
+      expect(screen.queryByRole("meter")).toBeNull();
+      for (const call of useCheerMeter.mock.calls) expect(call[1]).toBeNull();
+      cleanup();
+    }
+  });
+  it("confeti de 48 piezas al llegar effect con la página abierta; no al cargar con él", () => {
+    vi.useFakeTimers();
+    show(intro);
+    const { rerender } = renderPage();
+    expect(document.querySelector("[data-effect]")).toBeNull();
+    show({ ...intro, effect: { id: 12, kind: "confetti", atMs: Date.now() } });
+    rerender(tree());
+    const layer = document.querySelector("[data-effect='confetti']")!;
+    expect(layer.querySelectorAll("[data-piece]")).toHaveLength(48);
+    expect(layer.getAttribute("aria-hidden")).toBe("true");
+    // otro comando reescribe el estado con el mismo efecto: no se repite
+    show({ ...intro, teams, effect: { id: 12, kind: "confetti", atMs: Date.now() } });
+    rerender(tree());
+    expect(document.querySelectorAll("[data-effect='confetti']")).toHaveLength(1);
+    // se quita sola
+    act(() => vi.advanceTimersByTime(1500));
+    expect(document.querySelector("[data-effect]")).toBeNull();
+    cleanup();
+
+    // Recargar justo después de celebrar no lo repite.
+    show({ ...intro, effect: { id: 12, kind: "confetti", atMs: Date.now() } });
+    renderPage();
+    expect(document.querySelector("[data-effect]")).toBeNull();
+    cleanup();
+
+    // Un efecto viejo (el proyector estuvo sin conexión) tampoco.
+    show(intro);
+    const late = renderPage();
+    show({ ...intro, effect: { id: 13, kind: "confetti", atMs: Date.now() - 60_000 } });
+    late.rerender(tree());
+    expect(document.querySelector("[data-effect]")).toBeNull();
+  });
+  it("un confeti que no pudo verse no sale tarde al volver de la pantalla de fallo", () => {
+    vi.useFakeTimers();
+    const liveResults = { resultsVisible: true, liveResults: true, results: published as never };
+    const effect = { id: 12, kind: "confetti", atMs: Date.now() } as const;
+
+    // «Celebrar» llega con la pantalla de fallo a la vista (las respuestas en vivo no se pueden leer).
+    show(liveResults);
+    const { rerender } = renderPage();
+    responsesError = new AppError("UNAVAILABLE");
+    rerender(tree());
+    expect(screen.getByRole("alert")).toBeTruthy();
+    show({ ...liveResults, effect });
+    rerender(tree());
+    expect(document.querySelector("[data-effect]")).toBeNull();
+    // «Reintentar» diez segundos después: la vista en vivo vuelve sin confeti.
+    act(() => vi.advanceTimersByTime(10_000));
+    responsesError = null;
+    rerender(tree());
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(liveRoot()).not.toBeNull();
+    expect(document.querySelector("[data-effect]")).toBeNull();
+    cleanup();
+
+    // El fallo llega con el confeti en pantalla: se corta y tampoco se repite al volver.
+    show(liveResults);
+    const cut = renderPage();
+    show({ ...liveResults, effect: { ...effect, id: 13, atMs: Date.now() } });
+    cut.rerender(tree());
+    expect(document.querySelector("[data-effect='confetti']")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(300));
+    responsesError = new AppError("UNAVAILABLE");
+    cut.rerender(tree());
+    expect(document.querySelector("[data-effect]")).toBeNull();
+    act(() => vi.advanceTimersByTime(10_000));
+    responsesError = null;
+    cut.rerender(tree());
+    expect(liveRoot()).not.toBeNull();
+    expect(document.querySelector("[data-effect]")).toBeNull();
+  });
+  it("al llegar effect con la página abierta Geeky pasa a data-action=celebrate; al cargar con él, no", () => {
+    show(intro);
+    const { rerender } = renderPage();
+    expect(geeky().getAttribute("data-action")).toBe("idle");
+    show({ ...intro, effect: { id: 12, kind: "confetti", atMs: Date.now() } });
+    rerender(tree());
+    expect(geeky().getAttribute("data-action")).toBe("celebrate");
+    expect(geeky().getAttribute("data-mood")).toBe("joy");
+    cleanup();
+
+    show({ ...intro, effect: { id: 12, kind: "confetti", atMs: Date.now() } });
+    renderPage();
+    expect(geeky().getAttribute("data-action")).toBe("idle");
+  });
+  it("«N conectados» y «N respuestas» se remontan con key = valor, llevan motion-safe:animate-tick y siguen siendo un solo nodo de texto", () => {
+    const single = (el: HTMLElement) => {
+      expect(el.childNodes).toHaveLength(1);
+      expect(el.firstChild!.nodeType).toBe(Node.TEXT_NODE);
+      expect(el.className).toContain("motion-safe:animate-tick");
+      expect(el.className).toContain("numerals");
+    };
+    records = [rec("r1", { optionIds: ["o1"] }), rec("r2", { optionIds: ["o2"] })];
+    const { rerender } = renderPage();
+    const two = screen.getByText("2 respuestas");
+    single(two);
+    // mismo valor: mismo nodo (no se vuelve a animar)
+    rerender(tree());
+    expect(screen.getByText("2 respuestas")).toBe(two);
+    records = [...records, rec("r3", { optionIds: ["o1"] })];
+    show();
+    rerender(tree());
+    const three = screen.getByText("3 respuestas");
+    single(three);
+    expect(three).not.toBe(two);
+    // nunca el viejo y el nuevo a la vez
+    expect(screen.queryByText("2 respuestas")).toBeNull();
+    expect(document.body.contains(two)).toBe(false);
+    cleanup();
+
+    connected = 3;
+    show(lobby);
+    const waiting = renderPage();
+    const before = screen.getByText("3 conectados");
+    single(before);
+    waiting.rerender(tree());
+    expect(screen.getByText("3 conectados")).toBe(before);
+    connected = 4;
+    waiting.rerender(tree());
+    const after = screen.getByText("4 conectados");
+    single(after);
+    expect(after).not.toBe(before);
+    expect(screen.queryByText("3 conectados")).toBeNull();
+  });
+  it("pide el chunk de Geeky al montar solo si existe IntersectionObserver, y un rechazo no deja una promesa sin manejar", async () => {
+    // jsdom no trae IntersectionObserver: la librería no se importa.
+    expect(typeof IntersectionObserver).toBe("undefined");
+    renderPage();
+    expect(geekyLive.load).not.toHaveBeenCalled();
+    cleanup();
+
+    restores.push(installIntersectionObserver().restore);
+    const { rerender } = renderPage();
+    // Geeky aún no es visible: quien lo pide es la página, al montar, y una sola vez.
+    expect(geekyLive.load).toHaveBeenCalledTimes(1);
+    show({ activityPhase: "closed" });
+    rerender(tree());
+    expect(geekyLive.load).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    // Wi-Fi de la sede: el chunk no llega. La pantalla sigue con el Geeky estático y nadie se queda sin manejar el rechazo.
+    const unhandled = vi.fn();
+    process.on("unhandledRejection", unhandled);
+    try {
+      geekyLive.load.mockReset();
+      geekyLive.load.mockImplementation(() => Promise.reject(new Error("sin red")));
+      renderPage();
+      expect(geekyLive.load).toHaveBeenCalledTimes(1);
+      await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 20))));
+      expect(unhandled).not.toHaveBeenCalled();
+      expect(geeky().querySelector("[data-geeky-still]")).not.toBeNull();
+      expect(geeky().hasAttribute("data-live")).toBe(false);
+      expect(screen.getByTestId("deck")).toBeTruthy();
+      cleanup();
+
+      // Un cargador que lanza en el acto tampoco rompe la página.
+      geekyLive.load.mockReset();
+      geekyLive.load.mockImplementation(() => {
+        throw new Error("sin cargador");
+      });
+      renderPage();
+      expect(screen.getByTestId("deck")).toBeTruthy();
+    } finally {
+      process.off("unhandledRejection", unhandled);
+    }
+  });
+  it("el hueco no cambia mientras direction.action no es idle: se aplica en el siguiente reposo", () => {
+    vi.useFakeTimers();
+    show({ ...intro, slide: slideInfo(null) });
+    const { rerender } = renderPage();
+    // Señal activa: un slide con `geeky`.
+    show({ ...intro, currentSlideId: "s3", slide: slideInfo({ action: "idea", say: null }) });
+    rerender(tree());
+    expect(geeky().getAttribute("data-action")).toBe("idea");
+    expect(geeky().closest("footer")).not.toBeNull();
+    const inBar = geeky();
+
+    // Se abre la tabla de puntos: el panel aparece, pero Geeky sigue en la barra mientras actúa.
+    show({ ...withBoard, slide: slideInfo(null, "Tabla de puntos") });
+    rerender(tree());
+    const panel = screen.getByRole("complementary", { name: "Resultados" });
+    expect(geeky().getAttribute("data-action")).not.toBe("idle");
+    expect(geeky()).toBe(inBar);
+    expect(geeky().closest("footer")).not.toBeNull();
+    expect(panel.contains(geeky())).toBe(false);
+
+    // Vuelve al reposo: ahora sí pasa a la cabecera del panel.
+    act(() => vi.advanceTimersByTime(6000));
+    expect(geeky().getAttribute("data-action")).toBe("idle");
+    expect(geeky().closest("footer")).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Resultados" }).contains(geeky())).toBe(true);
+
+    // Un hueco que deja de existir no puede esperar: si la tabla se cierra con una señal activa, Geeky vuelve a la barra ya.
+    const effect = { id: 20, kind: "confetti", atMs: Date.now() } as const;
+    show({ ...withBoard, slide: slideInfo(null, "Tabla de puntos"), effect });
+    rerender(tree());
+    expect(geeky().getAttribute("data-action")).toBe("celebrate");
+    expect(screen.getByRole("complementary", { name: "Resultados" }).contains(geeky())).toBe(true);
+    show({ ...intro, currentSlideId: "s4", teams, slide: slideInfo(null), effect });
+    rerender(tree());
+    expect(screen.queryByRole("complementary", { name: "Resultados" })).toBeNull();
+    expect(geeky().getAttribute("data-action")).toBe("celebrate");
+    expect(geeky().closest("footer")).not.toBeNull();
+  });
+  it("la ficha del reloj sigue en [data-clock-chip], fuera del aside, y no se dibuja mecha en el proyector", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(1_000_000);
+    // sin panel: la ficha flota arriba a la derecha del área en vivo
+    show({ ...intro, timer: { endsAtMs: 1_000_000 + 300_000, totalSec: 300 } });
+    const { rerender } = renderPage();
+    const chip = document.querySelector<HTMLElement>("[data-clock-chip]")!;
+    expect(chip.contains(screen.getByRole("timer"))).toBe(true);
+    expect(chip.className).toContain("absolute");
+    expect(chip.className).toContain("right-6");
+    expect(chip.className).toContain("top-6");
+    // ficha surface-2 con borde line-strong mientras el reloj está en calma (spec 8.4): el reloj solo pinta la cifra
+    expect(screen.getByRole("timer").getAttribute("data-state")).toBe("ok");
+    expect(chip.className).toContain("has-[[data-state=ok]]:bg-surface-2");
+    expect(chip.className).toContain("has-[[data-state=ok]]:border-line-strong");
+    expect(chip.className).toContain("border-(length:--stroke-quiet)");
+    expect(chip.querySelector("[data-geeky]")).toBeNull();
+    expect(document.querySelector("[data-fuse]")).toBeNull();
+
+    // con panel (lateral, ancho y tabla): fuera del aside; nunca hay mecha aunque el estado traiga el total
+    const cases: Partial<PublicState>[] = [
+      { resultsVisible: true, liveResults: false, results: published as never },
+      { resultsVisible: true, liveResults: false, activity: { ...activity, type: "pin", config: {} } as never, results: { type: "pin", respondents: 0, points: [] } as never },
+      withBoard,
+    ];
+    for (const over of cases) {
+      show({ ...over, timer: { endsAtMs: 1_000_000 + 60_000, totalSec: 60 }, activityEndsAtMs: 1_000_000 + 30_000 });
+      rerender(tree());
+      expect(screen.getAllByRole("timer")).toHaveLength(1);
+      expect(document.querySelector("[data-clock-chip]")!.contains(screen.getByRole("timer"))).toBe(true);
+      expect(screen.getByRole("timer").closest("aside")).toBeNull();
+      expect(document.querySelector("[data-fuse]")).toBeNull();
+    }
+    cleanup();
+
+    // sala de espera: la misma ficha con «Empezamos en», primera pieza de la columna del QR
+    show({ ...lobby, timer: { endsAtMs: 1_000_000 + 300_000, totalSec: 300 } });
+    renderPage();
+    const waiting = document.querySelector<HTMLElement>("[data-clock-chip]")!;
+    expect(waiting.contains(screen.getByRole("timer"))).toBe(true);
+    expect(waiting.className).toContain("has-[[data-state=ok]]:bg-surface-2");
+    expect(waiting.className).not.toContain("absolute");
+    expect(waiting.compareDocumentPosition(screen.getByAltText(/Código QR/)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector("[data-fuse]")).toBeNull();
+  });
+  it("los contenedores a pantalla completa llevan projector-root y ninguno usa backdrop-blur", () => {
+    const screens: Record<string, () => void> = {
+      conectando: connecting,
+      "sala de espera": () => show(lobby),
+      "en vivo": () => show(),
+      "en vivo con panel": () => show({ resultsVisible: true, liveResults: false, results: published as never }),
+      "tabla de puntos": () => show(withBoard),
+      fin: () => show({ status: "ended" }),
+      "sesión borrada": () => {
+        hookValue = { state: null, connection: "live", error: new AppError("SESSION_ENDED"), retry: () => undefined };
+      },
+      "cuenta equivocada": () => {
+        show();
+        sessionHook = { session: null, error: new AppError("FORBIDDEN"), retry: () => undefined };
+      },
+      "otro fallo": () => {
+        sessionHook = { session: { joinCode: "ABC123", presentationId: "p", versionId: "v" }, error: null, retry: () => undefined };
+        versionHook = { version: null, error: new AppError("UNAVAILABLE"), retry: () => undefined };
+      },
+    };
+    for (const [name, prepare] of Object.entries(screens)) {
+      prepare();
+      renderPage();
+      const full = [...document.querySelectorAll<HTMLElement>("*")].filter((el) => {
+        const classes = (el.getAttribute("class") ?? "").split(/\s+/);
+        return classes.includes("fixed") && classes.includes("inset-0");
+      });
+      expect(full.length, name).toBe(1);
+      for (const el of full) {
+        expect(el.className, name).toContain("projector-root");
+        expect(el.className, name).toContain("theme-dark");
+        expect(el.className, name).toContain("board");
+        // ningún envoltorio recorta ni transforma la pantalla
+        expect(el.className, name).not.toMatch(/overflow-hidden|transform|filter/);
+      }
+      for (const el of document.querySelectorAll("[class]")) {
+        expect(el.getAttribute("class"), name).not.toMatch(/backdrop-blur|\bblur\b|bg-white\/|projector-bg/);
+      }
+      cleanup();
+    }
   });
 });

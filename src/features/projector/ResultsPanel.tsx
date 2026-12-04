@@ -6,19 +6,23 @@ import { Scoreboard } from "./Scoreboard";
 
 type Variant = "side" | "wide";
 
-// Dónde va el panel (con el chip del cronómetro encima, sin solaparse).
+// Dónde va el panel (con la ficha del cronómetro encima, sin solaparse).
 const FRAME: Record<Variant, string> = {
   // Columna a la derecha del mazo: el slide se reduce, no queda tapado.
-  side: "flex min-h-0 w-[min(56rem,46vw)] shrink-0 flex-col gap-4 py-6 pr-6",
-  // Casi toda la pantalla, sobre el mazo.
-  wide: "absolute inset-6 z-10 flex min-h-0 flex-col gap-4",
+  side: "flex min-h-0 w-[min(56rem,46vw)] shrink-0 flex-col items-end gap-[1.25vw] py-[1.9vw] pr-[2.5vw]",
+  // Casi toda la pantalla, sobre el mazo. Con las reacciones encendidas deja libre el carril de la izquierda.
+  wide: "absolute inset-6 z-10 flex min-h-0 flex-col items-end gap-4 group-data-[reactions=on]/live:left-(--reaction-lane)",
 };
+
+// Tarjeta: `surface` con borde quieto y sin caída (no se pulsa). Entra con `rise`.
+const CARD = "w-full rounded-card border-(length:--stroke-quiet) border-line bg-surface text-fg motion-safe:animate-rise";
 
 // Tamaño base que escala con la pantalla: los componentes de resultados dimensionan en em,
 // así que aquí se ven grandes y en el teléfono y el panel conservan su tamaño.
-const CARD: Record<Variant, string> = {
-  side: "max-h-full min-h-0 overflow-y-auto px-[0.8em] py-[0.7em]",
-  wide: "flex min-h-0 flex-1 flex-col overflow-y-auto px-[1.1em] py-[0.8em]",
+const BOX: Record<Variant, string> = {
+  side: "max-h-full min-h-0 overflow-y-auto px-[1.05em] py-[0.85em]",
+  // El panel ancho no recorta: la cabecera aloja a Geeky en la tabla de puntos. Lo que se desplaza es su cuerpo.
+  wide: "flex min-h-0 flex-1 flex-col px-[1.1em] py-[0.8em]",
 };
 const FONT: Record<Variant | "fill", string> = {
   side: "text-[clamp(1.5rem,2.2vw,3rem)]",
@@ -26,28 +30,58 @@ const FONT: Record<Variant | "fill", string> = {
   // Galería de equipos: 4 × 2 tarjetas que llenan el alto del panel, con base menor para que quepan sin desplazarse.
   fill: "text-[clamp(1rem,1.25vw,1.75rem)]",
 };
+// Título: 48 px en el lateral y 76 px en el ancho, a 1920 px (spec 7.2). En la galería, 48 px: las tarjetas necesitan el alto.
+const TITLE: Record<Variant | "fill", string> = {
+  side: "mb-[0.6em] font-display text-[1.15em] leading-[1.08] font-bold tracking-[-0.01em] text-balance font-stretch-[88%]",
+  wide: "font-display text-[1.65em] leading-none font-extrabold tracking-[-0.02em] text-balance font-stretch-[80%]",
+  fill: "font-display text-[2em] leading-none font-extrabold tracking-[-0.02em] text-balance font-stretch-[80%]",
+};
 
 const FILL_TYPES = new Set(["team-link"]);
 
 // En el panel ancho la nube abarca más rango de tamaños (ver WordCloud).
 const WIDE_STYLE = { "--cloud-max": 5.5 } as CSSProperties;
 
-function Panel({ variant, title, clock, fill = false, children }: { variant: Variant; title: string; clock: ReactNode; fill?: boolean; children: ReactNode }) {
+function Panel({
+  variant,
+  title,
+  clock,
+  fill = false,
+  mascotSlot = false,
+  mascot,
+  children,
+}: {
+  variant: Variant;
+  title: string;
+  clock: ReactNode;
+  fill?: boolean;
+  /** Reserva en la cabecera el hueco `panel` de Geeky (solo la tabla de puntos): ocupa su sitio aunque Geeky esté en otro, para que nada se mueva. */
+  mascotSlot?: boolean;
+  mascot?: ReactNode;
+  children: ReactNode;
+}) {
+  const size = fill ? "fill" : variant;
   return (
     <div className={FRAME[variant]}>
-      {clock ? <ClockChip className="self-end">{clock}</ClockChip> : null}
-      <aside
-        aria-label="Resultados"
-        data-variant={variant}
-        className={`rounded-3xl border border-line bg-surface text-fg ${CARD[variant]} ${FONT[fill ? "fill" : variant]}`}
-        style={variant === "wide" ? WIDE_STYLE : undefined}
-      >
-        <h2 className="mb-[0.6em] font-display text-[1.15em] font-bold leading-tight text-balance">{title}</h2>
-        {/* En el panel ancho el contenido queda centrado en vertical, sin cortarse si desborda; con `fill` ocupa todo el alto. */}
+      {clock ? <ClockChip className="shrink-0">{clock}</ClockChip> : null}
+      <aside aria-label="Resultados" data-variant={variant} className={`${CARD} ${BOX[variant]} ${FONT[size]}`} style={variant === "wide" ? WIDE_STYLE : undefined}>
         {variant === "wide" ? (
-          <div className={fill ? "grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]" : "grid flex-1 [align-content:safe_center]"}>{children}</div>
+          <>
+            <div className="mb-[0.5em] flex shrink-0 items-center justify-between gap-[1em]">
+              <h2 className={`min-w-0 ${TITLE[size]}`}>{title}</h2>
+              {mascotSlot ? (
+                // La caja de Geeky es más alta que el título: los márgenes negativos evitan que la cabecera crezca.
+                <span className="-my-[2vw] grid size-(--geeky-md) shrink-0 place-items-center [--geeky-md:clamp(6rem,8vw,9.5rem)]">{mascot}</span>
+              ) : null}
+            </div>
+            {/* El contenido queda centrado en vertical, sin cortarse si desborda; con `fill` ocupa todo el alto. */}
+            <div className={fill ? "grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)]" : "grid min-h-0 flex-1 overflow-y-auto [align-content:safe_center]"}>{children}</div>
+          </>
         ) : (
-          children
+          <>
+            <h2 className={TITLE[size]}>{title}</h2>
+            {children}
+          </>
         )}
       </aside>
     </div>
@@ -76,10 +110,25 @@ export function ResultsPanel({
   );
 }
 
-/** Tabla de puntos del quiz: siempre en panel ancho, con el título del slide. */
-export function ScoreboardPanel({ title, scoreboard, teams, clock }: { title: string; scoreboard: ScoreboardData; teams: Team[] | null; clock: ReactNode }) {
+/**
+ * Tabla de puntos del quiz: siempre en panel ancho, con el título del slide. `mascot` es Geeky cuando le toca el
+ * hueco `panel` (spec 9.10): cabecera, a la derecha del título, fuera de cualquier recorte.
+ */
+export function ScoreboardPanel({
+  title,
+  scoreboard,
+  teams,
+  clock,
+  mascot,
+}: {
+  title: string;
+  scoreboard: ScoreboardData;
+  teams: Team[] | null;
+  clock: ReactNode;
+  mascot?: ReactNode;
+}) {
   return (
-    <Panel variant="wide" title={title} clock={clock}>
+    <Panel variant="wide" title={title} clock={clock} mascotSlot mascot={mascot}>
       <Scoreboard scoreboard={scoreboard} teams={teams} />
     </Panel>
   );
