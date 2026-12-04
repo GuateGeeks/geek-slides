@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, devices, test, type Page } from "@playwright/test";
 import { joinAs, signInPresenter } from "./helpers";
 
-// La charla real, tal cual se importa el día del taller (52 slides, 8 equipos, aprobación manual).
+// La charla real, tal cual se importa el día del taller (53 slides, 8 equipos, aprobación manual).
 const charla = "presentaciones/ia-en-tus-manos.json";
 const TITLE = "IA en tus manos: de consumidor a creador";
 
@@ -22,7 +22,7 @@ test("taller completo con la charla: sala de espera, actividades nuevas, equipos
   const presenter = await presenterCtx.newPage();
   const slides = presenter.getByRole("navigation", { name: "Slides" });
   const goTo = async (n: number, title: string) => {
-    // Lista del panel: «n. título», sin recorrer los 52 slides.
+    // Lista del panel: «n. título», sin recorrer los 53 slides.
     await slides.getByRole("button", { name: new RegExp(`^${n}\\. ${title.replace(/[?¿]/g, "\\$&")}`) }).click();
     await expect(slides.getByRole("button", { name: new RegExp(`^${n}\\. `) })).toHaveAttribute("aria-current", "true");
   };
@@ -80,7 +80,7 @@ test("taller completo con la charla: sala de espera, actividades nuevas, equipos
   await presenter.getByRole("button", { name: "Iniciar" }).click();
   await expect(ana.getByRole("heading", { level: 1, name: "IA en tus manos" })).toBeVisible();
   await expect(projector.getByText("Entra en")).toContainText(code);
-  await goTo(14, "A dibujar");
+  await goTo(13, "A dibujar");
   await expect(ana.getByRole("heading", { level: 1, name: "A dibujar" })).toBeVisible();
   await expect(ana.getByText("Parte 2 · Quick, Draw!")).toBeVisible();
   const quickdraw = ana.getByRole("link", { name: "Abrir Quick, Draw! (se abre en otra pestaña)" });
@@ -99,7 +99,7 @@ test("taller completo con la charla: sala de espera, actividades nuevas, equipos
   await expect(ana.getByRole("timer")).toHaveCount(0);
 
   // 5. Nube de palabras: la misma palabra con distinta grafía cuenta una vez con 2.
-  await goTo(5, "La IA en una palabra");
+  await goTo(4, "La IA en una palabra");
   const wordPrompt = "En una palabra: ¿qué es la IA para ti?";
   for (const [phone, word] of [[ana, "Útil"], [beto, "util"], [caro, "Magia"]] as const) {
     await phone.getByLabel(wordPrompt).fill(word);
@@ -115,7 +115,7 @@ test("taller completo con la charla: sala de espera, actividades nuevas, equipos
   await expect(cloud.getByRole("listitem")).toHaveCount(2);
 
   // 6. Escala inicial: 4, 2 y 3.
-  await goTo(6, "Tu confianza hoy");
+  await goTo(5, "Tu confianza hoy");
   for (const [phone, value] of [[ana, 4], [beto, 2], [caro, 3]] as const) {
     // El radio es sr-only: se toca la etiqueta, como haría un dedo.
     await phone.locator("label", { hasText: new RegExp(`^${value}$`) }).click();
@@ -125,7 +125,7 @@ test("taller completo con la charla: sala de espera, actividades nuevas, equipos
   await expect(results.getByText("3 respuestas · media 3")).toBeVisible();
 
   // 7. Pin: cada teléfono toca el plano; la publicación pasa por el servidor y llega al teléfono.
-  await goTo(7, "¿Dónde estás tú?");
+  await goTo(6, "¿Dónde estás tú?");
   const pinPrompt = "¿Cuánto usas la IA y cuánto confías en ella?";
   for (const [phone, x, y] of [[ana, 0.8, 0.2], [beto, 0.3, 0.7], [caro, 0.75, 0.25]] as const) {
     const plane = phone.getByRole("application", { name: pinPrompt });
@@ -145,7 +145,7 @@ test("taller completo con la charla: sala de espera, actividades nuevas, equipos
   await expect(ana.getByText("Arriba a la derecha: 2")).toBeVisible();
 
   // 8. Quiz: dos aciertan y una falla; al publicar, cada teléfono sabe si acertó.
-  await goTo(10, "¿Verdadero o falso?");
+  await goTo(9, "¿Verdadero o falso?");
   for (const [phone, option] of [[ana, "Verdadero"], [beto, "Verdadero"], [caro, "Falso"]] as const) {
     await phone.getByLabel(option).check();
     await send(phone);
@@ -162,7 +162,7 @@ test("taller completo con la charla: sala de espera, actividades nuevas, equipos
   await expect(results.getByText("2 de 3 acertaron")).toBeVisible();
 
   // 9. Equipos: cada teléfono ve su equipo y su misión; el proyector avisa.
-  await goTo(34, "Formamos equipos");
+  await goTo(36, "Formamos equipos");
   await presenter.getByRole("button", { name: "Formar equipos" }).click();
   await expect(projector.getByText("Equipos formados: mira tu teléfono")).toBeVisible();
   const teamOf = new Map<Page, string>();
@@ -180,7 +180,7 @@ test("taller completo con la charla: sala de espera, actividades nuevas, equipos
   await expect(ana.getByText(mission)).toBeVisible();
 
   // 10. Entrega del equipo de ana: se aprueba y el proyector muestra su tarjeta con QR.
-  await goTo(42, "Entreguen su póster");
+  await goTo(44, "Entreguen su propuesta");
   await ana.getByLabel("Enlace").fill("https://example.com/poster-ana");
   await ana.getByLabel("Nota (opcional)").fill("Póster de prueba");
   await send(ana);
@@ -193,7 +193,7 @@ test("taller completo con la charla: sala de espera, actividades nuevas, equipos
   await expect(card).toContainText("example.com");
 
   // 11. Voto: el equipo propio está deshabilitado; ana vota por otro.
-  await goTo(44, "Vota por tu favorita");
+  await goTo(46, "Vota por tu favorita");
   const ownButton = ana.getByRole("button", { name: new RegExp(`^${anaTeam}`) });
   await expect(ownButton).toBeDisabled();
   await expect(ownButton).toContainText("Tu equipo");
@@ -206,7 +206,7 @@ test("taller completo con la charla: sala de espera, actividades nuevas, equipos
   await expect(votedRow).toContainText("Más votada");
 
   // 12. Tabla de puntos: sin alias hasta que el presentador los revisa y enciende el interruptor.
-  await goTo(45, "Tabla de puntos de los quiz");
+  await goTo(47, "Tabla de puntos de los quiz");
   const board = projector.getByLabel("Resultados");
   const best = board.getByRole("region", { name: "Mejores puntajes" });
   await expect(best).toBeVisible();
@@ -225,7 +225,7 @@ test("taller completo con la charla: sala de espera, actividades nuevas, equipos
   await expect(best.getByText("Participante 1", { exact: true })).toHaveCount(0);
 
   // 13. Escala final comparada con la inicial (media 3).
-  await goTo(47, "Tu confianza ahora");
+  await goTo(49, "Tu confianza ahora");
   for (const [phone, value] of [[ana, 5], [beto, 4], [caro, 4]] as const) {
     await phone.locator("label", { hasText: new RegExp(`^${value}$`) }).click();
     await send(phone);

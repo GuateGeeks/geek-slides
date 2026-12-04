@@ -16,7 +16,6 @@ const minutes = slides.map((s) => s.plannedMinute);
 const REQUIRED: Record<string, [number, string | null]> = {
   portada: [0, null],
   "como-participar": [2, null],
-  "enc-experiencia": [3, "multiple-choice"],
   "enc-palabra": [5, "word-cloud"],
   "enc-confianza-antes": [7, "scale"],
   "enc-mapa": [8, "pin"],
@@ -45,14 +44,18 @@ const REQUIRED: Record<string, [number, string | null]> = {
   "verificar-pasos": [67, null],
   "quiz-privacidad": [68, "quiz"],
   pausa: [70, null],
-  "seccion-reto": [80, null],
-  equipos: [81, null],
-  misiones: [84, null],
-  entregables: [87, null],
-  "trabajo-investigar": [90, null],
-  pulso: [105, "multiple-choice"],
-  "trabajo-crear": [115, null],
-  entrega: [132, "team-link"],
+  "repaso-quickdraw": [80, "quiz"],
+  "repaso-fuente": [82, "quiz"],
+  "seccion-reto": [84, null],
+  "demo-app": [85, null],
+  equipos: [90, null],
+  misiones: [92, null],
+  entregables: [94, null],
+  rubrica: [96, null],
+  "trabajo-investigar": [97, null],
+  pulso: [108, "multiple-choice"],
+  "trabajo-crear": [118, null],
+  entrega: [133, "team-link"],
   pitches: [140, null],
   voto: [156, "team-vote"],
   puntos: [160, null],
@@ -60,8 +63,7 @@ const REQUIRED: Record<string, [number, string | null]> = {
   "enc-confianza-despues": [165, "scale"],
   aprendizaje: [168, "free-text"],
   "eval-evento": [172, "scale"],
-  sugerencia: [174, "free-text"],
-  kit: [176, null],
+  kit: [175, null],
   cierre: [179, null],
 };
 
@@ -102,7 +104,7 @@ describe("presentaciones/ia-en-tus-manos.json", () => {
   });
 
   it("marca cada bloque de la agenda", () => {
-    for (const m of [0, 10, 20, 35, 55, 70, 80, 90, 115, 140, 156, 165]) expect(minutes).toContain(m);
+    for (const m of [0, 10, 20, 35, 55, 70, 80, 84, 97, 118, 140, 156, 165]) expect(minutes).toContain(m);
   });
 
   it("usa todos los tipos de actividad y 8 equipos", () => {
@@ -194,9 +196,10 @@ describe("presentaciones/ia-en-tus-manos.json", () => {
 });
 
 /**
- * Tabla 12.1 de la spec de la Entrega 4 con los cambios de la ola de arreglos: los 19 slides con Geeky, su acción y
+ * Tabla 12.1 de la spec de la Entrega 4 con los cambios de la ola de arreglos: los slides con Geeky, su acción y
  * su frase (sin `say` = solo acción). `equipos` ya no lleva Geeky (su frase llegaba antes de formar los equipos y la
  * señal de «equipos formados» ya reacciona en su momento); tres frases que repetían el slide se cambiaron.
+ * Desde las mejoras de la charla (2026-12-04) también lo llevan el repaso tras la pausa y la demo «De idea a app».
  */
 const EXPECTED: Record<string, { action: string; say?: string }> = {
   portada: { action: "greet", say: "Hola. Soy Geeky y hoy los acompaño." },
@@ -211,7 +214,9 @@ const EXPECTED: Record<string, { action: string; say?: string }> = {
   "seccion-verificar": { action: "searching", say: "Antes de creer, miremos de cerca." },
   "caso-revelacion": { action: "surprised", say: "Yo también me la creí." },
   pausa: { action: "yawn", say: "Me tomo un respiro con ustedes." },
+  "repaso-quickdraw": { action: "waving", say: "Volví con pilas nuevas. ¿Y ustedes?" },
   "seccion-reto": { action: "tech-build", say: "Yo pongo las herramientas; las ideas son suyas." },
+  "demo-app": { action: "tech-compile", say: "Miren cómo unas palabras se vuelven algo que funciona." },
   "trabajo-investigar": { action: "tech-focus" },
   entrega: { action: "tech-deploy", say: "Hora de entregar." },
   pitches: { action: "listen", say: "Soy todo oídos." },
@@ -237,14 +242,14 @@ const LOOPS = ["thinking", "searching", "review", "running", "listen", "writing"
 describe("Geeky en el deck de la charla (Entrega 4, spec 12.1)", () => {
   const withGeeky = orderSlides(slides).filter((s) => s.geeky !== undefined);
 
-  it("el deck sigue siendo válido y tiene 52 slides", () => {
+  it("el deck sigue siendo válido y tiene 53 slides", () => {
     const r = parsePresentation(file);
     expect(r.ok, r.ok ? "" : r.issues.join("\n")).toBe(true);
-    expect(slides).toHaveLength(52);
+    expect(slides).toHaveLength(53);
   });
 
-  it("exactamente los 19 slides de la tabla llevan geeky, con su acción y su frase", () => {
-    expect(Object.keys(EXPECTED)).toHaveLength(19);
+  it("exactamente los 21 slides de la tabla llevan geeky, con su acción y su frase", () => {
+    expect(Object.keys(EXPECTED)).toHaveLength(21);
     expect(Object.fromEntries(withGeeky.map((s) => [s.id, s.geeky]))).toEqual(EXPECTED);
     // El orden de la tabla es el de proyección.
     expect(withGeeky.map((s) => s.id)).toEqual(Object.keys(EXPECTED));
@@ -255,7 +260,7 @@ describe("Geeky en el deck de la charla (Entrega 4, spec 12.1)", () => {
     expect(GEEKY_SAY_MAX).toBe(90);
     expect(VETADAS).toHaveLength(26);
     const says = withGeeky.filter((s) => s.geeky!.say !== undefined).map((s) => [s.id, s.geeky!.say!] as const);
-    expect(says).toHaveLength(14);
+    expect(says).toHaveLength(16);
     for (const [id, say] of says) {
       expect(say.length, id).toBeGreaterThan(0);
       expect(say.length, id).toBeLessThanOrEqual(GEEKY_SAY_MAX);

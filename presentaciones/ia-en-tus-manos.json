@@ -84,7 +84,7 @@
         "body": "- Entender la IA jugando\n- Pedirle mejor las cosas\n- Comprobar lo que dice\n- En equipo: una propuesta para Guatemala\n- Presentarla en 60 segundos"
       },
       "phone": {
-        "body": "**Al terminar vas a poder:**\n\n1. Escribir y mejorar una instrucción para una IA.\n2. Comparar respuestas y comprobarlas con fuentes.\n3. Reconocer límites de la IA y cuidar tus datos.\n4. Crear y presentar una propuesta con tu equipo."
+        "body": "**Al terminar vas a poder:**\n\n1. Escribir y mejorar una instrucción para una IA.\n2. Comparar respuestas y comprobarlas con fuentes.\n3. Reconocer límites de la IA y cuidar tus datos.\n4. Crear y presentar con tu equipo una propuesta: un póster o una mini app."
       },
       "interaction": null,
       "notes": "Minuto 1 · 1 min.\nDi: «No hace falta experiencia previa. Si ya usas IA, hoy te tocan retos; si nunca la has usado, vas a salir sabiendo por dónde empezar. Y hay una pausa a la mitad».\nEn el teléfono aparecen los cuatro objetivos del taller."
@@ -108,56 +108,11 @@
         "body": "1. Deja esta página abierta todo el taller.\n2. Cuando cambie la pantalla principal, tu teléfono cambia también.\n3. Los botones de herramientas abren otra pestaña: vuelve a esta para responder.\n4. Si se te cierra, escanea el QR otra vez o abre de nuevo la dirección.\n\nWi-Fi: la red y la contraseña están en el cartel de la sala. Si no conecta, usa tus datos móviles."
       },
       "interaction": null,
-      "notes": "Minuto 2 · 1 min.\nAntes del evento: [POR DEFINIR: nombre de la red Wi-Fi y contraseña]. Escríbelos en un cartel visible de la sala (el slide y los teléfonos remiten a él) y anótalos aquí para leerlos en voz alta.\nSeñala la barra inferior del proyector: la dirección, el código y el QR quedan visibles en todos los slides.\nLee en voz alta el nombre de la red Wi-Fi y la contraseña, y señala el cartel. Pide a quienes ya entraron que ayuden a quien tengan al lado.\nEl alias es opcional y puede aparecer en la tabla de puntos de los quiz: que no pongan su nombre completo ni datos personales.\nPlan B: si el Wi-Fi no aguanta, quien pueda usa datos móviles; quien no logre entrar participa en pareja. Nadie se queda fuera."
-    },
-    {
-      "id": "enc-experiencia",
-      "h": 3,
-      "v": 0,
-      "title": "¿Cuánto has usado IA?",
-      "kicker": "Encuesta inicial",
-      "plannedMinute": 3,
-      "content": {
-        "type": "markdown",
-        "body": "Responde en tu teléfono."
-      },
-      "interaction": {
-        "id": "act-enc-experiencia",
-        "type": "multiple-choice",
-        "prompt": "¿Cuánto has usado herramientas de IA como ChatGPT o Gemini?",
-        "config": {
-          "options": [
-            {
-              "id": "o1",
-              "label": "Nunca"
-            },
-            {
-              "id": "o2",
-              "label": "Alguna vez"
-            },
-            {
-              "id": "o3",
-              "label": "Varias veces al mes"
-            },
-            {
-              "id": "o4",
-              "label": "Casi a diario"
-            }
-          ],
-          "multiple": false,
-          "minSelections": 1,
-          "maxSelections": 1
-        },
-        "resultMode": "donut",
-        "revealPolicy": "presenter-controlled",
-        "allowUpdate": true,
-        "timeLimitSeconds": null
-      },
-      "notes": "Minuto 3 · 2 min.\nLa actividad se abre sola al llegar al slide. Con unas 30 respuestas (o pasado un minuto), pulsa Publicar resultados: la dona se actualiza sola mientras llegan más.\nDi, sin juzgar: «Tenemos de todo, y eso está bien: quien ya la usa va a ayudar a quien empieza».\nUsa el resultado para ajustar ejemplos: si casi nadie la ha usado, ve más despacio en la Parte 3."
+      "notes": "Minuto 2 · 3 min.\nSon tres minutos a propósito: dan tiempo a que entren quienes llegan tarde antes de la primera encuesta.\nAntes del evento: [POR DEFINIR: nombre de la red Wi-Fi y contraseña]. Escríbelos en un cartel visible de la sala (el slide y los teléfonos remiten a él) y anótalos aquí para leerlos en voz alta.\nSeñala la barra inferior del proyector: la dirección, el código y el QR quedan visibles en todos los slides.\nLee en voz alta el nombre de la red Wi-Fi y la contraseña, y señala el cartel. Pide a quienes ya entraron que ayuden a quien tengan al lado.\nEl alias es opcional y puede aparecer en la tabla de puntos de los quiz: que no pongan su nombre completo ni datos personales.\nPlan B: si el Wi-Fi no aguanta, quien pueda usa datos móviles; quien no logre entrar participa en pareja. Nadie se queda fuera."
     },
     {
       "id": "enc-palabra",
-      "h": 4,
+      "h": 3,
       "v": 0,
       "title": "La IA en una palabra",
       "kicker": "Encuesta inicial",
@@ -186,7 +141,7 @@
     },
     {
       "id": "enc-confianza-antes",
-      "h": 5,
+      "h": 4,
       "v": 0,
       "title": "Tu confianza hoy",
       "kicker": "Encuesta inicial",
@@ -218,7 +173,7 @@
     },
     {
       "id": "enc-mapa",
-      "h": 6,
+      "h": 5,
       "v": 0,
       "title": "¿Dónde estás tú?",
       "kicker": "Encuesta inicial",
@@ -246,11 +201,11 @@
         "allowUpdate": true,
         "timeLimitSeconds": null
       },
-      "notes": "Minuto 8 · 2 min.\nPublica resultados con unas 30 respuestas.\nLectura: arriba a la derecha, quienes la usan mucho y confían: «hoy vamos a poner a prueba esa confianza». Abajo a la izquierda, quienes empiezan: «bienvenidos, hoy es su día». Si hay puntos abajo a la derecha (la usan mucho y desconfían), pregunta por qué: suele ser una buena conversación.\nCierra la bienvenida en el minuto 10. Mira el Ritmo del panel."
+      "notes": "Minuto 8 · 2 min.\nPublica resultados con unas 30 respuestas.\nLectura: arriba a la derecha, quienes la usan mucho y confían: «hoy vamos a poner a prueba esa confianza». Abajo a la izquierda, quienes empiezan: «bienvenidos, hoy es su día». Si hay puntos abajo a la derecha (la usan mucho y desconfían), pregunta por qué: suele ser una buena conversación.\nUsa el plano para ajustar ejemplos: si casi todos los puntos quedan a la izquierda (la usan poco), ve más despacio en la Parte 3.\nCierra la bienvenida en el minuto 10. Mira el Ritmo del panel."
     },
     {
       "id": "seccion-ia",
-      "h": 7,
+      "h": 6,
       "v": 0,
       "title": "IA en simple",
       "geeky": {
@@ -269,7 +224,7 @@
     },
     {
       "id": "ia-en-simple",
-      "h": 8,
+      "h": 7,
       "v": 0,
       "title": "¿Qué hace un asistente de IA?",
       "geeky": {
@@ -289,7 +244,7 @@
     },
     {
       "id": "quiz-seguridad",
-      "h": 9,
+      "h": 8,
       "v": 0,
       "title": "¿Verdadero o falso?",
       "kicker": "Quiz · 30 segundos",
@@ -322,11 +277,11 @@
         "allowUpdate": false,
         "timeLimitSeconds": null
       },
-      "notes": "Minuto 13 · 2 min.\nLos tres quiz suman puntos para la tabla del final: 100 por acierto.\nLee la pregunta en voz alta (está en los teléfonos; el proyector la muestra con los resultados) y luego pulsa Iniciar 0:30 en el panel: la cuenta atrás de 30 segundos aparece en el proyector y en los teléfonos. Deja esos 30 segundos para responder.\nAl terminar, pulsa Publicar resultados: el quiz se cierra solo y cada teléfono muestra «¡Correcto!» o la respuesta correcta.\nRespuesta: Verdadero. Explica: «El asistente no tiene un detector de verdad: genera la respuesta más probable, y suena igual de seguro cuando acierta que cuando se equivoca. Por eso hoy vamos a practicar cómo comprobar»."
+      "notes": "Minuto 13 · 2 min.\nLos cinco quiz (tres aquí y dos al volver de la pausa) suman puntos para la tabla del final: 100 por acierto.\nLee la pregunta en voz alta (está en los teléfonos; el proyector la muestra con los resultados) y luego pulsa Iniciar 0:30 en el panel: la cuenta atrás de 30 segundos aparece en el proyector y en los teléfonos. Deja esos 30 segundos para responder.\nAl terminar, pulsa Publicar resultados: el quiz se cierra solo y cada teléfono muestra «¡Correcto!» o la respuesta correcta.\nRespuesta: Verdadero. Explica: «El asistente no tiene un detector de verdad: genera la respuesta más probable, y suena igual de seguro cuando acierta que cuando se equivoca. Por eso hoy vamos a practicar cómo comprobar»."
     },
     {
       "id": "quiz-prompt",
-      "h": 10,
+      "h": 9,
       "v": 0,
       "title": "¿Qué mejora más una respuesta?",
       "kicker": "Quiz · 30 segundos",
@@ -371,7 +326,7 @@
     },
     {
       "id": "reglas",
-      "h": 11,
+      "h": 10,
       "v": 0,
       "title": "Reglas del taller",
       "geeky": {
@@ -392,7 +347,7 @@
     },
     {
       "id": "seccion-quickdraw",
-      "h": 12,
+      "h": 11,
       "v": 0,
       "title": "¿Puede la IA adivinar tu dibujo?",
       "geeky": {
@@ -411,7 +366,7 @@
     },
     {
       "id": "quickdraw-jugar",
-      "h": 13,
+      "h": 12,
       "v": 0,
       "title": "A dibujar",
       "kicker": "Parte 2 · Quick, Draw!",
@@ -435,7 +390,7 @@
     },
     {
       "id": "quickdraw-aciertos",
-      "h": 14,
+      "h": 13,
       "v": 0,
       "title": "¿Cuántos adivinó?",
       "kicker": "Parte 2 · Quick, Draw!",
@@ -480,7 +435,7 @@
     },
     {
       "id": "quickdraw-reflexion",
-      "h": 15,
+      "h": 14,
       "v": 0,
       "title": "¿Por qué falló?",
       "kicker": "Parte 2 · Quick, Draw!",
@@ -508,7 +463,7 @@
     },
     {
       "id": "quickdraw-idea",
-      "h": 16,
+      "h": 15,
       "v": 0,
       "title": "La idea",
       "geeky": {
@@ -525,7 +480,7 @@
     },
     {
       "id": "seccion-prompt",
-      "h": 17,
+      "h": 16,
       "v": 0,
       "title": "Tu cerebro + IA",
       "geeky": {
@@ -544,7 +499,7 @@
     },
     {
       "id": "prompt-v1",
-      "h": 18,
+      "h": 17,
       "v": 0,
       "title": "Primer intento",
       "kicker": "Parte 3 · Tu cerebro + IA",
@@ -572,7 +527,7 @@
     },
     {
       "id": "prompt-plantilla",
-      "h": 19,
+      "h": 18,
       "v": 0,
       "title": "Una instrucción completa",
       "geeky": {
@@ -592,7 +547,7 @@
     },
     {
       "id": "prompt-v2",
-      "h": 20,
+      "h": 19,
       "v": 0,
       "title": "Segundo intento",
       "kicker": "Parte 3 · Tu cerebro + IA",
@@ -620,7 +575,7 @@
     },
     {
       "id": "prompt-mejora",
-      "h": 21,
+      "h": 20,
       "v": 0,
       "title": "Tu mejor cambio",
       "kicker": "Parte 3 · Tu cerebro + IA",
@@ -648,7 +603,7 @@
     },
     {
       "id": "prompt-ingrediente",
-      "h": 22,
+      "h": 21,
       "v": 0,
       "title": "¿Qué ingrediente ayudó más?",
       "kicker": "Parte 3 · Tu cerebro + IA",
@@ -701,7 +656,7 @@
     },
     {
       "id": "seccion-verificar",
-      "h": 23,
+      "h": 22,
       "v": 0,
       "title": "No todo lo que dice la IA es cierto",
       "geeky": {
@@ -720,7 +675,7 @@
     },
     {
       "id": "caso",
-      "h": 24,
+      "h": 23,
       "v": 0,
       "title": "Lo dice un estudio",
       "kicker": "Parte 4 · Verificar",
@@ -737,7 +692,7 @@
     },
     {
       "id": "caso-creer",
-      "h": 25,
+      "h": 24,
       "v": 0,
       "title": "¿Le crees?",
       "kicker": "Parte 4 · Verificar",
@@ -782,7 +737,7 @@
     },
     {
       "id": "caso-investigar",
-      "h": 26,
+      "h": 25,
       "v": 0,
       "title": "Investiga",
       "kicker": "Parte 4 · Verificar",
@@ -806,7 +761,7 @@
     },
     {
       "id": "caso-hallazgo",
-      "h": 27,
+      "h": 26,
       "v": 0,
       "title": "¿Qué encontraste?",
       "kicker": "Parte 4 · Verificar",
@@ -831,7 +786,7 @@
     },
     {
       "id": "caso-revelacion",
-      "h": 28,
+      "h": 27,
       "v": 0,
       "title": "Era material de práctica",
       "geeky": {
@@ -852,7 +807,7 @@
     },
     {
       "id": "verificar-pasos",
-      "h": 29,
+      "h": 28,
       "v": 0,
       "title": "Antes de creer o compartir",
       "kicker": "Parte 4 · Verificar",
@@ -869,7 +824,7 @@
     },
     {
       "id": "quiz-privacidad",
-      "h": 30,
+      "h": 29,
       "v": 0,
       "title": "Te llegó un correo del banco",
       "kicker": "Quiz · 30 segundos",
@@ -914,7 +869,7 @@
     },
     {
       "id": "pausa",
-      "h": 31,
+      "h": 30,
       "v": 0,
       "title": "Volvemos en 10 minutos",
       "geeky": {
@@ -936,8 +891,102 @@
       "notes": "Minuto 70 · 10 min.\nPanel: pulsa Iniciar 10:00.\nDurante la pausa: revisa el Ritmo, confirma con el jurado que tiene la hoja de la rúbrica y prepara una mesa (o zona) por equipo con su nombre.\nSi hay reconocimientos confirmados, revisa quién los entrega."
     },
     {
-      "id": "seccion-reto",
+      "id": "repaso-quickdraw",
+      "h": 31,
+      "v": 0,
+      "title": "Repaso relámpago",
+      "geeky": {
+        "action": "waving",
+        "say": "Volví con pilas nuevas. ¿Y ustedes?"
+      },
+      "kicker": "Repaso · 30 segundos",
+      "plannedMinute": 80,
+      "timerSeconds": 30,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "interaction": {
+        "id": "act-repaso-quickdraw",
+        "type": "quiz",
+        "prompt": "En Quick, Draw!, ¿por qué la IA no reconocía algunos dibujos?",
+        "config": {
+          "options": [
+            {
+              "id": "o1",
+              "label": "Se parecían poco a los ejemplos con los que aprendió"
+            },
+            {
+              "id": "o2",
+              "label": "Los dibujamos demasiado rápido"
+            },
+            {
+              "id": "o3",
+              "label": "Solo reconoce animales"
+            },
+            {
+              "id": "o4",
+              "label": "Se cansó de adivinar"
+            }
+          ],
+          "correctOptionId": "o1",
+          "points": 100
+        },
+        "resultMode": "quiz",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": false,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 80 · 2 min.\nAl volver de la pausa, dos quiz rápidos para reactivar la sala. Suman a la tabla de puntos como los demás (100 por acierto).\nEspera a que la mayoría esté sentada. Lee la pregunta, pulsa Iniciar 0:30 y deja unos 30 segundos. Al publicar resultados el quiz se cierra solo.\nRespuesta: se parecían poco a los ejemplos con los que aprendió. Recuerda la frase de la Parte 2: «La IA acierta con lo que se parece a lo que vio y adivina lo demás»."
+    },
+    {
+      "id": "repaso-fuente",
       "h": 32,
+      "v": 0,
+      "title": "Una cifra con enlace",
+      "kicker": "Repaso · 30 segundos",
+      "plannedMinute": 82,
+      "timerSeconds": 30,
+      "content": {
+        "type": "markdown",
+        "body": "Responde en tu teléfono."
+      },
+      "interaction": {
+        "id": "act-repaso-fuente",
+        "type": "quiz",
+        "prompt": "Una IA te da una cifra impactante con un enlace. ¿Qué haces antes de compartirla?",
+        "config": {
+          "options": [
+            {
+              "id": "o1",
+              "label": "La comparto: trae enlace"
+            },
+            {
+              "id": "o2",
+              "label": "Abro el enlace y compruebo que dice eso"
+            },
+            {
+              "id": "o3",
+              "label": "Le pregunto a la IA si está segura"
+            },
+            {
+              "id": "o4",
+              "label": "La comparto si suena lógica"
+            }
+          ],
+          "correctOptionId": "o2",
+          "points": 100
+        },
+        "resultMode": "quiz",
+        "revealPolicy": "presenter-controlled",
+        "allowUpdate": false,
+        "timeLimitSeconds": null
+      },
+      "notes": "Minuto 82 · 2 min.\nLee la pregunta, pulsa Iniciar 0:30 y deja unos 30 segundos. Al publicar resultados el quiz se cierra solo.\nRespuesta: abrir el enlace y comprobar que dice eso. Explica: «Un enlace no es evidencia hasta que lo abres. Preguntarle a la IA si está segura no comprueba nada: puede volver a decir que sí». Conecta con el estudio inventado de la Parte 4."
+    },
+    {
+      "id": "seccion-reto",
+      "h": 33,
       "v": 0,
       "title": "Una solución para Guatemala",
       "geeky": {
@@ -946,21 +995,52 @@
       },
       "layout": "section",
       "kicker": "Parte 5",
-      "plannedMinute": 80,
+      "plannedMinute": 84,
       "content": {
         "type": "markdown",
         "body": "Ocho equipos · ocho misiones"
       },
       "interaction": null,
-      "notes": "Minuto 80 · transición.\nDi: «Ahora les toca crear. Cada equipo va a pensar una propuesta para un problema real, usar la IA para mejorarla, verificar lo que afirme y presentarla en 60 segundos»."
+      "notes": "Minuto 84 · transición.\nDi: «Ahora les toca crear. Cada equipo va a pensar una propuesta para un problema real, usar la IA para mejorarla, verificar lo que afirme y presentarla en 60 segundos. Antes de formar equipos, miren lo rápido que se pasa de una idea a algo que funciona»."
+    },
+    {
+      "id": "demo-app",
+      "h": 34,
+      "v": 0,
+      "title": "De idea a app en 3 minutos",
+      "geeky": {
+        "action": "tech-compile",
+        "say": "Miren cómo unas palabras se vuelven algo que funciona."
+      },
+      "kicker": "Parte 5 · El reto",
+      "plannedMinute": 85,
+      "content": {
+        "type": "markdown",
+        "body": "- Una idea en una frase\n- La IA escribe la app\n- La probamos aquí mismo\n- La mejoramos con una instrucción más"
+      },
+      "phone": {
+        "body": "**Observa cómo se hace:**\n\n1. Una instrucción que dice para quién es, qué hace y cómo se ve.\n2. La herramienta escribe la app y la muestra funcionando.\n3. Otra instrucción corta la mejora.\n\nCon tu equipo pueden hacer lo mismo: su entrega puede ser un **póster** o un **prototipo**.\n\nLa instrucción de la demo:\n\n```\nCrea una app web de una sola página: un quiz de 5 preguntas para que personas en Guatemala aprendan a reconocer estafas digitales (mensajes falsos de bancos, premios y ofertas de empleo). Muestra una pregunta a la vez, explica por qué cada opción es correcta o no y al final da un puntaje con un consejo. Botones grandes, colores vivos, todo en español y que funcione bien en el teléfono.\n```",
+        "links": [
+          {
+            "label": "Abrir Gemini",
+            "url": "https://gemini.google.com/"
+          },
+          {
+            "label": "Abrir ChatGPT",
+            "url": "https://chatgpt.com/"
+          }
+        ]
+      },
+      "interaction": null,
+      "notes": "Minuto 85 · 5 min.\nObjetivo: que la sala vea que crear con IA no es solo pedir textos: con una instrucción clara sale algo que funciona. Es el «de consumidor a creador» del título.\nAntes del evento: ensaya la demo el día anterior en la computadora del proyector, con la cuenta que vas a usar. Usa Gemini con la opción Canvas (o el canvas de ChatGPT); los nombres y menús de estas herramientas cambian, así que comprueba dónde están. Deja el resultado del ensayo abierto en otra pestaña: es tu plan B.\nEn vivo:\n1. Lee la instrucción en voz alta (está en los teléfonos) y señala sus partes: para quién, qué hace y cómo se ve.\n2. Pégala y genera la app. Mientras se escribe, di: «No estoy programando: estoy describiendo lo que quiero».\n3. Pruébala respondiendo una pregunta con ayuda de la sala.\n4. Mejórala con una segunda instrucción: «Agrega una pregunta sobre mensajes de WhatsApp que piden un código de verificación y un botón para volver a empezar».\nCierra: «Es un prototipo para probar una idea, no un producto terminado: hay que revisarlo, porque la IA también se equivoca al programar. Su equipo puede entregar un póster o un prototipo como este; los dos valen igual».\nAl equipo Antiestafas: la demo es un ejemplo, no su respuesta; su propuesta puede ir por otro lado.\nPlan B: si la herramienta tarda más de un minuto o falla, cambia a la pestaña del ensayo y sigue desde el paso 3.\nSin datos personales en la demo."
     },
     {
       "id": "equipos",
-      "h": 33,
+      "h": 35,
       "v": 0,
       "title": "Formamos equipos",
       "kicker": "Parte 5 · El reto",
-      "plannedMinute": 81,
+      "plannedMinute": 90,
       "content": {
         "type": "markdown",
         "body": "Mira tu teléfono y repártanse cinco roles:\n\n- Investigación\n- Instrucciones para la IA\n- Verificación\n- Diseño\n- Presentación"
@@ -969,15 +1049,15 @@
         "body": "1. Busca a tu equipo: su nombre y color están arriba en tu teléfono.\n2. Lee la tarjeta **Tu misión**.\n3. Repártanse un rol por persona:\n   - **Investigación:** entiende el problema y a quién afecta.\n   - **Instrucciones:** escribe los prompts para la IA.\n   - **Verificación:** comprueba datos y fuentes.\n   - **Diseño:** arma el póster.\n   - **Presentación:** cuenta el pitch de 60 segundos.\n4. Todas las personas opinan; los roles solo ordenan el trabajo."
       },
       "interaction": null,
-      "notes": "Minuto 81 · 3 min.\nPanel: en la tarjeta Equipos pulsa Formar equipos. Reparte al azar y parejo a todas las personas conectadas; el proyector muestra «Equipos formados: mira tu teléfono» y cada teléfono, su equipo y su misión. Quien entre después va automáticamente al equipo más pequeño.\nIndica dónde se sienta cada equipo. Si un equipo queda de 3 o 4 personas, alguien combina dos roles; si queda de 6, dos personas comparten uno.\n«Volver a repartir» cambia a todo el mundo de equipo: úsalo solo si algo salió muy mal y antes de que empiecen a trabajar.\nPlan B: si falla la app, numera a las personas del 1 al 8 en voz alta y lee las misiones del siguiente slide."
+      "notes": "Minuto 90 · 2 min.\nPanel: en la tarjeta Equipos pulsa Formar equipos. Reparte al azar y parejo a todas las personas conectadas; el proyector muestra «Equipos formados: mira tu teléfono» y cada teléfono, su equipo y su misión. Quien entre después va automáticamente al equipo más pequeño.\nIndica dónde se sienta cada equipo. Si un equipo queda de 3 o 4 personas, alguien combina dos roles; si queda de 6, dos personas comparten uno.\n«Volver a repartir» cambia a todo el mundo de equipo: úsalo solo si algo salió muy mal y antes de que empiecen a trabajar.\nPlan B: si falla la app, numera a las personas del 1 al 8 en voz alta y lee las misiones del siguiente slide."
     },
     {
       "id": "misiones",
-      "h": 34,
+      "h": 36,
       "v": 0,
       "title": "Ocho misiones",
       "kicker": "Parte 5 · El reto",
-      "plannedMinute": 84,
+      "plannedMinute": 92,
       "content": {
         "type": "markdown",
         "body": "1. **Emprende:** un negocio local\n2. **Antiestafas:** estafas digitales\n3. **Turismo:** turismo responsable\n4. **Aprende:** aprender una habilidad\n5. **Residuos:** menos residuos\n6. **Entrevista:** primera entrevista\n7. **Convivencia:** ciudadanía digital\n8. **Comunidad:** pocos recursos"
@@ -986,59 +1066,59 @@
         "body": "Tu misión completa está en la tarjeta **Tu misión**. Con tu equipo, definan:\n\n1. **¿A quién ayudan?**\n2. **¿Qué problema tiene?**\n3. **¿Qué proponen?** Algo viable con lo que hay.\n4. **¿Cuál es el primer paso?**\n\nSu propuesta es una hipótesis: no digan que resuelve el problema sin evidencia."
       },
       "interaction": null,
-      "notes": "Minuto 84 · 3 min.\nLee las ocho misiones completas:\n1. Emprende: crear una campaña para promover un emprendimiento local.\n2. Antiestafas: diseñar una estrategia para reconocer estafas digitales.\n3. Turismo: promover el turismo responsable en Guatemala.\n4. Aprende: crear un recurso para aprender una habilidad.\n5. Residuos: proponer una forma de reducir residuos en la comunidad.\n6. Entrevista: ayudar a alguien a preparar su primera entrevista de trabajo.\n7. Convivencia: diseñar una campaña de convivencia y ciudadanía digital.\n8. Comunidad: crear una iniciativa comunitaria con recursos limitados.\nInsiste: «Su solución es una propuesta, una hipótesis. No digan que resuelve un problema demostrado si no tienen evidencia; eso también se valora»."
+      "notes": "Minuto 92 · 2 min.\nLee las ocho misiones completas:\n1. Emprende: crear una campaña para promover un emprendimiento local.\n2. Antiestafas: diseñar una estrategia para reconocer estafas digitales.\n3. Turismo: promover el turismo responsable en Guatemala.\n4. Aprende: crear un recurso para aprender una habilidad.\n5. Residuos: proponer una forma de reducir residuos en la comunidad.\n6. Entrevista: ayudar a alguien a preparar su primera entrevista de trabajo.\n7. Convivencia: diseñar una campaña de convivencia y ciudadanía digital.\n8. Comunidad: crear una iniciativa comunitaria con recursos limitados.\nInsiste: «Su solución es una propuesta, una hipótesis. No digan que resuelve un problema demostrado si no tienen evidencia; eso también se valora»."
     },
     {
       "id": "entregables",
-      "h": 35,
+      "h": 37,
       "v": 0,
       "title": "Qué entregan",
       "kicker": "Parte 5 · El reto",
-      "plannedMinute": 87,
+      "plannedMinute": 94,
       "content": {
         "type": "markdown",
-        "body": "- Un póster o tarjeta digital\n- Al menos una fuente revisada, si afirman datos\n- Un riesgo o límite de su propuesta\n- Un pitch de 60 segundos"
+        "body": "- Un póster o un prototipo (mini app)\n- Al menos una fuente revisada, si afirman datos\n- Un riesgo o límite de su propuesta\n- Un pitch de 60 segundos"
       },
       "phone": {
-        "body": "**El póster incluye:** problema, público, solución, beneficio, riesgo o límite y fuente si afirman algún dato.\n\n**Guion del pitch (60 segundos):**\n\n- Problema y público: 15 s\n- Solución: 25 s\n- Beneficio y riesgo: 15 s\n- Cierre: 5 s"
+        "body": "**Elijan su entrega:**\n\n- **Póster o tarjeta digital** (Canva o texto): problema, público, solución, beneficio, riesgo o límite y fuente si afirman algún dato.\n- **Prototipo:** una mini app hecha con Gemini (Canvas) o ChatGPT (canvas), con un enlace para verla. El problema, el público, el riesgo y la fuente van en el pitch.\n\nLas dos valen igual: cuenta la idea, no la técnica.\n\n**Guion del pitch (60 segundos):**\n\n- Problema y público: 15 s\n- Solución: 25 s\n- Beneficio y riesgo: 15 s\n- Cierre: 5 s"
       },
       "interaction": null,
-      "notes": "Minuto 87 · 2 min.\nExplica los cuatro entregables y el guion del pitch (está en el teléfono).\nAclara que no es obligatorio generar imágenes o videos con IA: pueden tener límites en los planes gratuitos, y un buen póster con texto claro basta."
+      "notes": "Minuto 94 · 2 min.\nExplica los cuatro entregables y el guion del pitch (está en el teléfono). El primero se elige: póster o prototipo, como el de la demo. Un prototipo no suma puntos por sí solo; se valora igual que un póster con la rúbrica.\nAclara que no es obligatorio generar imágenes o videos con IA: pueden tener límites en los planes gratuitos, y un buen póster con texto claro basta."
     },
     {
       "id": "rubrica",
-      "h": 36,
+      "h": 38,
       "v": 0,
       "title": "Cómo se valora: 20 puntos",
       "kicker": "Parte 5 · El reto",
-      "plannedMinute": 89,
+      "plannedMinute": 96,
       "content": {
         "type": "markdown",
         "body": "- Problema y público claros\n- Solución útil y viable\n- Creatividad y buen uso de la IA\n- Datos verificados y riesgos\n- Comunicación y colaboración"
       },
       "phone": {
-        "body": "**El jurado da de 0 a 4 puntos en cada criterio:**\n\n1. Claridad del problema y del público.\n2. Utilidad y viabilidad de la solución.\n3. Creatividad y uso pertinente de la IA.\n4. Verificación de afirmaciones y reconocimiento de riesgos.\n5. Comunicación y colaboración del equipo.\n\nAparte, el público vota por su propuesta favorita (no se puede votar por el propio equipo). La conexión o la experiencia previa no restan puntos."
+        "body": "**El jurado da de 0 a 4 puntos en cada criterio:**\n\n1. Claridad del problema y del público.\n2. Utilidad y viabilidad de la solución.\n3. Creatividad y uso pertinente de la IA.\n4. Verificación de afirmaciones y reconocimiento de riesgos.\n5. Comunicación y colaboración del equipo.\n\nAparte, el público vota por su propuesta favorita (no se puede votar por el propio equipo). La conexión, la experiencia previa o elegir póster en vez de prototipo no restan puntos."
       },
       "interaction": null,
-      "notes": "Minuto 89 · 1 min.\nPresenta al jurado: [POR DEFINIR: quiénes forman el jurado]. La hoja para imprimir está en la guía del facilitador.\nDi: «Es una dinámica amistosa. Nadie pierde puntos por mala conexión ni por no haber usado IA antes»."
+      "notes": "Minuto 96 · 1 min.\nPresenta al jurado: [POR DEFINIR: quiénes forman el jurado]. La hoja para imprimir está en la guía del facilitador.\nDi: «Es una dinámica amistosa. Nadie pierde puntos por mala conexión ni por no haber usado IA antes»."
     },
     {
       "id": "trabajo-investigar",
-      "h": 37,
+      "h": 39,
       "v": 0,
       "title": "Investigar e idear",
       "geeky": {
         "action": "tech-focus"
       },
-      "kicker": "Trabajo en equipo · 25 min",
-      "plannedMinute": 90,
-      "timerSeconds": 1500,
+      "kicker": "Trabajo en equipo · 21 min",
+      "plannedMinute": 97,
+      "timerSeconds": 1260,
       "content": {
         "type": "markdown",
         "body": "- Definan a quién ayudan y su problema\n- Generen ideas con IA y elijan una\n- Verifiquen los datos que van a usar\n- Anoten un riesgo y el primer paso"
       },
       "phone": {
-        "body": "1. **Investigación:** ¿a quién afecta el problema y cómo?\n2. **Instrucciones:** pidan ideas a la IA con la plantilla (abajo).\n3. Elijan **una** idea viable con pocos recursos.\n4. **Verificación:** comprueben cada dato o cifra que piensen usar y guarden la fuente.\n5. Anoten un **riesgo o límite** y el **primer paso**.\n\n```\nAyúdame a [tarea]. Contexto: [situación]. Audiencia: [personas]. Disponemos de [recursos]. Restricciones: [límites]. Entrega [formato]. Señala supuestos y datos que debo verificar.\n```",
+        "body": "1. **Investigación:** ¿a quién afecta el problema y cómo?\n2. **Instrucciones:** pidan ideas a la IA con la plantilla (abajo).\n3. Elijan **una** idea viable con pocos recursos.\n4. **Verificación:** comprueben cada dato o cifra que piensen usar y guarden la fuente.\n5. Anoten un **riesgo o límite** y el **primer paso**.\n6. Decidan si entregan **póster** o **prototipo**.\n\n```\nAyúdame a [tarea]. Contexto: [situación]. Audiencia: [personas]. Disponemos de [recursos]. Restricciones: [límites]. Entrega [formato]. Señala supuestos y datos que debo verificar.\n```",
         "links": [
           {
             "label": "Abrir ChatGPT",
@@ -1055,15 +1135,15 @@
         ]
       },
       "interaction": null,
-      "notes": "Minuto 90 · 25 min.\nPanel: pulsa Iniciar 25:00. El cronómetro sigue corriendo aunque cambies de slide.\nMira «Estado de la sala» en el panel cada pocos minutos: «Listo» dice cuántas personas terminaron y «Me perdí», que hay a quién acercarse. Son solo conteos del slide actual: pide a las personas de apoyo que recorran las mesas.\nCircula con las personas de apoyo: una visita por equipo en los primeros 10 minutos. Pregunta «¿a quién ayudan?» y «¿cómo saben que es un problema?».\nEn el minuto 105 pasa al slide «¿Cómo va tu equipo?». Avisa cuando queden 2 minutos.\nPlan B sin internet: que trabajen la definición del problema, el público y la propuesta en texto con lo que saben, y marquen qué datos deberán verificar cuando vuelva la conexión. Reconoce que así se practica menos con IA."
+      "notes": "Minuto 97 · 21 min.\nPanel: pulsa Iniciar 21:00. El cronómetro sigue corriendo aunque cambies de slide.\nMira «Estado de la sala» en el panel cada pocos minutos: «Listo» dice cuántas personas terminaron y «Me perdí», que hay a quién acercarse. Son solo conteos del slide actual: pide a las personas de apoyo que recorran las mesas.\nCircula con las personas de apoyo: una visita por equipo en los primeros 10 minutos. Pregunta «¿a quién ayudan?» y «¿cómo saben que es un problema?».\nEn el minuto 108 pasa al slide «¿Cómo va tu equipo?». Avisa cuando queden 2 minutos.\nPlan B sin internet: que trabajen la definición del problema, el público y la propuesta en texto con lo que saben, y marquen qué datos deberán verificar cuando vuelva la conexión. Reconoce que así se practica menos con IA."
     },
     {
       "id": "pulso",
-      "h": 38,
+      "h": 40,
       "v": 0,
       "title": "¿Cómo va tu equipo?",
       "kicker": "Trabajo en equipo",
-      "plannedMinute": 105,
+      "plannedMinute": 108,
       "content": {
         "type": "markdown",
         "body": "Respondan y sigan trabajando."
@@ -1113,47 +1193,47 @@
         "allowUpdate": true,
         "timeLimitSeconds": null
       },
-      "notes": "Minuto 105 · el cronómetro de 25 min sigue corriendo (termina en el 115).\nMira los resultados en el panel; no hace falta publicarlos. Si aparece «Necesitamos ayuda» o «Estamos atascados», pregunta en voz alta qué equipos son y manda a una persona de apoyo.\nPara un equipo atascado: que elijan a una sola persona a la que ayudar y un solo problema concreto."
+      "notes": "Minuto 108 · el cronómetro de 21 min sigue corriendo (termina en el 118).\nMira los resultados en el panel; no hace falta publicarlos. Si aparece «Necesitamos ayuda» o «Estamos atascados», pregunta en voz alta qué equipos son y manda a una persona de apoyo.\nPara un equipo atascado: que elijan a una sola persona a la que ayudar y un solo problema concreto."
     },
     {
       "id": "trabajo-crear",
-      "h": 39,
+      "h": 41,
       "v": 0,
-      "title": "Crear el póster",
-      "kicker": "Trabajo en equipo · 25 min",
-      "plannedMinute": 115,
-      "timerSeconds": 1500,
+      "title": "Crear su propuesta",
+      "kicker": "Trabajo en equipo · 21 min",
+      "plannedMinute": 118,
+      "timerSeconds": 1260,
       "content": {
         "type": "markdown",
-        "body": "- Diseñen el póster o tarjeta en Canva\n- Problema, público, solución y beneficio\n- Riesgo o límite, y fuente si hay datos\n- Ensayen el pitch de 60 segundos"
+        "body": "- Póster en Canva o prototipo con IA\n- Problema, público, solución y beneficio\n- Riesgo o límite, y fuente si hay datos\n- Ensayen el pitch de 60 segundos"
       },
       "phone": {
-        "body": "1. **Diseño:** abre Canva y elige una plantilla con elementos gratuitos.\n2. Incluyan problema, público, solución, beneficio, riesgo o límite y fuente.\n3. No hace falta generar imágenes con IA.\n4. **Presentación:** ensayen el pitch con el guion mientras se termina el diseño.\n\nSin Canva: una tarjeta de texto en las notas del teléfono también vale.",
+        "body": "1. **Diseño**, según lo que eligieron:\n   - **Póster:** abre Canva y elige una plantilla con elementos gratuitos.\n   - **Prototipo:** abre Gemini (Canvas) o ChatGPT (canvas) y describe la app: para quién es, qué hace paso a paso y cómo se ve. Pruébala y mejórala con instrucciones cortas.\n2. Incluyan problema, público, solución, beneficio, riesgo o límite y fuente.\n3. No hace falta generar imágenes con IA.\n4. **Presentación:** ensayen el pitch con el guion mientras se termina la entrega.\n\nSin Canva ni prototipo: una tarjeta de texto en las notas del teléfono también vale.",
         "links": [
           {
             "label": "Abrir Canva",
             "url": "https://www.canva.com/"
           },
           {
-            "label": "Abrir ChatGPT",
-            "url": "https://chatgpt.com/"
-          },
-          {
             "label": "Abrir Gemini",
             "url": "https://gemini.google.com/"
+          },
+          {
+            "label": "Abrir ChatGPT",
+            "url": "https://chatgpt.com/"
           }
         ]
       },
       "interaction": null,
-      "notes": "Minuto 115 · 25 min.\nPanel: pulsa Iniciar 25:00. Igual que en «Investigar e idear», mira «Estado de la sala» cada pocos minutos.\nEn el minuto 125 pasa a «Prepara tu pitch» y en el 132 a «Entreguen su póster»; el cronómetro sigue corriendo. Avisa cuando queden 2 minutos.\nCanva puede pedir iniciar sesión: basta con que una persona del equipo tenga acceso. Elijan elementos gratuitos; algunas funciones de IA de Canva pueden estar limitadas en el plan gratuito.\nPlan B: si Canva no está disponible, una tarjeta de texto o una captura de notas desde el teléfono es un entregable válido."
+      "notes": "Minuto 118 · 21 min.\nPanel: pulsa Iniciar 21:00. Igual que en «Investigar e idear», mira «Estado de la sala» cada pocos minutos.\nEn el minuto 128 pasa a «Prepara tu pitch» y en el 133 a «Entreguen su propuesta»; el cronómetro sigue corriendo (termina en el 139).\nEquipos con prototipo: que lo prueben en un teléfono y encuentren cómo compartirlo antes del minuto 133. Si llevan más de 5 minutos trabados con la herramienta, que cambien a póster: lo que cuenta es la idea. Avisa cuando queden 2 minutos.\nCanva puede pedir iniciar sesión: basta con que una persona del equipo tenga acceso. Elijan elementos gratuitos; algunas funciones de IA de Canva pueden estar limitadas en el plan gratuito.\nPlan B: si Canva no está disponible, una tarjeta de texto o una captura de notas desde el teléfono es un entregable válido."
     },
     {
       "id": "pitch-guion",
-      "h": 40,
+      "h": 42,
       "v": 0,
       "title": "Prepara tu pitch",
       "kicker": "Trabajo en equipo",
-      "plannedMinute": 125,
+      "plannedMinute": 128,
       "content": {
         "type": "markdown",
         "body": "- Problema y público · 15 s\n- Solución · 25 s\n- Beneficio y riesgo · 15 s\n- Cierre · 5 s"
@@ -1168,36 +1248,44 @@
         ]
       },
       "interaction": null,
-      "notes": "Minuto 125 · el cronómetro de crear sigue corriendo (termina en el 140).\nDi: «Quien presenta, ensaye en voz alta con su equipo. Un minuto pasa rápido: mejor una idea clara que tres a medias»."
+      "notes": "Minuto 128 · el cronómetro de crear sigue corriendo (termina en el 139).\nDi: «Quien presenta, ensaye en voz alta con su equipo. Un minuto pasa rápido: mejor una idea clara que tres a medias»."
     },
     {
       "id": "entrega",
-      "h": 41,
+      "h": 43,
       "v": 0,
-      "title": "Entreguen su póster",
+      "title": "Entreguen su propuesta",
       "geeky": {
         "action": "tech-deploy",
         "say": "Hora de entregar."
       },
       "kicker": "Trabajo en equipo",
-      "plannedMinute": 132,
+      "plannedMinute": 133,
       "content": {
         "type": "markdown",
         "body": "- Una persona por equipo pega el enlace\n- Agreguen una nota corta\n- Comprueben que el enlace se abre en otro teléfono"
       },
       "phone": {
-        "body": "1. En Canva, busca la opción para compartir y copia un enlace para ver el diseño.\n2. Pégalo aquí con una nota corta, por ejemplo el nombre de su propuesta.\n3. Basta una entrega por equipo; si mandan otra, cuenta la más reciente aprobada.\n4. Abran el enlace en otro teléfono para comprobar que se ve.",
+        "body": "1. Busca la opción para compartir y copia un enlace para verlo: en Canva, el del diseño; en Gemini o ChatGPT, un enlace público al prototipo.\n2. Pégalo aquí con una nota corta, por ejemplo el nombre de su propuesta.\n3. Basta una entrega por equipo; si mandan otra, cuenta la más reciente aprobada.\n4. Abran el enlace en otro teléfono para comprobar que se ve.",
         "links": [
           {
             "label": "Abrir Canva",
             "url": "https://www.canva.com/"
+          },
+          {
+            "label": "Abrir Gemini",
+            "url": "https://gemini.google.com/"
+          },
+          {
+            "label": "Abrir ChatGPT",
+            "url": "https://chatgpt.com/"
           }
         ]
       },
       "interaction": {
         "id": "act-entrega",
         "type": "team-link",
-        "prompt": "Pega el enlace al póster de tu equipo",
+        "prompt": "Pega el enlace al póster o prototipo de tu equipo",
         "config": {
           "noteMaxLength": 140
         },
@@ -1206,11 +1294,11 @@
         "allowUpdate": true,
         "timeLimitSeconds": null
       },
-      "notes": "Minuto 132 · el cronómetro de crear sigue corriendo (termina en el 140).\nCada enlace necesita tu aprobación. En Moderación, ábrelo en otra pestaña antes de aprobar: comprueba que es su póster y nada inapropiado. Si «Aprobar textos automáticamente» quedó encendido, apágalo antes de este slide.\nPublica resultados: el proyector muestra la galería con un QR por equipo para que la sala vea los pósters.\nPlan B: el equipo que no tenga enlace presenta desde su teléfono o leyendo su tarjeta. No resta puntos."
+      "notes": "Minuto 133 · el cronómetro de crear sigue corriendo (termina en el 139).\nCada enlace necesita tu aprobación. En Moderación, ábrelo en otra pestaña antes de aprobar: comprueba que es su póster o prototipo y nada inapropiado. Si «Aprobar textos automáticamente» quedó encendido, apágalo antes de este slide.\nPublica resultados: el proyector muestra la galería con un QR por equipo para que la sala vea los pósters.\nPlan B: el equipo que no tenga enlace presenta desde su teléfono o leyendo su tarjeta. No resta puntos."
     },
     {
       "id": "pitches",
-      "h": 42,
+      "h": 44,
       "v": 0,
       "title": "60 segundos por equipo",
       "geeky": {
@@ -1228,11 +1316,11 @@
         "body": "Escucha a cada equipo: fíjate en su problema, su solución y su riesgo. Después vas a votar por tu propuesta favorita (no puedes votar por tu equipo)."
       },
       "interaction": null,
-      "notes": "Minuto 140 · 16 min: 60 segundos por equipo y hasta 60 segundos de cambio.\nPanel, por cada equipo: cuando empiece a hablar, pulsa Iniciar 1:00. Al terminar, pulsa «Aplausómetro 10 s» (en Momentos) y comenta el pico como «cuánto ruido hicimos»: no es un puntaje, no se guarda y no decide nada. Pulsa «Quitar medidor» y sube el siguiente equipo.\nEl jurado puntúa cada pitch en su hoja (guía del facilitador) mientras ocurre.\nSi quieres mostrar los pósters en el proyector, ábrelos antes en pestañas del navegador desde el botón Abrir de cada entrega (slide «Entreguen su póster») y cambia de ventana en cada pitch. Al terminar cada pitch, vuelve a la ventana del proyector (pantalla completa) antes de pulsar el Aplausómetro: con otra ventana delante no se ven ni el medidor ni las reacciones. Si no hay pósters en pantalla, el equipo presenta con su teléfono.\nPlan B: si un equipo no está listo, pasa al siguiente y retómalo al final."
+      "notes": "Minuto 140 · 16 min: 60 segundos por equipo y hasta 60 segundos de cambio.\nPanel, por cada equipo: cuando empiece a hablar, pulsa Iniciar 1:00. Al terminar, pulsa «Aplausómetro 10 s» (en Momentos) y comenta el pico como «cuánto ruido hicimos»: no es un puntaje, no se guarda y no decide nada. Pulsa «Quitar medidor» y sube el siguiente equipo.\nEl jurado puntúa cada pitch en su hoja (guía del facilitador) mientras ocurre.\nSi quieres mostrar los pósters o prototipos en el proyector, ábrelos antes en pestañas del navegador desde el botón Abrir de cada entrega (slide «Entreguen su propuesta») y cambia de ventana en cada pitch. Al terminar cada pitch, vuelve a la ventana del proyector (pantalla completa) antes de pulsar el Aplausómetro: con otra ventana delante no se ven ni el medidor ni las reacciones. Si no hay entregas en pantalla, el equipo presenta con su teléfono.\nPlan B: si un equipo no está listo, pasa al siguiente y retómalo al final."
     },
     {
       "id": "voto",
-      "h": 43,
+      "h": 45,
       "v": 0,
       "title": "Vota por tu favorita",
       "kicker": "Votación",
@@ -1257,7 +1345,7 @@
     },
     {
       "id": "puntos",
-      "h": 44,
+      "h": 46,
       "v": 0,
       "title": "Tabla de puntos de los quiz",
       "kicker": "Votación",
@@ -1268,11 +1356,11 @@
       },
       "scoreboard": true,
       "interaction": null,
-      "notes": "Minuto 160 · 1 min.\nSuma de los tres quiz: 100 puntos por acierto. Muestra las cinco mejores personas y el promedio por equipo.\nEn el proyector todos aparecen como «Participante N» hasta que tú lo decidas: los alias los escribe cada asistente y nadie los ha revisado. En el panel verás una vista previa privada con los alias reales; revísalos y, si todos son apropiados, enciende «Mostrar alias en la tabla del proyector». Si alguno no lo es, déjalo apagado.\nSi la tabla no aparece o está desactualizada, pulsa Actualizar tabla.\nEs una dinámica amistosa; no forma parte de la rúbrica del jurado."
+      "notes": "Minuto 160 · 1 min.\nSuma de los cinco quiz: 100 puntos por acierto. Muestra las cinco mejores personas y el promedio por equipo.\nEn el proyector todos aparecen como «Participante N» hasta que tú lo decidas: los alias los escribe cada asistente y nadie los ha revisado. En el panel verás una vista previa privada con los alias reales; revísalos y, si todos son apropiados, enciende «Mostrar alias en la tabla del proyector». Si alguno no lo es, déjalo apagado.\nSi la tabla no aparece o está desactualizada, pulsa Actualizar tabla.\nEs una dinámica amistosa; no forma parte de la rúbrica del jurado."
     },
     {
       "id": "reconocimientos",
-      "h": 45,
+      "h": 47,
       "v": 0,
       "title": "Reconocimientos",
       "geeky": {
@@ -1289,7 +1377,7 @@
     },
     {
       "id": "enc-confianza-despues",
-      "h": 46,
+      "h": 48,
       "v": 0,
       "title": "Tu confianza ahora",
       "kicker": "Cierre",
@@ -1322,7 +1410,7 @@
     },
     {
       "id": "aprendizaje",
-      "h": 47,
+      "h": 49,
       "v": 0,
       "title": "¿Qué te llevas?",
       "kicker": "Cierre",
@@ -1350,7 +1438,7 @@
     },
     {
       "id": "eval-evento",
-      "h": 48,
+      "h": 50,
       "v": 0,
       "title": "¿Qué tal estuvo?",
       "kicker": "Cierre",
@@ -1375,36 +1463,11 @@
         "allowUpdate": true,
         "timeLimitSeconds": null
       },
-      "notes": "Minuto 172 · 2 min.\nPublicar es opcional. El resultado queda en el reporte de la sesión."
-    },
-    {
-      "id": "sugerencia",
-      "h": 49,
-      "v": 0,
-      "title": "Una sugerencia",
-      "kicker": "Cierre",
-      "plannedMinute": 174,
-      "content": {
-        "type": "markdown",
-        "body": "Responde en tu teléfono."
-      },
-      "interaction": {
-        "id": "act-sugerencia",
-        "type": "free-text",
-        "prompt": "¿Qué mejorarías para la próxima edición?",
-        "config": {
-          "maxLength": 280
-        },
-        "resultMode": "moderated-list",
-        "revealPolicy": "presenter-controlled",
-        "allowUpdate": true,
-        "timeLimitSeconds": null
-      },
-      "notes": "Minuto 174 · 2 min.\nNo hace falta publicar ni aprobar en vivo: revisa las sugerencias después, en el reporte de la sesión."
+      "notes": "Minuto 172 · 3 min.\nEs la última pregunta del taller: ya no se pide una sugerencia aparte, para no cerrar con una ronda de encuestas. Las sugerencias se recogen después, con el formulario del kit si lo preparaste.\nPublicar es opcional. El resultado queda en el reporte de la sesión."
     },
     {
       "id": "kit",
-      "h": 50,
+      "h": 51,
       "v": 0,
       "title": "Llévate el kit",
       "geeky": {
@@ -1412,13 +1475,13 @@
         "say": "Esto se lo llevan a casa."
       },
       "kicker": "Cierre",
-      "plannedMinute": 176,
+      "plannedMinute": 175,
       "content": {
         "type": "markdown",
-        "body": "- Plantilla de prompt y ejemplo\n- Herramientas del taller\n- Pasos para verificar y cuidar tus datos\n- Todo queda en tu teléfono"
+        "body": "- Plantilla de prompt y ejemplo\n- Cómo pedir una mini app\n- Herramientas del taller\n- Pasos para verificar y cuidar tus datos\n- Todo queda en tu teléfono"
       },
       "phone": {
-        "body": "**Plantilla:**\n\n```\nAyúdame a [tarea]. Contexto: [situación]. Audiencia: [personas]. Disponemos de [recursos]. Restricciones: [límites]. Entrega [formato]. Señala supuestos y datos que debo verificar.\n```\n\n**Antes de creer o compartir:** ¿qué se afirma?, ¿quién lo dice?, ¿de cuándo y de dónde es?, ¿qué sigue sin saberse?\n\n**Tus datos:** nada de datos personales, financieros, médicos ni contraseñas en una IA.\n\nGuarda esta pantalla con una captura si la quieres tener a mano.",
+        "body": "**Plantilla:**\n\n```\nAyúdame a [tarea]. Contexto: [situación]. Audiencia: [personas]. Disponemos de [recursos]. Restricciones: [límites]. Entrega [formato]. Señala supuestos y datos que debo verificar.\n```\n\n**Antes de creer o compartir:** ¿qué se afirma?, ¿quién lo dice?, ¿de cuándo y de dónde es?, ¿qué sigue sin saberse?\n\n**Para crear una app:** describe para quién es, qué hace paso a paso y cómo se ve, y pídela en Gemini (Canvas) o ChatGPT (canvas). Pruébala antes de compartirla.\n\n**Tus datos:** nada de datos personales, financieros, médicos ni contraseñas en una IA.\n\nGuarda esta pantalla con una captura si la quieres tener a mano.",
         "links": [
           {
             "label": "Abrir ChatGPT",
@@ -1443,11 +1506,11 @@
         ]
       },
       "interaction": null,
-      "notes": "Minuto 176 · 3 min.\nDi que el teléfono ya tiene la plantilla, los pasos y los enlaces a las herramientas; que lo guarden con una captura de pantalla si quieren.\nEl kit completo (plantilla, ejemplos, herramientas, guía de verificación y privacidad, misiones adicionales) se comparte por [POR DEFINIR: enlace corto y QR del kit digital]. Cuando exista, añádelo al slide (proyector y teléfono) y como botón en phone.links, y vuelve a importar el JSON.\nNo incluyas en el kit datos personales de asistentes sin su autorización."
+      "notes": "Minuto 175 · 4 min.\nDi que el teléfono ya tiene la plantilla, los pasos y los enlaces a las herramientas; que lo guarden con una captura de pantalla si quieren.\nEl kit completo (plantilla, ejemplos, herramientas, guía de verificación y privacidad, misiones adicionales) se comparte por [POR DEFINIR: enlace corto y QR del kit digital]. Cuando exista, añádelo al slide (proyector y teléfono) y como botón en phone.links, y vuelve a importar el JSON.\nNo incluyas en el kit datos personales de asistentes sin su autorización."
     },
     {
       "id": "cierre",
-      "h": 51,
+      "h": 52,
       "v": 0,
       "title": "La IA, en tus manos",
       "geeky": {

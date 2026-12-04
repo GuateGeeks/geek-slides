@@ -13,10 +13,10 @@ Esta guía está pensada para quien conduce el taller por primera vez. Adapta el
 | Unirse con QR o código, alias opcional | Teléfono (`/join`) y barra inferior del proyector |
 | Mostrar el slide, las instrucciones y los enlaces de cada momento | Proyector y teléfono |
 | Encuestas: opción múltiple, nube de palabras, escala, plano de puntos | Teléfono → panel → proyector |
-| Tres quiz con puntos (unos 30 segundos cada uno) y tabla de puntos | Teléfono → proyector |
+| Cinco quiz con puntos (unos 30 segundos cada uno; dos de repaso al volver de la pausa) y tabla de puntos | Teléfono → proyector |
 | Respuestas abiertas moderadas | Teléfono → panel (moderación) → proyector |
 | Formar los ocho equipos al azar y mostrar a cada persona su equipo y su misión | Panel → teléfono |
-| Recibir el enlace del póster de cada equipo y proyectarlo como galería con QR | Teléfono → panel → proyector |
+| Recibir el enlace del póster o prototipo de cada equipo y proyectarlo como galería con QR | Teléfono → panel → proyector |
 | Voto del público entre equipos (sin votar por el propio) | Teléfono → proyector |
 | Cronómetro visible en proyector y teléfonos; reloj de ritmo («Vas en 37 min · plan 35») | Panel |
 | Comparar la confianza del inicio con la del cierre | Proyector |
@@ -68,6 +68,7 @@ Gestos que vas a repetir:
 - [ ] Pedir a la sede el **nombre de la red Wi-Fi y la contraseña**. La presentación no los trae: el slide «Cómo participar» y los teléfonos dicen «la red y la contraseña están en el cartel de la sala».
 - [ ] Rellenar los **[POR DEFINIR]** de las notas de la presentación (sección [Por definir](#por-definir)) y volver a importar el JSON.
 - [ ] Probar Quick, Draw!, ChatGPT, Gemini, Perplexity y Canva desde Android y iPhone: acceso, cuentas, límites e idioma. Preparar alternativas sin registro cuando se pueda.
+- [ ] Probar que un equipo puede crear un **prototipo** con Gemini (Canvas) o ChatGPT (canvas) desde un teléfono y compartirlo con un enlace que se abra en otro teléfono. Los menús de estas herramientas cambian: anota dónde están para explicarlo.
 - [ ] Preparar el plan B de Quick, Draw!: algunos ejemplos de dibujos (capturas o en papel) para discutir si el sitio no carga.
 - [ ] Revisar la afirmación de práctica del slide «Lo dice un estudio». Es **ficticia a propósito**: ni el Instituto Ceiba de Estudios Digitales ni el estudio existen. Búscala tú antes del evento para confirmar que no coincide con nada real; si la cambias, mantén una cifra redonda y una fuente inventada que se pueda buscar sin éxito.
 - [ ] Preparar el kit digital (plantilla de prompt, ejemplos, lista de herramientas, guía breve de verificación y privacidad, misiones adicionales y un formulario de retroalimentación si se quiere), con enlace corto y QR. No incluir datos personales de asistentes.
@@ -84,6 +85,7 @@ Gestos que vas a repetir:
 - [ ] **Geeky en el proyector:** pulsa Iniciar en la sesión de prueba. En la portada, Geeky debe aparecer **grande, a la derecha del slide**, y decir su frase. Si sale pequeño en la barra inferior, la pantalla no deja margen a la derecha (4:3 o poca resolución) y ninguna frase de los slides se verá: usa una salida 16:9 de 1280 × 720 o más, en pantalla completa. Si no se puede, el taller funciona igual: ninguna instrucción depende de Geeky.
 - [ ] **En la computadora del proyector** (la misma que se usará ese día, con su navegador): abre una sesión de prueba, manda las **cinco reacciones** desde un teléfono y comprueba que **salen en color**. Si alguna sale como un dibujo de contorno en blanco y negro, a esa máquina le falta una fuente de emoji en color: prueba con otro navegador o con otra computadora. En esa misma sesión lanza un **«Aplausómetro 10 s»** y pulsa **«Celebrar»**.
 - [ ] Ensaya con la sala **iluminada como estará** durante el evento: los colores, las reacciones y el medidor deben leerse desde el fondo con esa luz.
+- [ ] **Ensaya la demo «De idea a app en 3 minutos»** (minuto 85) en la computadora del proyector, con la cuenta que vas a usar: la instrucción está en las notas y en los teléfonos. Deja el resultado abierto en una pestaña como plan B.
 - [ ] Panel en otro dispositivo (laptop o tableta), con las notas visibles.
 - [ ] Electricidad y cargadores al alcance; una mesa o zona por equipo con su nombre (Emprende, Antiestafas, Turismo, Aprende, Residuos, Entrevista, Convivencia, Comunidad).
 - [ ] **Cartel del Wi-Fi** con el nombre de la red y la contraseña, visible desde toda la sala (cartel o pizarra). Es obligatorio: el slide «Cómo participar» y los teléfonos remiten a él, y la sala de espera del proyector no muestra la red. Anota los datos también en las notas de ese slide para leerlos en voz alta.
@@ -103,8 +105,7 @@ Las notas de cada slide (en el panel) traen el guion, qué pulsar (también los 
 | **0** | **Bienvenida (0–10)** | | |
 | 0 | IA en tus manos | Portada y bienvenida | Iniciar |
 | 1 | Hoy, en tres horas | Qué vamos a hacer; objetivos en el teléfono | Siguiente |
-| 2 | Cómo participar | Wi-Fi, QR, alias opcional | Siguiente |
-| 3 | ¿Cuánto has usado IA? | Encuesta (dona) | Publicar resultados |
+| 2 | Cómo participar | Wi-Fi, QR, alias opcional; tres minutos para que entren quienes llegan tarde | Siguiente |
 | 5 | La IA en una palabra | Nube de palabras | Moderación (o aprobar automáticamente solo aquí) · Publicar |
 | 7 | Tu confianza hoy | Escala 1–5 (se compara al cierre) | Publicar es opcional |
 | 8 | ¿Dónde estás tú? | Plano: uso × confianza | Publicar resultados |
@@ -138,21 +139,25 @@ Las notas de cada slide (en el panel) traen el guion, qué pulsar (también los 
 | 68 | Te llegó un correo del banco | Quiz 3 (privacidad) | Leer la pregunta · Iniciar 0:30 · Publicar resultados |
 | **70** | **Pausa (70–80)** | | |
 | 70 | Volvemos en 10 minutos | Pausa | Iniciar 10:00 |
-| **80** | **El reto (80–90)** | | |
-| 80 | Parte 5 · Una solución para Guatemala | Separador | Siguiente |
-| 81 | Formamos equipos | Equipos al azar y cinco roles | **Formar equipos** (tarjeta Equipos) |
-| 84 | Ocho misiones | Una misión por equipo | Siguiente |
-| 87 | Qué entregan | Póster, fuente, riesgo, pitch | Siguiente |
-| 89 | Cómo se valora: 20 puntos | Rúbrica y voto del público | Siguiente |
-| **90** | **Investigar (90–115)** | | |
-| 90 | Investigar e idear | Trabajo en equipo | Iniciar 25:00 · mirar «Estado de la sala» cada pocos minutos |
-| 105 | ¿Cómo va tu equipo? | Pulso (el cronómetro sigue) | Mirar resultados en el panel; enviar apoyo |
-| **115** | **Crear (115–140)** | | |
-| 115 | Crear el póster | Canva o tarjeta de texto | Iniciar 25:00 · mirar «Estado de la sala» cada pocos minutos |
-| 125 | Prepara tu pitch | Guion de 60 s (el cronómetro sigue) | Siguiente |
-| 132 | Entreguen su póster | Enlace por equipo (el cronómetro sigue) | Moderación: abrir y aprobar cada enlace · Publicar |
+| **80** | **Repaso (80–84)** | | |
+| 80 | Repaso relámpago | Quiz 4 (Quick, Draw!), para reactivar la sala | Leer la pregunta · Iniciar 0:30 · Publicar resultados |
+| 82 | Una cifra con enlace | Quiz 5 (verificar) | Igual |
+| **84** | **El reto (84–97)** | | |
+| 84 | Parte 5 · Una solución para Guatemala | Separador | Siguiente |
+| 85 | De idea a app en 3 minutos | Demo en vivo: una instrucción se vuelve una mini app (quiz antiestafas) | Nada en el panel: la demo va en Gemini o ChatGPT |
+| 90 | Formamos equipos | Equipos al azar y cinco roles | **Formar equipos** (tarjeta Equipos) |
+| 92 | Ocho misiones | Una misión por equipo | Siguiente |
+| 94 | Qué entregan | Póster o prototipo, fuente, riesgo, pitch | Siguiente |
+| 96 | Cómo se valora: 20 puntos | Rúbrica y voto del público | Siguiente |
+| **97** | **Investigar (97–118)** | | |
+| 97 | Investigar e idear | Trabajo en equipo; deciden póster o prototipo | Iniciar 21:00 · mirar «Estado de la sala» cada pocos minutos |
+| 108 | ¿Cómo va tu equipo? | Pulso (el cronómetro sigue) | Mirar resultados en el panel; enviar apoyo |
+| **118** | **Crear (118–140)** | | |
+| 118 | Crear su propuesta | Póster en Canva, prototipo con IA o tarjeta de texto | Iniciar 21:00 · mirar «Estado de la sala» cada pocos minutos |
+| 128 | Prepara tu pitch | Guion de 60 s (el cronómetro sigue) | Siguiente |
+| 133 | Entreguen su propuesta | Enlace por equipo (el cronómetro sigue hasta el 139) | Moderación: abrir y aprobar cada enlace · Publicar |
 | **140** | **Presentaciones (140–156)** | | |
-| 140 | 60 segundos por equipo | Ocho pitches; el jurado puntúa; aplauso medido tras cada uno | Por cada equipo: Iniciar 1:00 · al terminar, volver a la ventana del proyector si mostrabas un póster · «Aplausómetro 10 s» · comentar el pico · «Quitar medidor» |
+| 140 | 60 segundos por equipo | Ocho pitches; el jurado puntúa; aplauso medido tras cada uno | Por cada equipo: Iniciar 1:00 · al terminar, volver a la ventana del proyector si mostrabas un póster o prototipo · «Aplausómetro 10 s» · comentar el pico · «Quitar medidor» |
 | **156** | **Votación (156–165)** | | |
 | 156 | Vota por tu favorita | Voto entre equipos | Publicar resultados |
 | 160 | Tabla de puntos de los quiz | Mejores 5 («Participante N») y promedio por equipo; Geeky celebra solo al aparecer la tabla | Revisar la vista previa · «Mostrar alias en la tabla del proyector» si todos son apropiados · Actualizar tabla si hace falta |
@@ -160,18 +165,17 @@ Las notas de cada slide (en el panel) traen el guion, qué pulsar (también los 
 | **165** | **Cierre (165–180)** | | |
 | 165 | Tu confianza ahora | Escala comparada con el minuto 7 | Publicar resultados |
 | 168 | ¿Qué te llevas? | Texto libre | Aprobar 4–6 · Publicar |
-| 172 | ¿Qué tal estuvo? | Escala 1–5 | Publicar es opcional |
-| 174 | Una sugerencia | Texto libre (se revisa después) | Nada |
-| 176 | Llévate el kit | Plantilla, pasos y enlaces en el teléfono | Siguiente |
+| 172 | ¿Qué tal estuvo? | Escala 1–5; última pregunta del taller | Publicar es opcional |
+| 175 | Llévate el kit | Plantilla, cómo pedir una mini app, pasos y enlaces en el teléfono | Siguiente |
 | 179 | La IA, en tus manos | Cierre | «Celebrar» una vez · Finalizar sesión cuando ya no esperes respuestas |
 
-**Si vas atrasado** (el reloj de ritmo lo dice): recorta explicaciones, no actividades. Lo primero que se puede acortar: las lecturas en voz alta de los textos libres, el slide «¿Cuántos adivinó?» y la sugerencia final. No recortes el tiempo de trabajo en equipo ni las presentaciones.
+**Si vas atrasado** (el reloj de ritmo lo dice): recorta explicaciones, no actividades. Lo primero que se puede acortar: las lecturas en voz alta de los textos libres, el slide «¿Cuántos adivinó?» y la segunda instrucción de la demo «De idea a app». No recortes el tiempo de trabajo en equipo ni las presentaciones.
 
 ### Momentos: Aplausómetro, «Celebrar» y «Estado de la sala»
 
 - **Min 140 (`pitches`), por cada equipo:**
   1. **«Iniciar 1:00»** y el equipo presenta.
-  2. Al terminar, si estabas mostrando su póster, vuelve primero a la ventana del proyector (pantalla completa): con otra ventana delante no se ven ni el medidor ni las reacciones. Luego **«Aplausómetro 10 s»**: los teléfonos muestran el botón de aplauso y el proyector el medidor.
+  2. Al terminar, si estabas mostrando su póster o prototipo, vuelve primero a la ventana del proyector (pantalla completa): con otra ventana delante no se ven ni el medidor ni las reacciones. Luego **«Aplausómetro 10 s»**: los teléfonos muestran el botón de aplauso y el proyector el medidor.
   3. Comenta el pico como «cuánto ruido hicimos». **No es un puntaje ni decide nada**: no es un voto, no se guarda y no se compara entre equipos como resultado. Decide el jurado con su hoja (sección 6); el reconocimiento del público sale del voto del minuto 156.
   4. **«Quitar medidor»** y pasa al siguiente equipo.
 - **Min 160 (`puntos`):** Geeky celebra solo al aparecer la tabla; no hay que pulsar nada para eso. Los teléfonos ven la misma tabla con su equipo marcado.
@@ -184,7 +188,7 @@ Las notas de cada slide (en el panel) traen el guion, qué pulsar (también los 
 - **Por defecto, cada texto, palabra y enlace necesita tu aprobación** antes de verse en el proyector o en los teléfonos. Llegan como pendientes a la sección de moderación del panel: «Aprobar» u «Ocultar». Solo cuenta lo aprobado.
 - Se modera **la actividad del slide actual**. Para moderar una anterior, vuelve a su slide.
 - No hace falta aprobar todo en los textos libres: aprueba 4–6 respuestas variadas y concretas, publica y léelas. Oculta lo ofensivo y cualquier dato personal (nombres completos, teléfonos, DPI, cuentas).
-- **«Aprobar textos automáticamente»** hace que lo que llegue **a partir de ese momento** entre aprobado; lo pendiente sigue pendiente. Conviene encenderlo solo cuando el volumen es alto y el riesgo bajo: típicamente la **nube de palabras** del minuto 5 (40 palabras sueltas). Apágalo al salir del slide. **Déjalo apagado** en las respuestas abiertas de verificación y, sobre todo, en **«Entreguen su póster»**: cada enlace debe abrirse y revisarse antes de proyectarlo.
+- **«Aprobar textos automáticamente»** hace que lo que llegue **a partir de ese momento** entre aprobado; lo pendiente sigue pendiente. Conviene encenderlo solo cuando el volumen es alto y el riesgo bajo: típicamente la **nube de palabras** del minuto 5 (40 palabras sueltas). Apágalo al salir del slide. **Déjalo apagado** en las respuestas abiertas de verificación y, sobre todo, en **«Entreguen su propuesta»**: cada enlace debe abrirse y revisarse antes de proyectarlo.
 - Una respuesta oculta sigue oculta aunque su autor la edite.
 - **Alias en la tabla de puntos:** los alias los escribe cada asistente al unirse y no pasan por moderación. Por eso la tabla del proyector muestra a todos como «Participante N» hasta que enciendas **«Mostrar alias en la tabla del proyector»** (en el panel, en el slide de la tabla). Antes, revisa los nombres en la **vista previa privada** que aparece justo ahí; si alguno no es apropiado, déjalo apagado. El interruptor se puede apagar en cualquier momento y el proyector vuelve a «Participante N» al instante.
 - **Las reacciones no llevan texto y no se moderan:** son cinco emoji fijos. Si distraen, apágalas con la casilla **«Reacciones en el proyector»**; puedes volver a encenderlas cuando quieras.
@@ -192,7 +196,7 @@ Las notas de cada slide (en el panel) traen el guion, qué pulsar (también los 
 
 ## 6. Hoja del jurado
 
-Rúbrica de 20 puntos: de 0 a 4 por criterio. La conectividad o la experiencia previa no restan puntos. Empate: priorizar utilidad y verificación, o compartir el reconocimiento. El voto del público (en la app) es un reconocimiento aparte.
+Rúbrica de 20 puntos: de 0 a 4 por criterio. La conectividad, la experiencia previa o entregar un póster en vez de un prototipo no restan puntos: un prototipo se valora con los mismos criterios. Empate: priorizar utilidad y verificación, o compartir el reconocimiento. El voto del público (en la app) es un reconocimiento aparte.
 
 **Criterios**
 
@@ -221,7 +225,7 @@ Reconocimientos sugeridos por el documento original (por confirmar): mejor propu
 
 ## 7. Equipos
 
-- En el minuto 81, pulsa **Formar equipos** en la tarjeta Equipos. La app reparte **al azar y parejo** a todas las personas conectadas en los ocho equipos; el proyector muestra «Equipos formados: mira tu teléfono» y cada teléfono su equipo y su misión.
+- En el minuto 90, pulsa **Formar equipos** en la tarjeta Equipos. La app reparte **al azar y parejo** a todas las personas conectadas en los ocho equipos; el proyector muestra «Equipos formados: mira tu teléfono» y cada teléfono su equipo y su misión.
 - Quien entre después va **automáticamente al equipo más pequeño**.
 - «Volver a repartir» cambia a **todo el mundo** de equipo (pide confirmación): úsalo solo si algo salió mal y antes de que empiecen a trabajar.
 - Con menos de 40 personas los equipos quedan más chicos: alguien combina dos roles. Con más, dos personas comparten un rol.
@@ -236,6 +240,8 @@ Reconocimientos sugeridos por el documento original (por confirmar): mejor propu
 | **Quick, Draw!** | Muestra los ejemplos preparados y discute qué reconocería la IA y por qué fallaría. |
 | **ChatGPT o Gemini** | Usar la otra. Si solo hay una, comparar las dos instrucciones (la primera y la mejorada) en la misma. |
 | **Perplexity** | Buscador habitual. Sin internet: en parejas, escribir qué buscarían, dónde y qué les haría desconfiar. |
+| **La demo «De idea a app»** | Si la herramienta tarda más de un minuto o falla, cambia a la pestaña con el resultado del ensayo y sigue probándolo con la sala. |
+| **Un prototipo que no avanza** | Si un equipo lleva más de 5 minutos trabado con la herramienta, que cambie a póster: cuenta la idea, no la técnica. |
 | **Canva** | Una tarjeta de texto o una captura de las notas del teléfono es un entregable válido; el equipo presenta desde su teléfono. |
 | **Un equipo sin enlace para entregar** | Presenta desde su teléfono o leyendo su tarjeta; no resta puntos. |
 | **El panel se cierra o se recarga** | Vuelve a abrir `/control/<sesión>` desde «Mis sesiones»: la sesión sigue donde estaba. |
@@ -250,7 +256,7 @@ Reconocimientos sugeridos por el documento original (por confirmar): mejor propu
 
 ## 9. Después del evento
 
-- Finaliza la sesión, abre su reporte y descarga CSV o JSON. Ahí quedan todas las respuestas (incluidas las sugerencias), con el equipo de cada persona.
+- Finaliza la sesión, abre su reporte y descarga CSV o JSON. Ahí quedan todas las respuestas, con el equipo de cada persona. La presentación ya no pide sugerencias abiertas al cierre: si las quieres, recógelas con el formulario del kit.
 - Compara de forma agregada la confianza de antes y después; no lo presentes como medición científica del aprendizaje.
 - Comparte el kit digital. Pide permiso antes de publicar imágenes, nombres o trabajos identificables.
 - La app borra la sesión y sus respuestas a los 30 días de la última actividad (lo avisa la pantalla de entrada). Si quieres borrarla antes, usa «Borrar sesión» en el reporte.

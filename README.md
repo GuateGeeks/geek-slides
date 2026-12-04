@@ -155,7 +155,7 @@ Tipos de actividad nuevos (y cambios en los existentes):
 
 ### La charla
 
-[`presentaciones/ia-en-tus-manos.json`](presentaciones/ia-en-tus-manos.json) es la presentación completa de «IA en tus manos: de consumidor a creador» (GuateGeeks): 52 slides, 180 minutos, 40 personas, ocho equipos, con minuto planificado, cronómetro, instrucciones para el teléfono y notas para quien facilita en cada slide; usa todos los tipos de actividad, `liveResults: true` y aprobación manual de textos (`autoApproveText: false`). La guía para conducirla (agenda, moderación, hoja del jurado, contingencias, lista de preparación y lo que sigue por definir) está en [`docs/charla/guia-del-facilitador.md`](docs/charla/guia-del-facilitador.md).
+[`presentaciones/ia-en-tus-manos.json`](presentaciones/ia-en-tus-manos.json) es la presentación completa de «IA en tus manos: de consumidor a creador» (GuateGeeks): 53 slides, 180 minutos, 40 personas, ocho equipos, con minuto planificado, cronómetro, instrucciones para el teléfono y notas para quien facilita en cada slide; usa todos los tipos de actividad, `liveResults: true` y aprobación manual de textos (`autoApproveText: false`). La guía para conducirla (agenda, moderación, hoja del jurado, contingencias, lista de preparación y lo que sigue por definir) está en [`docs/charla/guia-del-facilitador.md`](docs/charla/guia-del-facilitador.md).
 
 Los datos que aún no existen (red Wi-Fi, kit digital, reconocimientos, jurado) van como `[POR DEFINIR: …]` **solo en las notas** (`notes`), que ve quien presenta: ningún texto que ve el público lleva el marcador y los slides se leen bien sin esos datos (el slide «Cómo participar» remite al cartel del Wi-Fi de la sala). Cuando los tengas, complétalos en el JSON y vuelve a importarlo (se guarda como versión nueva). `tests/unit/shared/charla.test.ts` comprueba que el archivo es válido, que respeta la agenda y que ningún marcador llega al público.
 
@@ -167,13 +167,13 @@ Con los emuladores y Vite en marcha (ver [Ejecutar en local](#ejecutar-en-local)
 2. «Abrir proyector»: la sala de espera muestra el QR, el código y «N conectados».
 3. Únete desde dos o tres teléfonos o ventanas de incógnito distintas (`/join`, código y alias opcional). Cada una ve «¡Ya estás dentro!».
 4. «Iniciar» y salta con la lista **Slides** del panel a lo que quieras probar:
-   - **14. A dibujar:** el teléfono muestra las instrucciones y «Abrir Quick, Draw!»; pulsa «Iniciar 6:00» en Cronómetro y luego «Detener».
-   - **5. La IA en una palabra:** envía palabras, apruébalas en «Palabras recibidas» y «Publicar resultados».
-   - **6. Tu confianza hoy** y **7. ¿Dónde estás tú?** (toca el plano en el teléfono): responde y publica.
-   - **10. ¿Verdadero o falso?:** pulsa «Iniciar 0:30», responde y publica; cada teléfono dice «¡Correcto!» o «La respuesta era …» y el quiz queda cerrado (también si vuelves a su slide).
-   - **34. Formamos equipos:** «Formar equipos» en la tarjeta Equipos.
-   - **42. Entreguen su póster:** un teléfono pega un enlace `https`; apruébalo («Abrir» lo muestra antes) y publica la galería.
-   - **44. Vota por tu favorita**, **45. Tabla de puntos de los quiz** y **47. Tu confianza ahora** (publica: compara con el inicio).
+   - **13. A dibujar:** el teléfono muestra las instrucciones y «Abrir Quick, Draw!»; pulsa «Iniciar 6:00» en Cronómetro y luego «Detener».
+   - **4. La IA en una palabra:** envía palabras, apruébalas en «Palabras recibidas» y «Publicar resultados».
+   - **5. Tu confianza hoy** y **6. ¿Dónde estás tú?** (toca el plano en el teléfono): responde y publica.
+   - **9. ¿Verdadero o falso?:** pulsa «Iniciar 0:30», responde y publica; cada teléfono dice «¡Correcto!» o «La respuesta era …» y el quiz queda cerrado (también si vuelves a su slide).
+   - **36. Formamos equipos:** «Formar equipos» en la tarjeta Equipos.
+   - **44. Entreguen su propuesta:** un teléfono pega un enlace `https`; apruébalo («Abrir» lo muestra antes) y publica la galería.
+   - **46. Vota por tu favorita**, **47. Tabla de puntos de los quiz** y **49. Tu confianza ahora** (publica: compara con el inicio).
 5. «Finalizar» → «Ver reporte» → «Descargar CSV» y, si fue solo un ensayo, «Borrar sesión».
 
 `tests/e2e/taller.spec.ts` hace este mismo recorrido de forma automática con tres teléfonos.
@@ -195,7 +195,7 @@ Diseño: `docs/superpowers/specs/2026-12-03-geek-slides-entrega-4-design.md`. Pl
 - **«Celebrar».** Confeti una sola vez en el proyector y en los teléfonos; recargar una página no lo repite.
 - **Tabla de puntos en el teléfono.** En un slide con `scoreboard: true` el teléfono muestra la misma tabla, con el equipo de la persona resaltado y la etiqueta «Tu equipo».
 - **Tocar a Geeky y vibración.** En la sala de espera del teléfono, Geeky reacciona al toque. Donde el navegador lo permite, el teléfono vibra un instante al enviar una respuesta y al acabarse el tiempo.
-- **La charla.** `presentaciones/ia-en-tus-manos.json` lleva `geeky` en 19 de sus 52 slides y la [guía del facilitador](docs/charla/guia-del-facilitador.md) dice cuándo lanzar el Aplausómetro y «Celebrar». `examples/presentacion-demo.json` lo lleva en `slide-01`.
+- **La charla.** `presentaciones/ia-en-tus-manos.json` lleva `geeky` en 21 de sus 53 slides y la [guía del facilitador](docs/charla/guia-del-facilitador.md) dice cuándo lanzar el Aplausómetro y «Celebrar». `examples/presentacion-demo.json` lo lleva en `slide-01`.
 
 Datos y garantías: solo se agregaron campos **opcionales** y valores por defecto (`schemaVersion` sigue en 1); las presentaciones y sesiones anteriores abren sin migrar nada. Solo las funciones escriben en Firestore: los cinco comandos nuevos (`setReactions`, `startCheer`, `stopCheer`, `clearCheer`, `celebrate`) van por `controlSession`, sin invocable nuevo y sin cambios en `firestore.rules`, índices ni `storage.rules`. Reacciones, estado rápido y aplausos viajan por RTDB en tres rutas nuevas (`reactions/{uid}`, `status/{uid}`, `claps/{uid}`), un nodo por persona, validadas campo a campo en `database.rules.json`: solo aceptan enteros y cuatro cadenas fijas. Ningún alias ni texto escrito por un asistente llega a RTDB, a un log, a una animación ni al globo de Geeky. Al terminar la sesión el panel borra esos nodos.
 
