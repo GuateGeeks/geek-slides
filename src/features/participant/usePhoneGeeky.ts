@@ -145,5 +145,7 @@ export function usePhoneGeeky(input: {
     },
   });
 
-  return { direction, emit, slot };
+  // Sala de espera: el globo queda fijo en reposo hasta la frase siguiente (la de entrada, luego la de cada toque). Un
+  // globo quieto no es movimiento; no hay ronda de frases, así que nada se repite solo. En las demás pantallas, `balloonMs`.
+  return { direction: screen === "lobby" ? { ...direction, balloonHold: true } : direction, emit, slot };
 }

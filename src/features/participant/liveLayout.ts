@@ -7,6 +7,9 @@ import { isHttpsUrl, type PublicState } from "@geek-slides/shared";
  */
 export const BAR_CHIP = "absolute -top-12 right-4";
 
+/** Bloque héroe (spec 9.10): Geeky primero, centrado y a 2rem del borde (1.5rem del tablero más este margen). */
+export const HERO = "grid justify-items-center gap-3 pt-2";
+
 /** Teléfono bajo (o con el teclado abierto): la misma consulta que usan `Layout` y `/join`. */
 const SHORT_VIEWPORT = "(max-height: 700px)";
 

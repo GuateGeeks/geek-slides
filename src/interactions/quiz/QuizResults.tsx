@@ -94,6 +94,8 @@ export function QuizResults({
               }
               label={o.label}
               labelClassName={isCorrect ? "font-bold" : "font-semibold text-muted"}
+              // «✓ Correcta» y «Tu respuesta» van con su rótulo aunque sea largo (V-herramientas-19).
+              inlineTags
               tags={
                 isCorrect || isChosen ? (
                   <>

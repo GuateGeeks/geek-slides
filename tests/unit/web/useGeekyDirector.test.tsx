@@ -295,7 +295,7 @@ describe("useGeekyDirector", () => {
     // comprobación de tipos: si `GeekyDirection` ganara una llave que `<Geeky>` no acepta, esto no compilaría
     const props: GeekyProps = result.current.direction satisfies GeekyDirection;
     const accepted: Record<keyof GeekyDirection, keyof GeekyProps> = {
-      action: "action", then: "then", params: "params", playKey: "playKey", cueAt: "cueAt", ttlMs: "ttlMs", mood: "mood", say: "say", sayAt: "sayAt", announce: "announce",
+      action: "action", then: "then", params: "params", playKey: "playKey", cueAt: "cueAt", ttlMs: "ttlMs", mood: "mood", say: "say", sayAt: "sayAt", announce: "announce", balloonHold: "balloonHold",
     };
     expect(Object.keys(props).every((key) => key in accepted)).toBe(true);
   });

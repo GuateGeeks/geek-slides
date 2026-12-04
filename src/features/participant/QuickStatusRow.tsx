@@ -6,10 +6,13 @@ import { createQuickStatusSender, useOwnQuickStatus } from "./quickStatus";
 /*
  * Tecla quieta de la fila (maqueta: Atkinson 700 a 16 px, alto mínimo 48 px), con el recorrido de `Button`.
  * La activa pasa a `accent` con tinta y queda hundida; el grosor del borde no cambia, para que no cambie de tamaño.
+ * A menos de 380 px las tres teclas van en una rejilla de tres columnas iguales (`LINE`): con menos relleno lateral
+ * y 15 px, «Tengo una pregunta» parte en dos líneas dentro de su tecla y «Listo» ya no baja solo a otra fila.
  */
 const KEY =
   "inline-flex min-h-12 flex-auto cursor-pointer touch-manipulation items-center justify-center rounded-key border-(length:--stroke-quiet) border-line-strong bg-surface-2 " +
   "px-3 py-2 text-center font-sans text-base leading-none font-bold text-fg shadow-key-sm select-none " +
+  "max-[380px]:px-1.5 max-[380px]:text-[0.9375rem] max-[380px]:leading-[1.1] " +
   "focus-visible:focus-ring " +
   "active:translate-y-(--drop-sm) active:shadow-none " +
   "motion-safe:transition-[translate,box-shadow] motion-safe:duration-(--duration-fast) motion-safe:ease-spring " +
@@ -81,7 +84,7 @@ export function QuickStatusRow({ sessionId, uid, h, v }: { sessionId: string; ui
       <span aria-hidden="true" className="text-[0.9375rem] leading-none font-bold text-muted">
         Avisar al presentador
       </span>
-      <div className="flex flex-wrap gap-2 pb-(--drop-sm)">
+      <div className="flex flex-wrap gap-2 pb-(--drop-sm) max-[380px]:grid max-[380px]:grid-cols-3">
         {QUICK_STATUSES.map((status) => (
           <button key={status} type="button" aria-pressed={active === status} onClick={() => toggle(status)} className={KEY}>
             {QUICK_STATUS_LABELS[status]}

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-export type SceneryVariant = "phone-lobby" | "phone-ended" | "projector-qr" | "projector-ended";
+export type SceneryVariant = "phone-lobby" | "phone-ended" | "phone-ended-foot" | "projector-qr" | "projector-ended";
 
 type Block = { color: string; round?: boolean; turn: number; box: CSSProperties };
 type Bit = { shape: string; box: CSSProperties; turn: number };
@@ -12,8 +12,10 @@ type Bit = { shape: string; box: CSSProperties; turn: number };
  *   la pantalla final usa las mismas, en espejo).
  * - Proyector, final: en las esquinas, en % de la pantalla.
  * - Proyector, QR: en % de la pila del QR, detrás de la loseta blanca (esa capa no recorta).
+ * - Teléfono, pie de la pantalla final (`phone-ended-foot`): el tercer bloque de esa pantalla (con los dos de
+ *   `phone-ended` del héroe, tres en total), medido desde el pie; la capa la coloca `EndScreen` en la franja de abajo.
  */
-const BLOCKS: Record<SceneryVariant, readonly [Block, Block]> = {
+const BLOCKS: Record<SceneryVariant, readonly [Block] | readonly [Block, Block]> = {
   "phone-lobby": [
     { color: "bg-accent", turn: -9, box: { left: "-4.875rem", top: "6rem", width: "9.375rem", height: "7.375rem", borderRadius: "2.125rem" } },
     { color: "bg-sky", round: true, turn: 0, box: { right: "-4rem", top: "9.375rem", width: "7.75rem", height: "7.75rem" } },
@@ -21,6 +23,9 @@ const BLOCKS: Record<SceneryVariant, readonly [Block, Block]> = {
   "phone-ended": [
     { color: "bg-secondary", turn: 6, box: { right: "-4.875rem", top: "6rem", width: "9.375rem", height: "7.375rem", borderRadius: "2.125rem" } },
     { color: "bg-primary", round: true, turn: 0, box: { left: "-4rem", top: "9.375rem", width: "7.75rem", height: "7.75rem" } },
+  ],
+  "phone-ended-foot": [
+    { color: "bg-accent", turn: -9, box: { left: "-4.875rem", bottom: "-2.75rem", width: "9.375rem", height: "7.375rem", borderRadius: "2.125rem" } },
   ],
   "projector-qr": [
     { color: "bg-secondary", turn: 6, box: { top: "-1%", right: "-5.8%", bottom: "1%", left: "5.8%", borderRadius: "9.5%" } },
@@ -32,7 +37,8 @@ const BLOCKS: Record<SceneryVariant, readonly [Block, Block]> = {
   ],
 };
 
-// Confeti plano, quieto, en los márgenes de la sala de espera del teléfono.
+// Confeti plano, quieto: en los márgenes de la sala de espera del teléfono y junto al borde derecho del pie de la
+// pantalla final (nada bajo el texto ni en el margen libre del logo, también a 360 × 640).
 const BITS: Partial<Record<SceneryVariant, readonly Bit[]>> = {
   "phone-lobby": [
     { shape: "bg-primary [clip-path:polygon(50%_0,100%_100%,0_100%)]", turn: 18, box: { right: "4.625rem", top: "6.5rem", width: "1.25rem", height: "1.25rem" } },
@@ -43,11 +49,15 @@ const BITS: Partial<Record<SceneryVariant, readonly Bit[]>> = {
     },
     { shape: "rounded-full bg-pink", turn: -24, box: { right: "5.5rem", top: "16.75rem", width: "1.25rem", height: "0.5rem" } },
   ],
+  "phone-ended-foot": [
+    { shape: "bg-sky [clip-path:polygon(50%_0,100%_100%,0_100%)]", turn: 18, box: { right: "3rem", bottom: "2rem", width: "1.25rem", height: "1.25rem" } },
+    { shape: "rounded-full bg-pink", turn: -24, box: { right: "1.5rem", bottom: "4.5rem", width: "1.25rem", height: "0.5rem" } },
+  ],
 };
 
 /**
- * Escenografía (spec 7.5): bloques de color plano inclinados y, en la sala de espera del teléfono, tres piezas
- * de confeti quietas. Decorativa, estática y sin eventos de puntero. El padre lleva `relative isolate`: la capa
+ * Escenografía (spec 7.5): bloques de color plano inclinados y, en la sala de espera del teléfono y al pie de su
+ * pantalla final, piezas de confeti quietas. Decorativa, estática y sin eventos de puntero. El padre lleva `relative isolate`: la capa
  * queda sobre su fondo (y sobre los puntos del tablero) y bajo todo su contenido.
  */
 export function Scenery({ variant }: { variant: SceneryVariant }) {

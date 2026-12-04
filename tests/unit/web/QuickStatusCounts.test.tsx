@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -69,6 +70,43 @@ describe("QuickStatusCounts", () => {
     // En cero la ficha queda apagada; con alguien, bloque vivo con tinta.
     expect(items[0]!.className.split(" ")).toEqual(expect.arrayContaining(["bg-surface-2", "text-muted"]));
     for (const li of items.slice(1)) expect(li.className.split(" ")).toEqual(expect.arrayContaining(["bg-accent", "text-on-accent", "border-edge"]));
+  });
+
+  it("la cifra se ve una sola vez: la etiqueta visible sale de data-label y el nodo de texto queda fuera de la vista", () => {
+    render(view());
+    const items = within(screen.getByRole("list", { name: "Estado de la sala" })).getAllByRole("listitem");
+    expect(items.map((li) => li.getAttribute("data-label"))).toEqual(["Tengo una pregunta", "Me perdí", "Listo"]);
+    for (const li of items) {
+      const classes = li.className.split(" ");
+      // Etiqueta pequeña: contenido generado con texto alternativo vacío (no se lee dos veces).
+      expect(classes).toEqual(expect.arrayContaining(["after:content-[attr(data-label)_/_'']", "after:text-sm"]));
+      // El nodo de texto («Me perdí: 2») sigue siendo el nombre accesible, pero no se pinta: letra de 1 px desplazada
+      // fuera de la ficha, que recorta. Las dos piezas generadas vuelven a la sangría cero.
+      expect(classes).toEqual(expect.arrayContaining(["overflow-hidden", "text-[1px]", "indent-[-200vw]", "before:indent-0", "after:indent-0"]));
+    }
+  });
+
+  it("con gente, la ficha es una isla del escenario: el sol vivo con tinta (no el mostaza de la herramienta)", () => {
+    render(view());
+    const items = within(screen.getByRole("list", { name: "Estado de la sala" })).getAllByRole("listitem");
+    // bg-accent dentro de .theme-dark lee el sol (#ffd23f) y on-accent la tinta, como la tecla pulsada del teléfono.
+    expect(items[0]!.className.split(" ")).not.toContain("theme-dark");
+    for (const li of items.slice(1)) expect(li.className.split(" ")).toContain("theme-dark");
+  });
+
+  it("contraste de la ficha encendida, leído de theme.css: tinta sobre sol ≥ 4.5:1", () => {
+    const theme = readFileSync("src/styles/theme.css", "utf8");
+    const dark = /(?:^|\n)\.theme-dark\s*\{([^}]*)\}/.exec(theme)![1]!;
+    const color = (name: string) => new RegExp(`--color-${name}:\\s*(#[0-9a-f]{6});`, "i").exec(dark)![1]!;
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const ratio = (a: string, b: string) => {
+      const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+      return (hi! + 0.05) / (lo! + 0.05);
+    };
+    expect(ratio(color("on-accent"), color("accent"))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("los conteos siguen a lo que devuelve el gancho", () => {

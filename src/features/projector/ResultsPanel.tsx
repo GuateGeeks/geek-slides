@@ -181,7 +181,7 @@ export function ScoreboardPanel({
 }) {
   return (
     <Panel variant="wide" title={title} clock={clock} mascotSlot mascot={mascot}>
-      <Scoreboard scoreboard={scoreboard} teams={teams} />
+      <Scoreboard scoreboard={scoreboard} teams={teams} stage />
     </Panel>
   );
 }

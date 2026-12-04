@@ -34,6 +34,12 @@ const LATE_MS = 1500;
 export const LOBBY_LINE_EVERY_MS = 15_000;
 export const LOBBY_LINE_ROUNDS = 8;
 
+/*
+ * Además, en la sala de espera el globo queda fijo en reposo (`balloonHold`) hasta que la frase siguiente lo sustituye:
+ * con 4 s de globo cada 15 s, Geeky estaba callado tres cuartas partes del tiempo. Un globo quieto no es movimiento, así
+ * que no toca los topes; la ronda sigue siendo finita y, al acabarse, la última frase simplemente se queda.
+ */
+
 /**
  * Geeky del proyector (spec 9.8, «Cableado»). Se llama una vez en `ProjectorPage`, antes de los retornos
  * tempranos, y convierte lo que la página ya sabe en eventos para el director:
@@ -146,5 +152,5 @@ export function useProjectorGeeky(input: {
     },
   });
 
-  return { direction, emit };
+  return { direction: screen === "lobby" ? { ...direction, balloonHold: true } : direction, emit };
 }

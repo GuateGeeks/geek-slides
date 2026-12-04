@@ -28,11 +28,16 @@ const PROMPT_SMALL = "text-[1.0625rem] leading-snug font-bold text-muted text-ba
  */
 const ROOT = "grid min-w-0 gap-4 [&_[data-submit-bar][data-sticky=true]]:-mx-4 [&_[data-submit-bar][data-sticky=true]]:px-4";
 /*
- * Ya respondida y sin cambios posibles: «Enviar» sigue presente y deshabilitado (spec 11.1), pero compacto y con el
- * borde quieto, para que no se lea como otra acción pendiente; la confirmación es la protagonista.
+ * Ya respondida y sin cambios posibles: «Enviar» sigue presente y deshabilitado (spec 11.1 y su prueba), pero se
+ * retira: la barra pasa a ser una fila de pie con «Solo puedes responder una vez.» a la izquierda y, a la derecha,
+ * una tecla pequeña (44 px) sin relleno, sin caída ni hundido y con el texto apagado. No se lee como otra acción
+ * pendiente ni como un bloque sobre la confirmación, que es la protagonista.
  */
 const SETTLED =
-  "[&_[data-submit-bar]_button]:min-h-12 [&_[data-submit-bar]_button]:text-lg [&_[data-submit-bar]_button]:border-line [&_[data-submit-bar]_button]:shadow-none";
+  "[&_[data-submit-bar]]:flex [&_[data-submit-bar]]:items-center [&_[data-submit-bar]]:justify-between [&_[data-submit-bar]]:gap-3 [&_[data-submit-bar]>p]:text-left " +
+  "[&_[data-submit-bar]_button]:min-h-11 [&_[data-submit-bar]_button]:w-auto [&_[data-submit-bar]_button]:shrink-0 [&_[data-submit-bar]_button]:px-4 " +
+  "[&_[data-submit-bar]_button]:text-base [&_[data-submit-bar]_button]:bg-transparent [&_[data-submit-bar]_button]:border-line " +
+  "[&_[data-submit-bar]_button]:text-muted [&_[data-submit-bar]_button]:shadow-none [&_[data-submit-bar]_button]:translate-y-0";
 
 /** Confirmación (spec 7.6): bloque `success` con tinta y ✓ en disco de tinta. Es el estado, no un aviso pasajero. */
 function Confirmation({ children, ref }: { children: string; ref?: Ref<HTMLParagraphElement> }) {

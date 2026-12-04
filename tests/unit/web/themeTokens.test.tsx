@@ -25,7 +25,8 @@ vi.mock("../../../src/features/reports/useAllResponses", () => ({
   useAllResponses: () => ({ records: [], error: null, loaded: true, retry: () => {} }),
 }));
 
-import { HomePage, ProjectorLoadError, ProjectorLoading } from "../../../src/pages/pages";
+import { HomePage } from "../../../src/pages/HomePage";
+import { ProjectorLoadError, ProjectorLoading } from "../../../src/pages/pages";
 import { PresentationsPage } from "../../../src/features/presentations/PresentationsPage";
 import { ReportsPage } from "../../../src/features/reports/ReportsPage";
 
@@ -89,8 +90,44 @@ describe("sin clases indigo del tema anterior", () => {
     const lead = title.nextElementSibling!;
     expect(lead.tagName).toBe("P");
     expect(lead.className).toContain("text-muted");
-    // Sin Geeky animado ni escenografía en las herramientas (spec 9.10 y 11.3).
-    expect(document.querySelector("[data-geeky]")).toBeNull();
+    // Un solo título: nada más en la página es un encabezado de nivel 1.
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    // Sin Geeky (spec 9.10): en el inicio el único Geeky es la marca quieta de la barra, que pinta Layout.
+    expect(document.querySelector("[data-geeky], [data-geeky-still]")).toBeNull();
+  });
+
+  it("inicio: una isla del escenario dice qué es Geek Slides, con bloques de color que no pasan bajo el texto", () => {
+    const { container } = render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>,
+    );
+    const what = screen.getByText("Tu público vota, pregunta y aplaude desde su teléfono, y el proyector lo muestra al momento.");
+    const island = what.closest("section")!;
+    // Isla .theme-dark sobre el lienzo claro (como «Slide actual» en el panel): lee los colores vivos del escenario.
+    expect(island.className.split(" ")).toEqual(expect.arrayContaining(["theme-dark", "bg-canvas", "text-fg", "relative", "isolate", "overflow-clip"]));
+    // Va después de las dos teclas: primero se actúa, después se explica.
+    const mine = screen.getByRole("link", { name: "Mis presentaciones" });
+    expect(mine.compareDocumentPosition(island) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Escenografía (spec 7.5): capa decorativa, sin eventos, recortada por la isla y con tres bloques como mucho.
+    const layer = island.querySelector<HTMLElement>("[data-scenery]")!;
+    expect(layer.getAttribute("aria-hidden")).toBe("true");
+    expect(layer.className.split(" ")).toEqual(expect.arrayContaining(["pointer-events-none", "absolute", "inset-0", "-z-1"]));
+    const blocks = [...layer.querySelectorAll<HTMLElement>("[data-block]")];
+    expect(blocks.length).toBeGreaterThanOrEqual(2);
+    expect(blocks.length).toBeLessThanOrEqual(3);
+    for (const block of blocks) {
+      expect(block.className.split(" ")).toEqual(expect.arrayContaining(["border-(length:--stroke)", "border-edge"]));
+      // Se salen por el borde derecho de la isla, inclinados entre −9° y +6°.
+      expect(block.style.right.startsWith("-")).toBe(true);
+      const turn = Number.parseFloat(block.style.rotate || "0");
+      expect(turn).toBeGreaterThanOrEqual(-9);
+      expect(turn).toBeLessThanOrEqual(6);
+    }
+    // El texto deja libre la banda derecha que ocupan los bloques.
+    expect(what.className).toContain("max-w-[calc(100%-6rem)]");
+    // Quieto: una herramienta no lleva entradas animadas (spec 11.3).
+    expect(container.innerHTML).not.toMatch(/animate-/);
   });
 });
 

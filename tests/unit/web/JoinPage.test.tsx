@@ -34,6 +34,22 @@ function setup(url = "/join") {
   return userEvent.setup();
 }
 
+/**
+ * Escenografía del modo bajo (V-telefono-10): la misma capa de `phone-ended`, decorativa y fuera del formulario y de
+ * Geeky, con el disco (2.º bloque) oculto: solo el lila asoma por la derecha junto al rótulo. Quieta.
+ */
+function expectCompactScenery(container: HTMLElement) {
+  const scenery = container.querySelector<HTMLElement>("[data-scenery]");
+  expect(scenery).toBeTruthy();
+  expect(scenery!.getAttribute("aria-hidden")).toBe("true");
+  expect(scenery!.querySelectorAll("[data-block]")).toHaveLength(2);
+  const layer = scenery!.parentElement!.className.split(" ");
+  for (const c of ["absolute", "inset-x-0", "top-1", "h-[11rem]", "sm:hidden", "[&_[data-block]:nth-child(2)]:hidden"]) expect(layer).toContain(c);
+  expect(container.querySelector("form")!.contains(scenery)).toBe(false);
+  expect(container.querySelector("[data-geeky]")!.contains(scenery)).toBe(false);
+  expect(scenery!.outerHTML).not.toMatch(/animate-/);
+}
+
 describe("JoinPage", () => {
   beforeEach(() => {
     callFunction.mockReset();
@@ -273,12 +289,12 @@ describe("JoinPage: Geeky y campos", () => {
     expect(container.querySelector("[data-scenery]")).toBeTruthy();
     await submit();
     expect(screen.getByRole("alert")).toBeTruthy();
-    // el mismo Geeky, más compacto; la escenografía (pensada para el héroe grande) se retira
+    // el mismo Geeky, más compacto; la escenografía pasa a la capa compacta (V-telefono-10): un solo bloque visible
     expect(geekyOf(container)).toBe(geeky);
     expect(geeky.dataset.size).toBe("md");
     expect(geeky.dataset.action).toBe("shake");
     expect(balloonOf(container).className.split(" ")).toContain("geeky-balloon--end");
-    expect(container.querySelector("[data-scenery]")).toBeNull();
+    expectCompactScenery(container);
     // un nuevo intento no lo vuelve a agrandar
     rejectWith = null;
     callFunction.mockReturnValue(new Promise(() => undefined));
@@ -289,7 +305,7 @@ describe("JoinPage: Geeky y campos", () => {
     expect(geeky.dataset.size).toBe("md");
   });
 
-  it("escenografía detrás del héroe: dos bloques quietos y decorativos, fuera del formulario; en un teléfono bajo no hay", () => {
+  it("escenografía detrás del héroe: dos bloques quietos y decorativos, fuera del formulario; en un teléfono bajo, solo el bloque lila (V-telefono-10)", () => {
     const { container } = mount();
     const scenery = container.querySelector<HTMLElement>("[data-scenery]")!;
     expect(scenery.getAttribute("aria-hidden")).toBe("true");
@@ -299,7 +315,7 @@ describe("JoinPage: Geeky y campos", () => {
     cleanup();
     restoreMedia = installMatchMedia({ [SHORT_VIEWPORT_QUERY]: true }).restore;
     const short = mount();
-    expect(short.container.querySelector("[data-scenery]")).toBeNull();
+    expectCompactScenery(short.container);
     // fila compacta: la caja se recorta y el globo reserva tres líneas
     expect(geekyOf(short.container).className).toContain("[&>.geeky-stage]:my-[calc(var(--geeky-md)*-0.25)]");
   });

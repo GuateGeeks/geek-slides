@@ -209,6 +209,10 @@ export function ControlPage() {
   const showModeration = moderated && !!interaction && !!state?.activity;
   const showPrivate = interaction?.type !== "free-text" && !!privateResults && !!Results && !!state?.activity;
   const resultsFirst = showModeration || showPrivate;
+  // Sin moderación, los resultados encabezan la columna derecha (a la altura de la tarjeta) y las casillas vuelven a
+  // la tarjeta: a 1440 × 900 la tarjeta de resultados entra entera en la primera pantalla. Con moderación se conserva
+  // el reparto de I3 (moderación justo tras la tarjeta, resultados debajo; notas y casillas a la derecha).
+  const resultsBeside = showPrivate && !showModeration;
   const notesSection = current?.notes ? (
     <section aria-labelledby="notes-heading" className="order-2 grid gap-1 rounded-card border-(length:--stroke-quiet) border-warning bg-surface-2 p-5 lg:order-none">
       <h2 id="notes-heading" className="text-sm font-bold text-warning-fg">
@@ -300,10 +304,23 @@ export function ControlPage() {
             Actualizar tabla
           </Button>
         )}
-        {!resultsFirst && <div className="grid gap-1 border-t-(length:--stroke-quiet) border-line pt-3">{toggles}</div>}
+        {(!resultsFirst || resultsBeside) && <div className="grid gap-1 border-t-(length:--stroke-quiet) border-line pt-3">{toggles}</div>}
       </Card>
     </section>
   );
+  // «Resultados (privados)»: bajo la moderación (con moderación) o encabezando la columna derecha (sin ella).
+  const privateSection =
+    showPrivate && privateResults && Results && state?.activity ? (
+      <section aria-labelledby="private-heading" className="order-9 lg:order-none">
+        <Card className="grid gap-3">
+          <h2 id="private-heading" className={`text-xl ${CARD_TITLE}`}>
+            Resultados (privados)
+          </h2>
+          {correctLabel !== null && <p className="font-semibold">Respuesta correcta: {correctLabel}</p>}
+          <Results results={privateResults} activity={state.activity} teams={teams} />
+        </Card>
+      </section>
+    ) : null;
   const codePart = (
     <SidePart title={status === "ended" ? "Sesión" : "Código para unirse"} order="order-12">
       {status === "ended" ? (
@@ -438,13 +455,14 @@ export function ControlPage() {
             {!resultsFirst && notesSection}
 
             {resultsFirst ? (
-              // En laptop, dos columnas bajo la isla: a la izquierda la actividad, su moderación y sus resultados; a la
-              // derecha el guion de ese momento y las casillas. Así los votos y las notas entran a la vez en la primera
-              // pantalla. Con moderación (nube, textos, entregas), aprobar es la tarea en vivo: la moderación va justo
-              // tras la tarjeta, con alto acotado en laptop (la lista se desplaza dentro), y los resultados privados
-              // debajo. Si fueran antes, cada aprobación haría crecer la nube y empujaría la lista bajo el puntero, y
-              // ocho tarjetas de entregas la dejarían bajo el pliegue (I3). Sin moderación, los resultados van justo
-              // tras la tarjeta. En pantalla estrecha se funden (contents) y cada pieza conserva su `order`.
+              // En laptop, dos columnas bajo la isla. Con moderación (nube, textos, entregas), aprobar es la tarea en
+              // vivo: a la izquierda la actividad, la moderación justo tras la tarjeta, con alto acotado en laptop (la
+              // lista se desplaza dentro), y los resultados privados debajo; a la derecha el guion de ese momento y las
+              // casillas. Si los resultados fueran antes, cada aprobación haría crecer la nube y empujaría la lista bajo
+              // el puntero, y ocho tarjetas de entregas la dejarían bajo el pliegue (I3). Sin moderación, los resultados
+              // encabezan la columna derecha, a la altura de la tarjeta (con sus casillas dentro), y las notas van
+              // debajo: a 1440 × 900 la tarjeta de resultados entra entera en la primera pantalla. En pantalla estrecha
+              // se funden (contents) y cada pieza conserva su `order`.
               <div data-split className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-5">
                 <div className="contents lg:grid lg:min-w-0 lg:content-start lg:gap-5">
                   {activitySection}
@@ -465,23 +483,16 @@ export function ControlPage() {
                       </Card>
                     </section>
                   )}
-                  {showPrivate && privateResults && Results && state.activity && (
-                    <section aria-labelledby="private-heading" className="order-9 lg:order-none">
-                      <Card className="grid gap-3">
-                        <h2 id="private-heading" className={`text-xl ${CARD_TITLE}`}>
-                          Resultados (privados)
-                        </h2>
-                        {correctLabel !== null && <p className="font-semibold">Respuesta correcta: {correctLabel}</p>}
-                        <Results results={privateResults} activity={state.activity} teams={teams} />
-                      </Card>
-                    </section>
-                  )}
+                  {!resultsBeside && privateSection}
                 </div>
                 <div className="contents lg:grid lg:min-w-0 lg:content-start lg:gap-5">
+                  {resultsBeside && privateSection}
                   {notesSection}
-                  <div className="order-3 lg:order-none">
-                    <Card className="grid gap-1 py-3">{toggles}</Card>
-                  </div>
+                  {!resultsBeside && (
+                    <div className="order-3 lg:order-none">
+                      <Card className="grid gap-1 py-3">{toggles}</Card>
+                    </div>
+                  )}
                 </div>
               </div>
             ) : (

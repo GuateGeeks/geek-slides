@@ -17,6 +17,8 @@ export type GeekyDirection = {
   /** `Date.now()` de cuando empezó la señal de la frase (solo si hay frase): un globo que se monta después no la repite entera. */
   sayAt?: number;
   announce: boolean;
+  /** Lo añaden las salas de espera (`usePhoneGeeky`, `useProjectorGeeky`): el globo se queda hasta la frase siguiente. */
+  balloonHold?: boolean;
 };
 
 /** Valores posibles del desfase de frases: múltiplo de 4 y de 5 (los tamaños del banco), para que todas las variantes salgan por igual. */

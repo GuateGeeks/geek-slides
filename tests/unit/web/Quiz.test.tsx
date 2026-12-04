@@ -298,6 +298,18 @@ describe("QuizResults", () => {
     expect(screen.getByText("Antigua").contains(screen.getByText("Tu respuesta"))).toBe(true);
     expect(correct.parentElement!.tagName).toBe("LI");
   });
+  it("con un rótulo largo correcto, «✓ Correcta» sigue dentro del elemento del rótulo, en el teléfono y en el panel (V-herramientas-19)", () => {
+    const long = "Describir la situación sin tus datos";
+    const wide = { ...(activity as object), config: { options: [{ id: "a", label: "Antigua" }, { id: "b", label: long }], points: 100 } } as never;
+    // teléfono (con respuesta propia)
+    const phone = render(<QuizResults activity={wide} results={res({ a: 1, b: 3 }, 4, 3)} own={{ optionIds: ["a"] }} />);
+    expect(screen.getByText(long).contains(screen.getByText("Correcta"))).toBe(true);
+    expect(screen.getByText(long).parentElement!.tagName).toBe("LI");
+    phone.unmount();
+    // panel (sin respuesta propia, sin `stage`)
+    render(<QuizResults activity={wide} results={res({ a: 1, b: 3 }, 4, 3)} />);
+    expect(screen.getByText(long).contains(screen.getByText("Correcta"))).toBe(true);
+  });
   it("un rótulo largo sin espacios parte la línea, y un rótulo con HTML se pinta como texto", () => {
     const long = "x".repeat(80);
     const wide = { ...(activity as object), config: { options: [{ id: "a", label: long }, { id: "b", label: "<b>negrita</b>" }], points: 100 } } as never;

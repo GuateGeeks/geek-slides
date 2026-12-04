@@ -2,16 +2,15 @@ import { useEffect, useState } from "react";
 import { Navigate, useParams } from "react-router";
 import type { ResponseValue } from "@geek-slides/shared";
 import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
 import { Chip } from "../../components/Chip";
 import { Confetti } from "../../components/Confetti";
 import { ErrorBanner } from "../../components/ErrorBanner";
-import { Scenery } from "../../components/Scenery";
 import { Geeky, type GeekyProps } from "../../components/geeky/Geeky";
 import { useRoomEffect } from "../../lib/useRoomEffect";
 import { useAuthUser } from "../auth/useAuthUser";
 import { usePublicState } from "../sessions/usePublicState";
-import { BAR_CHIP, isHintSlide, isShortViewport } from "./liveLayout";
+import { EndScreen } from "./EndScreen";
+import { BAR_CHIP, HERO, isHintSlide, isShortViewport } from "./liveLayout";
 import { LiveView } from "./LiveView";
 import { startPresence } from "./presence";
 import { useOwnMember } from "./useOwnMember";
@@ -31,10 +30,6 @@ const COLUMN =
 const PAGE = `${COLUMN} sm:[--board-mask:radial-gradient(ellipse_60%_24rem_at_50%_0,black,transparent)]`;
 /** Con una actividad abierta la pantalla es la pregunta: sin puntos detrás del texto. */
 const PAGE_PLAIN = `${COLUMN} [--board-mask:linear-gradient(transparent,transparent)]`;
-/** Bloque héroe (spec 9.10): Geeky primero, centrado y a 2rem del borde (1.5rem del tablero más este margen). */
-const HERO = "grid justify-items-center gap-3 pt-2";
-/** Pantalla final: el bloque se centra en el alto libre (sin un vacío debajo) y la escenografía lo sigue. */
-const ENDED = "flex flex-1 flex-col justify-center-safe gap-4";
 
 /*
  * Propiedades de Geeky en cada hueco (spec 9.10). Con el globo debajo, este se monta sobre el 16 % inferior de
@@ -174,21 +169,7 @@ export function ParticipantPage() {
             ) : null}
           </div>
         ) : state.status === "ended" ? (
-          <div className={ENDED}>
-            <div className={`relative ${HERO}`}>
-              {/*
-                Los bloques se salen por los bordes de la pantalla: en una columna centrada (pantalla ancha) no se
-                pintan. Su capa se ancla al héroe (no a la página), para que sigan a Geeky cuando el bloque se centra.
-              */}
-              <div className="absolute -inset-x-4 -top-6 h-80 sm:hidden">
-                <Scenery variant="phone-ended" />
-              </div>
-              {mascot}
-            </div>
-            <Card>
-              <p className="font-display text-2xl leading-tight font-bold font-stretch-[90%] text-balance motion-safe:animate-rise">La sesión terminó. ¡Gracias por participar!</p>
-            </Card>
-          </div>
+          <EndScreen mascot={mascot} />
         ) : state.status === "lobby" ? (
           <WaitingRoom alias={alias} timer={state.timer ?? null} connection={connection} teams={state.teams ?? null} teamId={teamId} mascot={mascot} />
         ) : (

@@ -15,6 +15,10 @@ const board = {
 };
 
 const classes = (el: Element | null | undefined) => (el?.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
+/** Barra de la fila de un equipo, buscada por su rótulo: las filas van por promedio, no por número de equipo. */
+const barOf = (text: string) => screen.getByText(text).closest("li")!.querySelector<HTMLElement>("[data-bar]");
+/** Rótulo de equipo: el «·» va unido al nombre con un espacio de no separación (nunca queda «Equipo 2 ·» colgado). */
+const label = (n: number, name: string) => `Equipo ${n} ·\u00a0${name}`;
 
 // Cinco puestos distintos: con un empate arriba nadie lleva la losa (V-proyector-2, prueba propia más abajo).
 const five = [
@@ -52,23 +56,21 @@ describe("Scoreboard", () => {
     expect(screen.getByText("Equipo 1 · Jade")).toBeTruthy();
     expect(screen.getByText("Equipo 2 · Maíz")).toBeTruthy();
     expect(screen.getByText("7,5 pts")).toBeTruthy();
-    const bars = container.querySelectorAll<HTMLElement>("[data-bar]");
-    expect(bars).toHaveLength(2);
+    expect(container.querySelectorAll<HTMLElement>("[data-bar]")).toHaveLength(2);
     // Escala contra el mejor promedio (15), no contra los puntos posibles: 7,5 → 50 %, 15 → 100 % (V-proyector-7).
-    expect(bars[0]?.style.width).toBe("50%");
-    expect(bars[1]?.style.width).toBe("100%");
+    expect(barOf("Equipo 1 · Jade")?.style.width).toBe("50%");
+    expect(barOf("Equipo 2 · Maíz")?.style.width).toBe("100%");
     const swatch = document.createElement("div");
     swatch.style.backgroundColor = teamColor(1).bg;
-    expect(bars[1]?.style.backgroundColor).toBe(swatch.style.backgroundColor);
-    expect(bars[0]?.className).toContain("border-edge");
-    expect(bars[0]?.parentElement?.className).toContain("bg-well");
+    expect(barOf("Equipo 2 · Maíz")?.style.backgroundColor).toBe(swatch.style.backgroundColor);
+    expect(barOf("Equipo 1 · Jade")?.className).toContain("border-edge");
+    expect(barOf("Equipo 1 · Jade")?.parentElement?.className).toContain("bg-well");
   });
 
   it("sin maxPoints escala contra el mejor promedio", () => {
-    const { container } = render(<Scoreboard scoreboard={{ ...board, maxPoints: 0 }} teams={teams} />);
-    const bars = container.querySelectorAll<HTMLElement>("[data-bar]");
-    expect(bars[0]?.style.width).toBe("50%");
-    expect(bars[1]?.style.width).toBe("100%");
+    render(<Scoreboard scoreboard={{ ...board, maxPoints: 0 }} teams={teams} />);
+    expect(barOf("Equipo 1 · Jade")?.style.width).toBe("50%");
+    expect(barOf("Equipo 2 · Maíz")?.style.width).toBe("100%");
   });
 
   it("un equipo que falta en teams muestra su teamId", () => {
@@ -106,7 +108,7 @@ describe("Scoreboard", () => {
     expect(own).toHaveLength(1);
     expect(own[0]?.tagName).toBe("LI");
     expect(own[0]?.textContent).toContain("Tu equipo");
-    expect(own[0]?.textContent).toContain("Equipo 2 · Maíz");
+    expect(own[0]?.textContent).toContain(label(2, "Maíz"));
     expect(own[0]?.textContent).not.toContain("Jade");
     expect(screen.getAllByText("Tu equipo")).toHaveLength(1);
     // Resalte con tokens: fondo surface-2 y borde inverse; nunca solo color (lleva la etiqueta).
@@ -139,7 +141,7 @@ describe("Scoreboard", () => {
   it("el número del equipo y el puesto son aria-hidden y «Equipo 1 · Jade» sigue en un solo elemento", () => {
     const { container } = render(<Scoreboard scoreboard={board} teams={teams} ownTeamId="t1" />);
     const name = screen.getByText("Equipo 1 · Jade");
-    expect(name.textContent).toBe("Equipo 1 · Jade");
+    expect(name.textContent).toBe(label(1, "Jade"));
     expect(name.children).toHaveLength(0);
     const row = name.closest("li")!;
     const key = row.querySelector<HTMLElement>("[data-team-key]");
@@ -160,7 +162,7 @@ describe("Scoreboard", () => {
     expect(screen.getByText("Puesto 2:").className).toContain("sr-only");
     // Lo decorativo queda fuera del nombre accesible de la fila.
     const spoken = [...row.querySelectorAll("*")].filter((el) => !el.closest("[aria-hidden='true']") && el.children.length === 0).map((el) => el.textContent);
-    expect(spoken).toEqual(["Equipo 1 · Jade", "Tu equipo", "7,5 pts"]);
+    expect(spoken).toEqual([label(1, "Jade"), "Tu equipo", "7,5 pts"]);
     // Un equipo que no está en `teams` no tiene número que mostrar.
     cleanup();
     const unknown = render(<Scoreboard scoreboard={board} teams={null} />);
@@ -235,7 +237,8 @@ describe("Scoreboard", () => {
   it("las barras crecen con el trío de 8.2 sobre un pozo y la vacía no deja rastro", () => {
     const zero = { ...board, teams: [{ teamId: "t1", average: 0, members: 2 }, { teamId: "t2", average: 15, members: 1 }] };
     const { container } = render(<Scoreboard scoreboard={zero} teams={teams} />);
-    const bars = [...container.querySelectorAll<HTMLElement>("[data-bar]")];
+    const bars = [barOf("Equipo 1 · Jade")!, barOf("Equipo 2 · Maíz")!];
+    expect(container.querySelectorAll("[data-bar]")).toHaveLength(2);
     for (const bar of bars) {
       for (const c of ["motion-safe:transition-[width]", "motion-safe:duration-(--duration-slow)", "motion-safe:ease-standard", "border-2", "border-edge"]) expect(classes(bar)).toContain(c);
       expect(bar.parentElement?.getAttribute("aria-hidden")).toBe("true");
@@ -320,7 +323,7 @@ describe("Scoreboard", () => {
     expect(screen.getByRole("region", { name: "Promedio por equipo" })).toBeTruthy();
     expect(container.innerHTML).not.toMatch(/opacity-|border-current|bg-current/);
   });
-  it("los empates comparten puesto (1, 1, 3) y nadie gana la losa entre iguales", () => {
+  it("los empates comparten puesto (1, 1, 3); un empate arriba pinta de sol a todos los líderes por igual, sin losa grande", () => {
     const tied = [
       { name: "Ana", points: 100 },
       { name: "Beto", points: 100 },
@@ -334,12 +337,29 @@ describe("Scoreboard", () => {
     expect(screen.getAllByText("Puesto 1:")).toHaveLength(2);
     expect(screen.getAllByText("Puesto 3:")).toHaveLength(2);
     expect(screen.queryByText("Puesto 2:")).toBeNull();
-    // Empate arriba: ninguna losa accent; los empatados se ven iguales (filas surface-2) y el resto según su puesto.
-    for (const row of rows) expect(classes(row)).not.toContain("bg-accent");
-    for (const row of rows.slice(0, 4)) for (const c of ["bg-surface-2", "border-line-strong"]) expect(classes(row)).toContain(c);
-    expect(classes(rows[4])).not.toContain("bg-surface-2");
+    // Empate arriba (lo normal tras el primer quiz): éxito compartido. Todos los líderes llevan el sol (accent con
+    // tinta), con el mismo aspecto y el tamaño de una fila; nadie lleva la losa grande del líder único (V-proyector-2, N1).
+    for (const row of rows.slice(0, 2)) for (const c of ["bg-accent", "text-on-accent", "border-edge"]) expect(classes(row)).toContain(c);
     expect(classes(rows[0])).toEqual(classes(rows[1]));
+    for (const row of rows.slice(0, 2)) {
+      expect(row.querySelector<HTMLElement>("[data-rank]")!.className).not.toContain("row-span-2");
+      for (const c of ["bg-on-accent", "text-accent"]) expect(classes(row.querySelector("[data-rank]"))).toContain(c);
+    }
+    expect(screen.getByText("Ana").style.fontSize).toBe("");
+    expect(screen.getByText("Beto").style.fontSize).toBe("");
+    // El resto, según su puesto: 3.º empatados en surface-2 iguales entre sí; el 5.º, solo borde.
+    for (const row of rows.slice(2)) expect(classes(row)).not.toContain("bg-accent");
+    for (const row of rows.slice(2, 4)) for (const c of ["bg-surface-2", "border-line-strong"]) expect(classes(row)).toContain(c);
+    expect(classes(rows[4])).not.toContain("bg-surface-2");
     expect(classes(rows[2])).toEqual(classes(rows[3]));
+  });
+
+  it("si todos empatan arriba, todas las filas llevan el sol", () => {
+    const all = [1, 2, 3].map((n) => ({ name: `Participante ${n}`, points: 100 }));
+    const { container } = render(<Scoreboard scoreboard={{ ...board, individuals: all }} teams={teams} />);
+    const rows = [...container.querySelectorAll<HTMLElement>("section:first-of-type li")];
+    for (const row of rows) expect(classes(row)).toEqual(classes(rows[0]));
+    expect(classes(rows[0])).toContain("bg-accent");
   });
 
   it("con ventaja el primero lleva la losa; un empate más abajo comparte puesto y aspecto", () => {
@@ -388,6 +408,79 @@ describe("Scoreboard", () => {
     for (const meter of tracks) expect(meter.contains(label)).toBe(false);
     // todas las pistas iguales: el contenedor de cada una es el mismo en la fila propia y en la ajena
     expect(classes(tracks[0])).toEqual(classes(tracks[1]));
+  });
+
+  it("los equipos van por promedio, de mayor a menor; a igual promedio, por número de equipo; la tecla conserva el número", () => {
+    const three = [...teams, { id: "t3", name: "Violeta", mission: "m" }];
+    const tie = { ...board, teams: [{ teamId: "t1", average: 0, members: 1 }, { teamId: "t3", average: 100, members: 1 }, { teamId: "t2", average: 100, members: 2 }] };
+    const { container } = render(<Scoreboard scoreboard={tie} teams={three} />);
+    const rows = [...container.querySelectorAll<HTMLElement>("section:last-of-type li")];
+    // El de 0 puntos ya no encabeza la lista; los empatados, por número de equipo.
+    expect(rows.map((row) => row.querySelector("[data-team-key]")!.textContent)).toEqual(["2", "3", "1"]);
+    expect(rows.map((row) => row.querySelector("[title]")!.getAttribute("title"))).toEqual(["Maíz", "Violeta", "Jade"]);
+    // La tecla lleva el color de su equipo, no el de su puesto.
+    const swatch = document.createElement("div");
+    swatch.style.backgroundColor = teamColor(2).bg;
+    expect(rows[1]!.querySelector<HTMLElement>("[data-team-key]")!.style.backgroundColor).toBe(swatch.style.backgroundColor);
+    cleanup();
+    // Un equipo que no está en `teams` va tras los conocidos con su mismo promedio.
+    const unknown = render(<Scoreboard scoreboard={{ ...tie, teams: [{ teamId: "zz", average: 100, members: 1 }, ...tie.teams] }} teams={three} />);
+    const labels = [...unknown.container.querySelectorAll<HTMLElement>("section:last-of-type li [title]")].map((el) => el.getAttribute("title"));
+    expect(labels).toEqual(["Maíz", "Violeta", "zz", "Jade"]);
+  });
+
+  it("el «·» va unido al nombre: espacio normal antes y de no separación después", () => {
+    render(<Scoreboard scoreboard={board} teams={teams} ownTeamId="t2" />);
+    const name = screen.getByText("Equipo 2 · Maíz");
+    expect(name.textContent).toBe("Equipo 2 ·\u00a0Maíz");
+    // Solo se puede partir antes del «·»: «Equipo 2» / «· Maíz», nunca «Equipo 2 ·» / «Maíz».
+    expect(name.textContent!.split(" ")).toEqual(["Equipo", "2", "·\u00a0Maíz"]);
+  });
+
+  it("en el proyector (stage), con pocas filas las filas crecen para llenar el alto; con muchas, miden lo natural", () => {
+    const eight = Array.from({ length: 8 }, (_, i) => ({ id: `t${i + 1}`, name: `E${i + 1}`, mission: "m" }));
+    const rowOf = (el: Element | null) => Number.parseFloat((el as HTMLElement | null)?.style.getPropertyValue("--sb-row") ?? "");
+    const lists = (n: number, people: number) => {
+      const sb = {
+        individuals: Array.from({ length: people }, (_, i) => ({ name: `P${i}`, points: 100 - i })),
+        teams: eight.slice(0, n).map((t, i) => ({ teamId: t.id, average: 10 * (i + 1), members: 1 })),
+        maxPoints: 100,
+      };
+      const { container, unmount } = render(<Scoreboard scoreboard={sb} teams={eight} stage />);
+      const out = { ol: rowOf(container.querySelector("ol")), ul: rowOf(container.querySelector("section:last-of-type ul")), html: container };
+      return { ...out, unmount };
+    };
+    const few = lists(3, 2);
+    // Pocas filas: más altas que la fila natural (unos 2em) y con tope.
+    expect(few.ul).toBeGreaterThan(3);
+    expect(few.ul).toBeLessThanOrEqual(4.2);
+    expect(few.ol).toBeGreaterThan(2.53);
+    expect(few.ol).toBeLessThanOrEqual(4.2);
+    // Solo desde el umbral (proyector): la disposición estrecha no cambia.
+    const teamRow = few.html.querySelector("section:last-of-type li");
+    expect(classes(teamRow)).toContain("@[30em]/board:min-h-(--sb-row)");
+    // Con pocos equipos cada uno conserva su ficha con borde también en el proyector: la fila alta no se lee como un hueco.
+    expect(classes(teamRow)).toContain("border-(length:--stroke)");
+    expect(classes(teamRow).some((c) => c.startsWith("@[30em]/board:border-") || c.startsWith("@[30em]/board:p-"))).toBe(false);
+    const track = few.html.querySelector("[data-bar]")!.parentElement;
+    expect(classes(track)).toContain("h-[1em]");
+    expect(classes(track)).toContain("@[30em]/board:h-(--sb-bar)");
+    expect(Number.parseFloat(few.html.querySelector<HTMLElement>("section:last-of-type ul")!.style.getPropertyValue("--sb-bar"))).toBeGreaterThan(1);
+    for (const li of few.html.querySelectorAll("section:first-of-type li")) expect(classes(li)).toContain("@[30em]/board:min-h-(--sb-row)");
+    few.unmount();
+    // Ocho equipos y cinco puestos: sin crecer (como la maqueta), la pista vuelve a 1em.
+    const full = lists(8, 5);
+    expect(full.ul).toBeLessThan(2.2);
+    expect(full.ol).toBeLessThanOrEqual(2.6);
+    expect(Number.parseFloat(full.html.querySelector<HTMLElement>("section:last-of-type ul")!.style.getPropertyValue("--sb-bar"))).toBe(1);
+    // …y las filas sin marco, como la maqueta, para que quepan los ocho.
+    for (const li of full.html.querySelectorAll("section:last-of-type li")) for (const c of ["@[30em]/board:border-0", "@[30em]/board:p-0"]) expect(classes(li)).toContain(c);
+    expect(classes(full.html.querySelector("section:last-of-type ul"))).toContain("@[30em]/board:gap-[0.28em]");
+    full.unmount();
+    // Sin stage (teléfono y panel del presentador) nada crece.
+    render(<Scoreboard scoreboard={board} teams={teams} />);
+    expect(document.querySelector<HTMLElement>("ol")!.style.getPropertyValue("--sb-row")).toBe("");
+    expect([...document.querySelectorAll("*")].flatMap((el) => classes(el)).filter((c) => c.includes("--sb-"))).toEqual([]);
   });
 
   it("teléfono: el nombre de equipo parte en dos líneas antes de recortarse; en el proyector, una línea", () => {

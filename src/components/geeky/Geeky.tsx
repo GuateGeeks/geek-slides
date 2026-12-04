@@ -30,6 +30,11 @@ export type GeekyProps = {
    */
   sayAt?: number;
   balloon?: "end" | "below" | "above" | "none";
+  /**
+   * Solo las salas de espera (proyector y teléfono): el globo queda a la vista en reposo hasta que la frase siguiente
+   * lo sustituye, en vez de durar `balloonMs`. Un globo quieto no es movimiento.
+   */
+  balloonHold?: boolean;
   /** Que el lector de pantalla oiga el globo (solo la respuesta a un toque). */
   announce?: boolean;
   /** Nombre accesible. Sin él, Geeky es decorativo. */
@@ -91,6 +96,7 @@ export function Geeky({
   say = null,
   sayAt,
   balloon = "end",
+  balloonHold = false,
   announce = false,
   label,
   interactive = false,
@@ -305,7 +311,7 @@ export function Geeky({
         {/* El actor añade aquí su <svg>; React no pinta hijos. */}
         <span ref={hostRef} className="geeky-live" />
       </span>
-      {balloon !== "none" ? <GeekyBalloon text={say} turn={playKey} at={sayAt} side={balloon} announce={announce} /> : null}
+      {balloon !== "none" ? <GeekyBalloon text={say} turn={playKey} at={sayAt} side={balloon} announce={announce} hold={balloonHold} /> : null}
     </span>
   );
 }

@@ -217,6 +217,35 @@ describe("useProjectorGeeky", () => {
     expect(offers()).toBe(10);
   });
 
+  it("sala de espera: el globo queda fijo en reposo (balloonHold) hasta la frase siguiente; la ronda de frases es finita y la última se queda; fuera de la sala, no", () => {
+    const lobbyState = publicState({ status: "lobby", currentSlideId: null });
+    const { show, direction } = mount(input({ state: lobbyState, screen: "lobby", connected: 0 }));
+    expect(direction().balloonHold).toBe(true);
+    expect(linesOf("projectorLobby")).toContain(direction().say);
+    // entre dos ofertas Geeky reposa y la frase sigue en el globo
+    act(() => vi.advanceTimersByTime(14_000));
+    expect(direction().action).toBe("idle");
+    expect(direction().balloonHold).toBe(true);
+    expect(linesOf("projectorLobby")).toContain(direction().say);
+    // tras las 8 ofertas no hay más señales, y la última frase se queda
+    for (let i = 0; i < 12; i++) act(() => vi.advanceTimersByTime(15_000));
+    const last = direction().say;
+    const calls = seen.calls.length;
+    act(() => vi.advanceTimersByTime(10 * 60_000));
+    expect(seen.calls.length).toBe(calls);
+    expect(direction().action).toBe("idle");
+    expect(direction().say).toBe(last);
+    expect(linesOf("projectorLobby")).toContain(last);
+    expect(direction().balloonHold).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+
+    // en las demás pantallas el globo vive balloonMs, como siempre
+    for (const screen of ["live", "ended", "connecting", "gone", "error", "forbidden"] as const) {
+      show(input({ state: publicState({ revision: 2, status: screen === "ended" ? "ended" : "live" }), screen }));
+      expect(direction().balloonHold, screen).toBeUndefined();
+    }
+  });
+
   it("responsesArriving cuando crece count tras loaded, con base por actividad", () => {
     const open = (activityId: string, revision: number) => publicState({ currentSlideId: activityId, activityId, activityPhase: "open", revision });
     const a1 = open("a1", 1);

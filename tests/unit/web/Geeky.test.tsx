@@ -1007,6 +1007,65 @@ describe("globo de Geeky", () => {
     expect(clipLine("abcdefghijklmnop", 10)).toBe("abcdefghi…");
   });
 
+  it("globo fijo (balloonHold, salas de espera): la frase queda a la vista en reposo hasta que otra la sustituye, sin temporizadores; say=null la retira y sin balloonHold vuelve a balloonMs", () => {
+    const first = "Primera frase de la sala de espera.";
+    const second = "Segunda frase de la sala de espera.";
+    const { container, rerender } = render(<Geeky action="greet" playKey={1} say={first} sayAt={Date.now()} balloonHold />);
+    const balloon = balloonOf(container);
+    rerender(<Geeky action="idle" playKey={1} say={first} sayAt={Date.now()} balloonHold />);
+    // mucho más que balloonMs (tope de 9 s): sigue a la vista y no queda ningún temporizador del globo
+    act(() => void vi.advanceTimersByTime(120_000));
+    expect(balloon.getAttribute("data-visible")).toBe("true");
+    expect(balloon.textContent).toBe(first);
+    expect(vi.getTimerCount()).toBe(0);
+
+    // la frase siguiente la sustituye al instante y también se queda
+    rerender(<Geeky action="idle" playKey={2} say={second} sayAt={Date.now()} balloonHold />);
+    expect(balloon.textContent).toBe(second);
+    act(() => void vi.advanceTimersByTime(60_000));
+    expect(balloon.getAttribute("data-visible")).toBe("true");
+    expect(balloon.textContent).toBe(second);
+
+    // sin frase (otro ámbito) se va como siempre
+    rerender(<Geeky action="idle" playKey={3} say={null} balloonHold />);
+    expect(balloon.getAttribute("data-visible")).toBe("false");
+    act(() => void vi.advanceTimersByTime(240));
+    expect(balloon.textContent).toBe("");
+
+    // un globo fijo que se monta de nuevo muestra la frase aunque su señal empezara hace mucho
+    const remount = render(<GeekyBalloon text={first} at={Date.now() - 600_000} hold />);
+    expect(balloonOf(remount.container).getAttribute("data-visible")).toBe("true");
+    expect(balloonOf(remount.container).textContent).toBe(first);
+    remount.unmount();
+
+    // fuera de las salas de espera: la vida de siempre (balloonMs), y al soltar el fijo la frase vieja se va
+    rerender(<Geeky action="idle" playKey={4} say={first} sayAt={Date.now()} />);
+    act(() => void vi.advanceTimersByTime(balloonMs(first) - 1));
+    expect(balloon.getAttribute("data-visible")).toBe("true");
+    act(() => void vi.advanceTimersByTime(1));
+    expect(balloon.getAttribute("data-visible")).toBe("false");
+    act(() => void vi.advanceTimersByTime(240));
+    const held = render(<Geeky playKey={5} say={second} sayAt={Date.now() - 60_000} balloonHold />);
+    expect(balloonOf(held.container).getAttribute("data-visible")).toBe("true");
+    held.rerender(<Geeky playKey={5} say={second} sayAt={Date.now() - 60_000} />);
+    expect(balloonOf(held.container).getAttribute("data-visible")).toBe("false");
+  });
+
+  it("globo arriba (margen del proyector): ancho mínimo de 14ch acotado al hueco y relleno lateral de 0.5em; los demás lados no cambian", () => {
+    const above = render(<Geeky say="Hola. Qué bueno verlos." balloon="above" size="stage" />);
+    const classes = [...balloonOf(above.container).classList];
+    expect(classes).toContain("geeky-balloon--above");
+    // nunca más ancho que el hueco: el mínimo es min(14ch, 100%) del hueco del globo
+    expect(classes).toContain("min-w-[min(14ch,100%)]");
+    expect(classes).toContain("px-[0.5em]");
+    above.unmount();
+    for (const side of ["end", "below"] as const) {
+      const other = render(<Geeky say="Hola. Qué bueno verlos." balloon={side} />);
+      expect([...balloonOf(other.container).classList]).toEqual(["geeky-balloon", `geeky-balloon--${side}`]);
+      other.unmount();
+    }
+  });
+
   it("balloon='none' no pinta hueco de globo", () => {
     const { container } = render(<Geeky say="Frase corta de prueba." balloon="none" />);
     expect(container.querySelector(".geeky-balloon-slot")).toBeNull();
@@ -1036,5 +1095,33 @@ describe("<GeekyStill>", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("el estático (marcador de <Geeky> antes de Live, y el del splash) tiene los ojos abiertos: pupila negra pintada entre los dos párpados y sin línea de párpado", () => {
+    const { container } = render(<Geeky size="lg" />);
+    const still = container.querySelector("[data-geeky-still] svg")!;
+    const byId = (suffix: string) => still.querySelector(`[id$="-${suffix}"]`);
+    /** Las coordenadas `y` de un trazado (`M x y C x y …`, todas en el mismo sistema del lente). */
+    const ys = (d: string | null | undefined) =>
+      (d ?? "")
+        .replace(/[A-Za-z]/g, " ")
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number)
+        .filter((_, index) => index % 2 === 1);
+    for (const i of [0, 1]) {
+      expect(byId(`white${i}`)?.getAttribute("opacity")).toBe("1.0000");
+      expect(byId(`eyeContents${i}`)?.getAttribute("opacity")).toBe("1");
+      const pupil = byId(`pupil${i}`)!;
+      expect(pupil.getAttribute("transform")).toBe("translate(0.0000 0.0000)");
+      const dark = pupil.querySelector('path[fill="#000000"]')!;
+      expect(dark).not.toBeNull();
+      const pupilYs = ys(dark.getAttribute("d"));
+      // borde interior de cada párpado: el `V y` de su trazado
+      const lidEdge = (id: string) => Number(byId(id)?.getAttribute("d")?.match(/V\s*(-?[\d.]+)/)?.[1]);
+      expect(lidEdge(`lidTop${i}`)).toBeLessThan(Math.min(...pupilYs));
+      expect(Math.max(...pupilYs)).toBeLessThan(lidEdge(`lidBottom${i}`));
+      expect(Number(byId(`lidLine${i}`)?.getAttribute("opacity"))).toBe(0);
+    }
   });
 });

@@ -622,7 +622,8 @@ describe("ParticipantPage: Geeky, «Tablero» e interactividad", () => {
     expect(geeky().dataset.mood).toBe("love");
     // héroe sobre la tarjeta del texto, con dos bloques de escenografía
     expect(before(geeky(), screen.getByText("La sesión terminó. ¡Gracias por participar!"))).toBe(true);
-    expect(document.querySelectorAll("[data-scenery] [data-block]")).toHaveLength(2);
+    // dos bloques con el héroe y un tercero al pie, junto al logo (spec 7.5: como mucho tres)
+    expect(document.querySelectorAll("[data-scenery] [data-block]")).toHaveLength(3);
     cleanup();
 
     hookValue = { state: null, connection: "live", error: new AppError("SESSION_ENDED"), retry };
@@ -1319,7 +1320,19 @@ describe("ParticipantPage: Geeky, «Tablero» e interactividad", () => {
   });
 
   it("ya respondida sin cambios posibles: «Enviar» sigue presente y deshabilitado, pero compacto y quieto", async () => {
-    const settled = ["[&_[data-submit-bar]_button]:min-h-12", "[&_[data-submit-bar]_button]:border-line"];
+    // Quieta de verdad (V-telefono-11, 2.ª pasada): la barra pasa a una fila con la nota a la izquierda y una tecla
+    // pequeña sin relleno ni caída a la derecha, con el texto apagado; sigue midiendo 44 px de alto.
+    const settled = [
+      "[&_[data-submit-bar]]:flex",
+      "[&_[data-submit-bar]]:items-center",
+      "[&_[data-submit-bar]_button]:min-h-11",
+      "[&_[data-submit-bar]_button]:w-auto",
+      "[&_[data-submit-bar]_button]:bg-transparent",
+      "[&_[data-submit-bar]_button]:border-line",
+      "[&_[data-submit-bar]_button]:text-muted",
+      "[&_[data-submit-bar]_button]:shadow-none",
+      "[&_[data-submit-bar]_button]:translate-y-0",
+    ];
     const u = userEvent.setup();
     show(open());
     callFunction.mockResolvedValue({});
@@ -1339,7 +1352,7 @@ describe("ParticipantPage: Geeky, «Tablero» e interactividad", () => {
     expect(classes(section())).not.toEqual(expect.arrayContaining(settled));
   });
 
-  it("sala de espera: la ficha «Conectado» (o «Reconectando…») va en la línea de la barra, fuera del flujo; el bloque se centra y la escenografía sigue al héroe", () => {
+  it("sala de espera: la ficha «Conectado» (o «Reconectando…») va en la línea de la barra, fuera del flujo; el héroe se ancla arriba y la escenografía lo sigue", () => {
     show({ ...base, status: "lobby" });
     mount();
     const chip = screen.getByText("Conectado").parentElement!;
@@ -1347,9 +1360,19 @@ describe("ParticipantPage: Geeky, «Tablero» e interactividad", () => {
     const hero = geeky().parentElement!.parentElement!;
     expect(classes(hero)).toContain("relative");
     expect(hero.querySelectorAll("[data-scenery] [data-block]")).toHaveLength(2);
-    expect(classes(hero.parentElement)).toContain("justify-center-safe");
+    // arriba, como en la maqueta: el aire sobrante queda abajo, antes de la pista (N3, 2.ª pasada visual)
+    expect(classes(hero.parentElement)).toContain("justify-start");
+    expect(classes(hero.parentElement)).not.toContain("justify-center-safe");
+    // globo con líneas parejas y ajustado a su texto
+    expect(classes(geeky().parentElement)).toContain("[&_[data-geeky-balloon]]:text-balance");
     // la cruz menta no se pinta a menos de 380 px (quedaría bajo el globo)
     expect(hero.querySelector("[data-scenery]")!.parentElement!.className).toContain("max-[380px]:[&_[data-scenery]>:nth-child(4)]:hidden");
+    // con el globo a la vista, la cruz menta y la barra rosa (las piezas de la franja del globo) se apartan:
+    // ninguna asoma por detrás como una mancha
+    expect(classes(hero)).toContain("has-[[data-geeky-balloon][data-visible=true]]:[&_[data-scenery]>:nth-child(n+4)]:opacity-0");
+    const bits = [...hero.querySelectorAll("[data-scenery] > *")].slice(3);
+    expect(bits).toHaveLength(2);
+    for (const bit of bits) expect(bit.hasAttribute("data-bit")).toBe(true);
     cleanup();
     show({ ...base, status: "lobby" }, "offline");
     mount();
@@ -1363,9 +1386,45 @@ describe("ParticipantPage: Geeky, «Tablero» e interactividad", () => {
     const hero = geeky().parentElement!;
     expect(classes(hero)).toContain("relative");
     expect(hero.querySelectorAll("[data-scenery] [data-block]")).toHaveLength(2);
+    // globo con líneas parejas y ajustado a su texto, como en la sala de espera
+    expect(classes(hero)).toContain("[&_[data-geeky-balloon]]:text-balance");
     const block = hero.parentElement!;
     expect(classes(block)).toEqual(expect.arrayContaining(["flex-1", "justify-center-safe"]));
     expect(block.contains(screen.getByText("La sesión terminó. ¡Gracias por participar!"))).toBe(true);
+  });
+
+  it("sesión terminada: es un cierre (V-telefono-15, 2.ª pasada): titular grande sobre el tablero, logo de GuateGeeks y un tercer bloque de color al pie", async () => {
+    show({ ...base, status: "ended" });
+    const { container } = mount();
+    // el texto sigue siendo uno solo, ahora titular en Bricolage sobre el tablero (sin la tarjeta lisa)
+    const text = screen.getByText("La sesión terminó. ¡Gracias por participar!");
+    expect(text.tagName).toBe("P");
+    expect(classes(text)).toEqual(expect.arrayContaining(["font-display", "font-extrabold", "text-center", "text-pretty"]));
+    expect(text.closest(".bg-surface")).toBeNull();
+    // logo (spec 7.9: svg en línea con nombre, nunca <img>) bajo el texto, en el mismo bloque centrado
+    // el logo llega en su propio chunk (fuera de la entrada, spec 14): se espera a que aparezca
+    const logo = await screen.findByRole("img", { name: "GuateGeeks" });
+    expect(logo.tagName.toLowerCase()).toBe("svg");
+    expect(before(text, logo)).toBe(true);
+    expect(container.querySelector("img")).toBeNull();
+    const block = geeky().parentElement!.parentElement!;
+    expect(block.contains(logo)).toBe(true);
+    // escenografía: los dos bloques del héroe y uno más al pie de la pantalla (como mucho tres por pantalla, spec
+    // 7.5), con confeti quieto; capas decorativas, sin animación
+    expect(classes(block)).toContain("relative");
+    // el pie es la variante `phone-ended-foot` de Scenery, en una franja que es el último hijo del bloque
+    const foot = block.lastElementChild!.firstElementChild!;
+    expect(foot.hasAttribute("data-scenery")).toBe(true);
+    expect(block.lastElementChild!.childElementCount).toBe(1);
+    expect(foot.contains(logo)).toBe(false);
+    expect(container.querySelectorAll("[data-scenery] [data-block]")).toHaveLength(3);
+    expect(foot.querySelectorAll("[data-block]")).toHaveLength(1);
+    expect(foot.querySelectorAll("[data-bit]").length).toBeGreaterThan(0);
+    for (const layer of container.querySelectorAll("[data-scenery]")) {
+      expect(layer.getAttribute("aria-hidden")).toBe("true");
+      expect(layer.className).not.toMatch(/animate-/);
+    }
+    expect(foot.contains(geeky())).toBe(false);
   });
 
   it("la pegatina de la cabecera y la de la tarjeta «Tu equipo» son TeamBadge: /^Equipo [1-8] · / sigue encontrando un solo elemento por pegatina", () => {

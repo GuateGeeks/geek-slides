@@ -61,17 +61,21 @@ export function QuickStatusCounts({
 
   return (
     <div className="grid gap-3">
-      {/* Tres fichas lado a lado (maqueta `components-light.png`): la cifra grande es contenido generado desde
-          `data-count` con texto alternativo vacío, así que un lector de pantalla solo oye el único nodo de texto del
-          elemento («Me perdí: 2»), que es también la etiqueta pequeña de debajo. Sin soporte para ese texto
-          alternativo, el navegador descarta la regla y queda la etiqueta sola. Con alguien, la ficha se enciende. */}
+      {/* Tres fichas lado a lado (maqueta `components-light.png`). La cifra grande sale de `data-count` y la etiqueta
+          pequeña de `data-label`, las dos como contenido generado con texto alternativo vacío: la cifra se ve una sola
+          vez. El único nodo de texto del elemento («Me perdí: 2») es lo que oye un lector de pantalla y por donde lo
+          localizan las pruebas; no se pinta (letra de 1 px desplazada fuera de la ficha, que recorta), igual que la
+          técnica clásica de sangría negativa. Con alguien, la ficha se enciende: es una isla `.theme-dark`, así que
+          `bg-accent` / `text-on-accent` leen el sol del escenario con tinta (el mismo amarillo de la tecla pulsada del
+          teléfono), y no el mostaza de la herramienta. */}
       <ul aria-label="Estado de la sala" className="grid grid-cols-3 gap-2">
         {QUICK_STATUSES.map((status) => (
           <li
             key={status}
             data-count={counts[status]}
-            className={`numerals grid min-w-0 content-start gap-1 rounded-xl border-(length:--stroke-quiet) p-2.5 text-sm leading-tight font-semibold break-words before:content-[attr(data-count)_/_''] before:font-display before:text-3xl before:leading-none before:font-extrabold ${
-              counts[status] > 0 ? "border-edge bg-accent text-on-accent" : "border-line bg-surface-2 text-muted"
+            data-label={QUICK_STATUS_LABELS[status]}
+            className={`numerals grid min-w-0 content-start overflow-hidden rounded-xl border-(length:--stroke-quiet) p-2.5 text-[1px] leading-none font-semibold indent-[-200vw] break-words before:indent-0 before:content-[attr(data-count)_/_''] before:font-display before:text-3xl before:leading-none before:font-extrabold after:mt-1 after:indent-0 after:content-[attr(data-label)_/_''] after:text-sm after:leading-tight ${
+              counts[status] > 0 ? "theme-dark border-edge bg-accent text-on-accent" : "border-line bg-surface-2 text-muted"
             }`}
           >
             {`${QUICK_STATUS_LABELS[status]}: ${counts[status]}`}

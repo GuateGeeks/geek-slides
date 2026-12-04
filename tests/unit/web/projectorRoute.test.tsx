@@ -45,7 +45,11 @@ describe("ruta del proyector", () => {
     expect(projector.HydrateFallback).toBe(ProjectorLoading);
     expect((projector.errorElement as { type?: unknown }).type).toBe(ProjectorLoadError);
     expect(typeof projector.lazy).toBe("function");
-    // fuera de las dos rutas lazy (proyector y panel, que pueden quedarse sin chunk), los errores suben a la raíz
+    // el inicio va en su propio chunk (fuera de la entrada que bajan los teléfonos), con la espera de las herramientas
+    const home = root.children!.find((c) => c.path === "/")!;
+    expect(typeof home.lazy).toBe("function");
+    expect(home.HydrateFallback).toBe(PresenterLoading);
+    // fuera de las rutas lazy del proyector y del panel (que pueden quedarse sin chunk), los errores suben a la raíz
     const control = gate.children!.find((c) => c.path === "/control/:sessionId")!;
     const others = [...root.children!, ...gate.children!].filter((c) => c !== projector && c !== control);
     for (const route of others) expect(route.errorElement).toBeUndefined();

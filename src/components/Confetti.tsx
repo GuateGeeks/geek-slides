@@ -13,6 +13,8 @@ export type ConfettiPiece = {
   size: number;
   /** Giro final en grados. */
   turn: number;
+  /** Cae en la columna central, donde va el texto del slide: se pinta tenue (`SOFT_OPACITY`) para no taparlo. */
+  soft: boolean;
 };
 
 const SHAPES = ["dot", "ring", "triangle", "bar", "cross"] as const;
@@ -30,6 +32,15 @@ const SPOTS: readonly (readonly [number, number])[] = [
   [0.78, 0.41], [0.16, 0.74], [0.66, 0.19], [0.41, 0.52], [0.91, 0.85], [0.05, 0.3],
 ];
 
+/*
+ * Columna del texto (N4): a 26–68 px en el proyector, las piezas que caían sobre el título lo tapaban. Las de alcance
+ * corto (el 62 % de la lista) caen en el margen de su lado, entre el 2 % y el 14 % del borde, y siguen opacas. Las de
+ * alcance largo caen en la columna central (22–56 % desde la izquierda, 40–74 % desde la derecha) y van tenues.
+ */
+const MARGIN_SHARE = 0.62;
+/** Opacidad de una pieza tenue: la de `opacity-50`, la clase con la que queda quieta. */
+const SOFT_OPACITY = 0.5;
+
 /** Mezcla de enteros de 32 bits (determinista; no es azar). */
 function mix(n: number): number {
   let h = n | 0;
@@ -40,7 +51,10 @@ function mix(n: number): number {
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-/** Piezas de un «Celebrar»: pura y determinista por `effectId`. `x`, `y` en % de la ventana; `size` de 10 a 26. */
+/**
+ * Piezas de un «Celebrar»: pura y determinista por `effectId`. `x`, `y` en % de la ventana; `size` de 10 a 26.
+ * `soft` marca las que caen en la columna del texto.
+ */
 export function confettiPieces(effectId: number, count: number): ConfettiPiece[] {
   const id = Number.isFinite(effectId) ? Math.floor(effectId) : 0;
   // El id puede ser una marca de tiempo: se pliegan la parte alta y la baja.
@@ -51,14 +65,17 @@ export function confettiPieces(effectId: number, count: number): ConfettiPiece[]
     const turnOfSide = Math.floor(i / 2);
     const [reach, height] = SPOTS[(seed + turnOfSide * 7 + (fromLeft ? 0 : 11)) % SPOTS.length] ?? [0.5, 0.5];
     const own = mix(seed + i * 0x9e3779b1);
+    const soft = reach >= MARGIN_SHARE;
+    const depth = soft ? 22 + ((reach - MARGIN_SHARE) / (1 - MARGIN_SHARE)) * 34 : 2 + (reach / MARGIN_SHARE) * 12;
     pieces.push({
       shape: SHAPES[(seed + i) % SHAPES.length] ?? "dot",
       tone: TONES[(seed + i + Math.floor(i / TONES.length)) % TONES.length] ?? "primary",
       fromLeft,
-      x: round1(fromLeft ? 3 + reach * 52 : 93 - reach * 52),
+      x: round1(fromLeft ? depth : 96 - depth),
       y: round1(6 + height * 64),
       size: 10 + (own % 17),
       turn: ((own >>> 8) % 361) - 180,
+      soft,
     });
   }
   return pieces;
@@ -104,14 +121,18 @@ const scaled = (px: number) => `calc(${px}px * var(--confetti-scale, 1))`;
 const EASE_ENTER = "cubic-bezier(0, 0, 0, 1)";
 const EASE_EXIT = "cubic-bezier(0.3, 0, 1, 1)";
 
-/** Sube desde su esquina inferior girando (`epic` · enter) y se desvanece (`slow` · exit). Solo `transform` y `opacity`. */
+/**
+ * Sube desde su esquina inferior girando (`epic` · enter) y se desvanece (`slow` · exit). Solo `transform` y `opacity`.
+ * La animación manda sobre la clase: la pieza tenue vuela ya tenue, también al cruzar el centro.
+ */
 function flight(piece: ConfettiPiece, riseMs: number, fadeMs: number): Keyframe[] {
   const dx = round1(piece.fromLeft ? -piece.x : 100 - piece.x);
   const dy = round1(100 - piece.y);
   const landed = `rotate(${piece.turn}deg) scale(1)`;
+  const opacity = piece.soft ? SOFT_OPACITY : 1;
   return [
-    { transform: `translate(${dx}vw, ${dy}vh) rotate(0deg) scale(0.6)`, opacity: 1, easing: EASE_ENTER },
-    { transform: `translate(0vw, 0vh) ${landed}`, opacity: 1, offset: riseMs / (riseMs + fadeMs), easing: EASE_EXIT },
+    { transform: `translate(${dx}vw, ${dy}vh) rotate(0deg) scale(0.6)`, opacity, easing: EASE_ENTER },
+    { transform: `translate(0vw, 0vh) ${landed}`, opacity, offset: riseMs / (riseMs + fadeMs), easing: EASE_EXIT },
     { transform: `translate(0vw, 3vh) ${landed}`, opacity: 0 },
   ];
 }
@@ -119,7 +140,7 @@ function flight(piece: ConfettiPiece, riseMs: number, fadeMs: number): Keyframe[
 /**
  * Confeti plano de «Celebrar» (spec 8.3): una capa fija, decorativa y sin eventos de puntero, con 24 piezas
  * en el teléfono y 48 en el proyector (allí, más grandes: `--confetti-scale`). Salen de las dos esquinas
- * inferiores hacia arriba y al centro.
+ * inferiores hacia arriba: la mayoría caen en los márgenes y las que llegan a la columna del texto van tenues.
  * Se quita sola con un temporizador (`epic + slow + 100` ms; no depende de `animationend`) y avisa con `onDone`.
  * Con movimiento reducido, o sin Web Animations API, las piezas nacen quietas en su sitio; con movimiento
  * reducido duran 900 ms.
@@ -171,7 +192,7 @@ export function Confetti({ effectId, pieces, onDone }: { effectId: number; piece
           key={i}
           data-piece
           data-shape={piece.shape}
-          className={`absolute block ${shapeClasses(piece)}`}
+          className={`absolute block ${shapeClasses(piece)}${piece.soft ? " opacity-50" : ""}`}
           style={{
             left: `${piece.x}%`,
             top: `${piece.y}%`,

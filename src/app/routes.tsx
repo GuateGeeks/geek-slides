@@ -2,7 +2,6 @@ import { createBrowserRouter, type RouteObject } from "react-router";
 import { Layout } from "../components/Layout";
 import {
   EditorPage,
-  HomePage,
   NotFoundPage,
   PresenterGate,
   PresenterLoadError,
@@ -22,7 +21,13 @@ export const routes: RouteObject[] = [
     // Si una ruta lanza al pintar, esta página sustituye a Layout y quita el splash (spec 9.2).
     errorElement: <RootError />,
     children: [
-      { path: "/", element: <HomePage /> },
+      {
+        // El inicio no lo bajan los teléfonos (entran por `/join`): va en su propio chunk, fuera de la entrada (spec 14).
+        // Si el chunk no llega, el error sube a la raíz (RootError, con «Recargar»).
+        path: "/",
+        HydrateFallback: PresenterLoading,
+        lazy: async () => ({ Component: (await import("../pages/HomePage")).HomePage }),
+      },
       { path: "/join", element: <JoinPage /> },
       { path: "/s/:sessionId", element: <ParticipantPage /> },
       { path: "/editor/:presentationId", element: <EditorPage /> },

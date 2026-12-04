@@ -15,24 +15,11 @@ interface GalleryCard {
   entry: Entry | undefined;
 }
 
-// Tarjeta de entrega: `surface-2` con el borde de las piezas de resultados (0.08em, mínimo 2 px). No se pulsa: sin caída.
-// A la izquierda lleva la franja del color de su equipo (`TeamStrip`): el relleno deja sitio con `pl-[1.5em]`.
-const CARD = "relative overflow-hidden rounded-[1em] border-[length:max(0.08em,2px)] border-line bg-surface-2 pl-[1.5em]!";
-
-/**
- * Franja del equipo (V-herramientas-18): borde izquierdo grueso en el relleno del equipo con el contorno `edge` de todo
- * relleno de equipo (spec 7.3). Decorativa: el equipo ya lo dicen su número y su nombre.
- */
-function TeamStrip({ color }: { color: TeamColor }) {
-  return (
-    <span
-      aria-hidden="true"
-      data-team-strip=""
-      className="absolute inset-y-0 left-0 w-[0.6em] border-r-2 border-edge"
-      style={{ backgroundColor: color.bg }}
-    />
-  );
-}
+// Tarjeta de entrega: `surface-2`, abierta por la banda llena del color de su equipo (V-herramientas-18, 2.ª ronda: la
+// franja lateral seguía leyéndose lila). Como el relleno del equipo toca el borde de la tarjeta, el contorno es `edge`
+// (spec 7.3: un relleno de equipo sobre fondo claro lleva contorno `edge`); grosor de las piezas de resultados (0.08em,
+// mínimo 2 px). No se pulsa: sin caída. El recorte deja la banda dentro de las esquinas redondeadas.
+const CARD = "overflow-hidden rounded-[1em] border-[length:max(0.08em,2px)] border-edge bg-surface-2";
 
 function domainOf(url: string): string {
   try {
@@ -50,18 +37,26 @@ function stageColumns(n: number): number {
 }
 
 /**
- * Cabecera de una tarjeta: tecla del número (decorativa: relleno del equipo, su tinta y contorno `edge`, spec 7.3)
- * y «Equipo N · Nombre» entero en su propio elemento.
+ * Cabecera de una tarjeta: una banda llena con el relleno del equipo y su tinta (AA en los ocho, spec 7.3), con un
+ * filo `edge` debajo. Dentro, la tecla del número (decorativa) invertida, como la opción elegida (spec 7.6): cuadro de
+ * tinta con la cifra en el color del equipo, el mismo par de colores que la banda. «Equipo N · Nombre» va entero en su
+ * propio elemento.
  */
-function CardTitle({ card }: { card: GalleryCard }) {
+function CardTitle({ card, stage }: { card: GalleryCard; stage: boolean }) {
   return (
-    <p className="flex items-center gap-[0.5em] font-display text-[1.125em] leading-tight font-bold font-stretch-[88%]">
+    <p
+      data-team-band=""
+      className={`flex items-center gap-[0.5em] border-b-2 border-edge font-display text-[1.125em] leading-tight font-bold font-stretch-[88%] ${
+        stage ? "px-[0.7em] py-[0.5em]" : "px-[0.9em] py-[0.6em]"
+      }`}
+      style={{ backgroundColor: card.color.bg, color: card.color.fg }}
+    >
       {card.number !== null ? (
         <span
           aria-hidden="true"
           data-team-key=""
-          className="numerals grid size-[1.6em] shrink-0 place-items-center rounded-[0.4em] border-2 border-edge leading-none font-extrabold"
-          style={{ backgroundColor: card.color.bg, color: card.color.fg }}
+          className="numerals grid size-[1.6em] shrink-0 place-items-center rounded-[0.4em] border-2 border-edge bg-ink leading-none font-extrabold"
+          style={{ color: card.color.bg }}
         >
           {card.number}
         </span>
@@ -90,20 +85,21 @@ export function TeamGallery({ results, teams, stage = false }: { results: Activi
     return (
       <ul className="grid h-full min-h-0 auto-rows-fr gap-[0.8em]" style={{ gridTemplateColumns: `repeat(${stageColumns(cards.length)}, minmax(0, 1fr))` }}>
         {cards.map((c) => (
-          <li key={c.id} className={`flex min-h-0 min-w-0 flex-col gap-[0.4em] p-[0.8em] ${CARD}`}>
-            <TeamStrip color={c.color} />
-            <CardTitle card={c} />
-            {c.entry ? (
-              <>
-                {c.entry.note && <p className="line-clamp-3 text-[0.85em] leading-snug break-words">{c.entry.note}</p>}
-                <div className="flex min-h-0 flex-1 items-center justify-center">
-                  <QrCode value={c.entry.url} label={`Código QR de la entrega de ${c.name}`} size={360} className="aspect-square h-full max-h-full w-auto max-w-full object-contain" />
-                </div>
-                <p className="truncate text-center text-[0.85em] font-semibold text-muted">{domainOf(c.entry.url)}</p>
-              </>
-            ) : (
-              <p className="grid flex-1 place-items-center text-center font-semibold text-muted">Sin entrega todavía</p>
-            )}
+          <li key={c.id} className={`flex min-h-0 min-w-0 flex-col ${CARD}`}>
+            <CardTitle card={c} stage />
+            <div className="flex min-h-0 flex-1 flex-col gap-[0.4em] p-[0.8em]">
+              {c.entry ? (
+                <>
+                  {c.entry.note && <p className="line-clamp-3 text-[0.85em] leading-snug break-words">{c.entry.note}</p>}
+                  <div className="flex min-h-0 flex-1 items-center justify-center">
+                    <QrCode value={c.entry.url} label={`Código QR de la entrega de ${c.name}`} size={360} className="aspect-square h-full max-h-full w-auto max-w-full object-contain" />
+                  </div>
+                  <p className="truncate text-center text-[0.85em] font-semibold text-muted">{domainOf(c.entry.url)}</p>
+                </>
+              ) : (
+                <p className="grid flex-1 place-items-center text-center font-semibold text-muted">Sin entrega todavía</p>
+              )}
+            </div>
           </li>
         ))}
       </ul>
@@ -113,27 +109,28 @@ export function TeamGallery({ results, teams, stage = false }: { results: Activi
   return (
     <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15em),1fr))] gap-[1em]">
       {cards.map((c) => (
-        <li key={c.id} className={`grid grid-cols-[minmax(0,1fr)] content-start gap-[0.5em] p-[1em] ${CARD}`}>
-          <TeamStrip color={c.color} />
-          <CardTitle card={c} />
-          {c.entry ? (
-            <>
-              {c.entry.note && <p className="break-words">{c.entry.note}</p>}
-              <p className="break-all">{c.entry.url}</p>
-              {/* Tecla quieta: abre la entrega en otra pestaña (lo dice su nombre accesible). */}
-              <a
-                href={c.entry.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Abrir la entrega de ${c.name} (se abre en otra pestaña)`}
-                className={`${buttonClasses("ghost", "md")} w-fit`}
-              >
-                Abrir
-              </a>
-            </>
-          ) : (
-            <p className="font-semibold text-muted">Sin entrega todavía</p>
-          )}
+        <li key={c.id} className={`grid grid-cols-[minmax(0,1fr)] content-start ${CARD}`}>
+          <CardTitle card={c} stage={false} />
+          <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-[0.5em] p-[1em]">
+            {c.entry ? (
+              <>
+                {c.entry.note && <p className="break-words">{c.entry.note}</p>}
+                <p className="break-all">{c.entry.url}</p>
+                {/* Tecla quieta: abre la entrega en otra pestaña (lo dice su nombre accesible). */}
+                <a
+                  href={c.entry.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Abrir la entrega de ${c.name} (se abre en otra pestaña)`}
+                  className={`${buttonClasses("ghost", "md")} w-fit`}
+                >
+                  Abrir
+                </a>
+              </>
+            ) : (
+              <p className="font-semibold text-muted">Sin entrega todavía</p>
+            )}
+          </div>
         </li>
       ))}
     </ul>

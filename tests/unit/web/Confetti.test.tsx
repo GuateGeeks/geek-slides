@@ -50,6 +50,53 @@ describe("Confetti", () => {
     expect(confettiPieces(1, 0)).toEqual([]);
   });
 
+  it("las piezas caen sobre todo en los márgenes; las que caen en la columna central del texto van tenues", () => {
+    // N4: a 26–68 px, las piezas que cruzaban el texto del slide lo tapaban. Ahora el texto queda entre 18 % y 78 %.
+    for (const count of [24, 48]) {
+      for (const id of [0, 1, 7, 42, 1_733_300_000_123, -3]) {
+        const list = confettiPieces(id, count);
+        for (const p of list) {
+          expect(p.soft, `${id}/${count} x=${p.x}`).toBe(p.x > 18 && p.x < 78);
+          if (!p.soft) expect(p.x <= 14 || p.x >= 82, `${id}/${count} x=${p.x}`).toBe(true);
+        }
+        // Los márgenes mandan: con 48 piezas, 30 van fuera de la columna del texto (15 por lado).
+        if (count === 48) {
+          expect(list.filter((p) => !p.soft)).toHaveLength(30);
+          expect(list.filter((p) => !p.soft && p.fromLeft)).toHaveLength(15);
+        } else {
+          expect(list.filter((p) => !p.soft).length).toBeGreaterThanOrEqual(count / 2);
+        }
+        // Siguen saliendo de su esquina: las de la izquierda caen en la mitad izquierda y al revés.
+        expect(list.filter((p) => p.fromLeft).every((p) => p.x <= 56)).toBe(true);
+        expect(list.filter((p) => !p.fromLeft).every((p) => p.x >= 40)).toBe(true);
+      }
+    }
+  });
+
+  it("las piezas tenues llevan opacity-50 quietas y vuelan a 0.5; las demás, opacas", () => {
+    const expected = confettiPieces(1_733_300_000_123, 48);
+    expect(expected.some((p) => p.soft)).toBe(true);
+    // Sin Web Animations API (y con movimiento reducido): la clase, sin estilo en línea.
+    const bare = render(<Confetti effectId={1_733_300_000_123} pieces={48} onDone={() => undefined} />);
+    piecesOf(bare.container).forEach((el, i) => {
+      expect(el.className.split(" ").includes("opacity-50"), `pieza ${i}`).toBe(expected[i]!.soft);
+      expect(el.style.opacity).toBe("");
+    });
+    bare.unmount();
+    // En vuelo: la animación fija la opacidad de cada fotograma, así que la tenue vuela a 0.5 hasta desvanecerse.
+    const animate = installAnimate();
+    restores.push(animate.restore);
+    const { container } = render(<Confetti effectId={1_733_300_000_123} pieces={48} onDone={() => undefined} />);
+    const drawn = piecesOf(container);
+    for (const call of animate.calls) {
+      const i = drawn.indexOf(call.target as HTMLElement);
+      const frames = call.keyframes as Record<string, unknown>[];
+      const alpha = expected[i]!.soft ? 0.5 : 1;
+      expect(frames.slice(0, -1).map((f) => f.opacity)).toEqual([alpha, alpha]);
+      expect(frames.at(-1)?.opacity).toBe(0);
+    }
+  });
+
   it("la capa es fija, aria-hidden, sin eventos de puntero y lleva data-effect", () => {
     const { container } = render(<Confetti effectId={1} pieces={24} onDone={() => undefined} />);
     const layer = layerOf(container);

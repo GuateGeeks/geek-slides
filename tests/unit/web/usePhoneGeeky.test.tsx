@@ -593,4 +593,33 @@ describe("usePhoneGeeky", () => {
       Reflect.deleteProperty(document, "hidden");
     }
   });
+
+  it("sala de espera: el globo queda fijo en reposo (balloonHold) con la frase de entrada y después con la de cada toque; en las demás pantallas, no", () => {
+    const { hook, show, direction } = mount(input({ state: lobbyState() }));
+    expect(direction().balloonHold).toBe(true);
+    expect(linesOf("lobby")).toContain(direction().say);
+    // la señal termina y Geeky reposa: la frase de la sala sigue siendo la del globo
+    rest(60_000);
+    expect(direction().action).toBe("idle");
+    expect(direction().balloonHold).toBe(true);
+    expect(linesOf("lobby")).toContain(direction().say);
+    // un toque la sustituye, y esa también se queda
+    act(() => hook.result.current.emit({ type: "poked", count: 1, total: 1 }));
+    rest(60_000);
+    expect(direction().balloonHold).toBe(true);
+    expect(linesOf("poke")).toContain(direction().say);
+
+    // en vivo, al terminar y en las pantallas de héroe el globo vuelve a su vida de siempre
+    const others: Input[] = [
+      input(),
+      input({ state: withActivity() }),
+      input({ state: publicState({ status: "ended" }) }),
+      input({ state: null, connection: "connecting" }),
+      input({ state: null, errorCode: "SESSION_ENDED" }),
+    ];
+    for (const props of others) {
+      show(props);
+      expect(direction().balloonHold, props.state?.status ?? props.errorCode ?? props.connection).toBeUndefined();
+    }
+  });
 });

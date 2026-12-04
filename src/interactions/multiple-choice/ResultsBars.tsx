@@ -195,6 +195,7 @@ export function BarRow({
   labelClassName = "font-semibold",
   tags,
   tagsBelow = false,
+  inlineTags = false,
   count,
   pct,
   barClassName = "",
@@ -210,6 +211,11 @@ export function BarRow({
   tags?: ReactNode;
   /** Las etiquetas van siempre en su propia línea, bajo el rótulo y hasta el borde derecho (el quiz en teléfono y panel). */
   tagsBelow?: boolean;
+  /**
+   * Las etiquetas van dentro del elemento del rótulo sea cual sea su largo; si no caben, `flex-wrap` las baja en ese
+   * mismo elemento (el «✓ Correcta» del quiz, V-herramientas-19).
+   */
+  inlineTags?: boolean;
   count: number;
   pct: number;
   barClassName?: string;
@@ -219,8 +225,8 @@ export function BarRow({
   const look = lookOf(stage);
   // Con un rótulo corto la etiqueta va dentro de su elemento: a su lado si los dos caben en la línea («Sí, la creo ·
   // Más votada») y, si no, debajo (`flex-wrap`), sin estrechar el rótulo ni mover el conteo. Con uno largo va
-  // siempre en su propia línea.
-  const below = tagsBelow || label.length > INLINE_TAG_MAX_LABEL;
+  // siempre en su propia línea, salvo con `inlineTags`.
+  const below = tagsBelow || (!inlineTags && label.length > INLINE_TAG_MAX_LABEL);
   // Sin tecla no hay sangría: lo que iría bajo el rótulo ocupa todo el ancho.
   const underLabel = keycap ? "col-start-2 -col-end-1" : "col-span-full";
   return (

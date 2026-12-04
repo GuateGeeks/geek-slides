@@ -204,4 +204,20 @@ describe("QuickStatusRow", () => {
       expect(key(name).className).not.toMatch(/\b(slate|amber|red|emerald|violet|indigo)-[0-9]{2,3}\b|\b(bg|ring|text|border)-white\b|opacity/);
     }
   });
+
+  it("a menos de 380 px las tres teclas van en una sola fila de tres columnas iguales, sin bajar de 48 px de alto", () => {
+    render(row(2, 0));
+    const keys = NAMES.map(key);
+    const line = keys[0]!.parentElement!;
+    const lineClasses = line.className.split(" ");
+    // en pantallas anchas siguen fluyendo; por debajo de 380 px, rejilla de tres columnas iguales («Listo» no baja solo)
+    expect(lineClasses).toEqual(expect.arrayContaining(["flex", "flex-wrap", "max-[380px]:grid", "max-[380px]:grid-cols-3"]));
+    for (const k of keys) {
+      expect(k.parentElement).toBe(line);
+      const classes = k.className.split(" ");
+      // menos relleno lateral y texto en dos líneas si hace falta; el alto táctil no cambia
+      expect(classes).toEqual(expect.arrayContaining(["min-h-12", "max-[380px]:px-1.5", "max-[380px]:leading-[1.1]"]));
+      expect(k.className).not.toMatch(/max-\[380px\]:min-h-/);
+    }
+  });
 });

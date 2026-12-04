@@ -139,14 +139,28 @@ describe("TeamGallery", () => {
     const url = screen.getByText("https://canva.com/p");
     expect(url.closest("a")).toBeNull();
   });
-  it("cada tarjeta lleva la franja decorativa del color de su equipo, con contorno edge (V-herramientas-18)", () => {
-    render(<TeamGallery activity={act()} teams={teams} results={res([])} />);
-    const strips = screen.getAllByRole("listitem").map((card) => card.querySelector<HTMLElement>("[data-team-strip]")!);
-    expect(strips.every((strip) => strip.getAttribute("aria-hidden") === "true")).toBe(true);
-    expect(strips.every((strip) => galleryTokens(strip).includes("border-edge"))).toBe(true);
-    // Dos equipos, dos colores distintos.
-    expect(strips[0]!.style.backgroundColor).not.toBe("");
-    expect(strips[0]!.style.backgroundColor).not.toBe(strips[1]!.style.backgroundColor);
+  it("cada tarjeta abre con una banda llena del color de su equipo, con tinta y contorno edge, en las dos superficies", () => {
+    for (const stage of [false, true]) {
+      render(<TeamGallery stage={stage} activity={act()} teams={teams} results={res([])} />);
+      const cards = screen.getAllByRole("listitem");
+      const bands = cards.map((card) => card.querySelector<HTMLElement>("[data-team-band]")!);
+      for (const [i, band] of bands.entries()) {
+        // La banda es la cabecera de la tarjeta (su primer hijo) y lleva el nombre del equipo.
+        expect(cards[i]!.firstElementChild).toBe(band);
+        expect(band.textContent).toContain(`Equipo ${i + 1} · ${teams[i]!.name}`);
+        // Relleno del equipo con su tinta (spec 7.3: AA en los ocho) y, sobre fondo claro, contorno edge.
+        const swatch = document.createElement("div");
+        swatch.style.backgroundColor = teamColor(i).bg;
+        swatch.style.color = teamColor(i).fg;
+        expect(band.style.backgroundColor).toBe(swatch.style.backgroundColor);
+        expect(band.style.color).toBe(swatch.style.color);
+        expect(galleryTokens(band)).toEqual(expect.arrayContaining(["border-b-2", "border-edge"]));
+      }
+      // Dos equipos, dos colores distintos; ya no hay franja lateral.
+      expect(bands[0]!.style.backgroundColor).not.toBe(bands[1]!.style.backgroundColor);
+      expect(document.querySelector("[data-team-strip]")).toBeNull();
+      cleanup();
+    }
   });
   it("con stage: 8 tarjetas, un QR por entrega, sin enlaces ni «Abrir»", () => {
     const eight = Array.from({ length: 8 }, (_, i) => ({ id: `t${i + 1}`, name: `Eq${i + 1}`, mission: "m" }));
@@ -179,7 +193,7 @@ describe("TeamGallery", () => {
     const { container } = render(<TeamGallery activity={act()} teams={teams} results={{ type: "pin", respondents: 0, points: [] } as never} />);
     expect(container.innerHTML).toBe("");
   });
-  it("«Sin entrega todavía» en muted y sin opacity-60; la tecla del número es aria-hidden", () => {
+  it("«Sin entrega todavía» en muted y sin opacity-60; la tecla del número es aria-hidden e invertida sobre la banda", () => {
     for (const stage of [false, true]) {
       const { container } = render(
         <TeamGallery stage={stage} activity={act()} teams={teams} results={res([{ teamId: "t2", url: "https://canva.com/p", note: "" }])} />,
@@ -191,19 +205,21 @@ describe("TeamGallery", () => {
       expect(keys.map((k) => k.textContent)).toEqual(["1", "2"]);
       for (const [i, key] of keys.entries()) {
         expect(key.getAttribute("aria-hidden")).toBe("true");
-        expect(galleryTokens(key)).toEqual(expect.arrayContaining(["border-2", "border-edge"]));
+        // Sobre la banda del equipo, la tecla se invierte (como la opción elegida, spec 7.6): cuadro de tinta con la
+        // cifra en el color del equipo. Es el mismo par de la banda (tinta y relleno), así que conserva su contraste.
+        expect(galleryTokens(key)).toEqual(expect.arrayContaining(["border-2", "border-edge", "bg-ink"]));
         const swatch = document.createElement("div");
-        swatch.style.backgroundColor = teamColor(i).bg;
-        expect(key.style.backgroundColor).toBe(swatch.style.backgroundColor);
+        swatch.style.color = teamColor(i).bg;
+        expect(key.style.color).toBe(swatch.style.color);
       }
       // El nombre sigue entero en su propio elemento.
       expect(screen.getByText("Equipo 1 · Jade").textContent).toBe("Equipo 1 · Jade");
       cleanup();
     }
   });
-  it("tarjetas surface-2 con borde del tema; el enlace «Abrir» lleva el foco de contorno y objetivo de 44 px o más", () => {
+  it("tarjetas surface-2 con contorno edge (el relleno del equipo toca el borde: spec 7.3); el enlace «Abrir» lleva el foco de contorno y objetivo de 44 px o más", () => {
     render(<TeamGallery activity={act()} teams={teams} results={res([{ teamId: "t2", url: "https://canva.com/p", note: "" }])} />);
-    for (const card of screen.getAllByRole("listitem")) expect(galleryTokens(card)).toEqual(expect.arrayContaining(["bg-surface-2", "border-line"]));
+    for (const card of screen.getAllByRole("listitem")) expect(galleryTokens(card)).toEqual(expect.arrayContaining(["bg-surface-2", "border-edge", "overflow-hidden"]));
     const open = screen.getByRole("link", { name: /Abrir la entrega de Maíz/ });
     expect(galleryTokens(open)).toEqual(expect.arrayContaining(["focus-visible:focus-ring", "min-h-12"]));
     expect(open.className).not.toMatch(/ring-secondary|outline-none/);

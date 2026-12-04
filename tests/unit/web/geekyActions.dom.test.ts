@@ -247,6 +247,33 @@ describe("reposo pintado con Geeky Live real: las pupilas se ven", () => {
     expect(failures).toEqual([]);
   }, 30_000);
 
+  it("con movimiento reducido: al nacer, tras la pose quieta de cada acción de /join y la sala, y con cada ánimo, el reposo pintado tiene las pupilas a la vista", async () => {
+    const advance = fakeClock();
+    const failures: string[] = [];
+    for (const mood of ["neutral", "curious", "happy", "worried"] as const) {
+      for (const action of ["greet", "waving", "thinking", "shake", "failed", "nod", "giggle", "surprised"] as const) {
+        const { host, actor, controller } = await mountActor();
+        try {
+          controller.setGates({ visible: true, reduced: true });
+          controller.setMood(mood);
+          if (!pupilsVisible(host)) failures.push(`${mood}/al nacer: ${JSON.stringify(eyesOf(host))}`);
+          controller.perform({ action, at: Date.now(), ttlMs: 15_000 });
+          // la pose quieta de una acción única dura como mucho 2400 ms; un bucle (thinking) la guarda hasta el idle del director
+          advance(3000);
+          controller.perform({ action: "idle", at: Date.now(), ttlMs: 4000 });
+          advance(1000);
+          const state = actor.getState();
+          if (!state.paused || !state.reducedMotion || state.action !== "idle" || !pupilsVisible(host)) {
+            failures.push(`${mood}/${action}: ${JSON.stringify({ state, eyes: eyesOf(host) })}`);
+          }
+        } finally {
+          controller.dispose();
+        }
+      }
+    }
+    expect(failures).toEqual([]);
+  }, 30_000);
+
   it("el parpadeo dentro del que se reposa no queda pintado ni a medias: tras asentar y tras un parpadeo de ambiente, ojos abiertos", async () => {
     const advance = fakeClock();
     const { host, actor, controller } = await mountActor();

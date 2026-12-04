@@ -79,7 +79,13 @@ export function JoinPage() {
     // a 2rem del borde superior y centrado, donde lo deja el splash. En pantallas anchas los puntos se apagan
     // hacia los lados para no cortarse en el borde de la columna.
     <div className={`board board--top -mx-4 -mt-6 px-4 pb-2 sm:[--board-mask:radial-gradient(ellipse_60%_24rem_at_50%_0,black,transparent)] ${short ? "pt-6" : "pt-8"}`}>
-      {short ? null : (
+      {short ? (
+        // Teléfono bajo (o tras un error): un solo bloque, el lila, asoma por el borde derecho a la altura del rótulo
+        // «Geek Slides», que deja libre ese lado. El disco se oculta: quedaría detrás de Geeky, que en fila va a la izquierda.
+        <div className="absolute inset-x-0 top-1 h-[11rem] sm:hidden [&_[data-block]:nth-child(2)]:hidden">
+          <Scenery variant="phone-ended" />
+        </div>
+      ) : (
         // Escenografía detrás del héroe grande (la primera pantalla también promete color): dos bloques quietos que
         // salen por los bordes, junto a Geeky y por encima del título, nunca bajo un texto ni un campo. Anclada al
         // tablero, subida 2.5rem respecto a la pantalla final (que usa las mismas medidas). Sin ella en pantalla ancha.

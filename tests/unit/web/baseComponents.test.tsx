@@ -128,7 +128,7 @@ describe("componentes base", () => {
   });
 
   it("Scenery: aria-hidden, sin texto, sin eventos de puntero, como mucho 3 bloques", () => {
-    const variants = ["phone-lobby", "phone-ended", "projector-qr", "projector-ended"] as const;
+    const variants = ["phone-lobby", "phone-ended", "phone-ended-foot", "projector-qr", "projector-ended"] as const;
     for (const variant of variants) {
       const { container, unmount } = render(
         <div className="relative isolate">
@@ -144,8 +144,9 @@ describe("componentes base", () => {
       const blocks = [...layer.querySelectorAll<HTMLElement>("[data-block]")];
       const bits = layer.querySelectorAll("[data-bit]");
       expect(blocks.length).toBeLessThanOrEqual(3);
-      expect(blocks).toHaveLength(2);
-      expect(bits).toHaveLength(variant === "phone-lobby" ? 3 : 0);
+      // El pie de la pantalla final es el tercer bloque de esa pantalla (los otros dos son `phone-ended`).
+      expect(blocks).toHaveLength(variant === "phone-ended-foot" ? 1 : 2);
+      expect(bits).toHaveLength(variant === "phone-lobby" ? 3 : variant === "phone-ended-foot" ? 2 : 0);
       for (const block of blocks) {
         // Color plano de token con contorno edge, inclinado entre −9° y +6°.
         for (const c of ["absolute", "border-(length:--stroke)", "border-edge"]) expect(classes(block)).toContain(c);

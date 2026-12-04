@@ -1219,7 +1219,7 @@ describe("ControlPage", () => {
       }
     });
 
-    it("con resultados privados, en laptop van en dos columnas: actividad y resultados a la izquierda; notas y casillas a la derecha", () => {
+    it("con resultados privados, en laptop van en dos columnas: sin moderación, actividad (con sus casillas) a la izquierda y resultados y notas a la derecha", () => {
       const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
       /** La columna de la rejilla de dos columnas (`data-split`) que contiene `el`. */
       const columnOf = (el: Element) => {
@@ -1240,25 +1240,29 @@ describe("ControlPage", () => {
       const results = screen.getByRole("region", { name: "Resultados (privados)" });
       const notes = screen.getByRole("region", { name: "Notas privadas" });
       const toggle = screen.getByRole("checkbox", { name: "Resultados en vivo en el proyector" });
-      // Las notas (el guion de ese momento) quedan junto a los votos, no debajo: las dos cosas entran en la primera pantalla.
-      expect(columnOf(activity)).toBe(columnOf(results));
-      expect(columnOf(notes)).toBe(columnOf(toggle));
-      expect(columnOf(notes)).not.toBe(columnOf(results));
-      expect(follows(activity, results)).toBe(true);
-      expect(follows(notes, toggle)).toBe(true);
-      // Las casillas salen de la tarjeta: entre las teclas de la actividad y los resultados no queda nada.
-      expect(activity.contains(toggle)).toBe(false);
-      // En pantalla estrecha conservan su puesto: las notas tras la isla y las casillas con la actividad.
+      // Sin moderación, los votos encabezan la columna derecha, a la altura de la tarjeta de actividad: a 1440 × 900 la
+      // tarjeta de resultados entera entra en la primera pantalla (antes empezaba bajo la actividad y se cortaba en el
+      // pliegue). Las notas (el guion de ese momento) van justo debajo, en la misma columna.
+      expect(columnOf(results)).toBe(columnOf(notes));
+      expect(columnOf(activity)).not.toBe(columnOf(results));
+      expect(follows(results, notes)).toBe(true);
+      // Las casillas vuelven a la tarjeta de actividad, como sin resultados: la columna izquierda no queda corta.
+      expect(activity.contains(toggle)).toBe(true);
+      expect(columnOf(toggle)).toBe(columnOf(activity));
+      // En pantalla estrecha conservan su puesto: las notas tras la isla, las casillas con la actividad y los
+      // resultados tras el lateral.
       expect(notes.className.split(" ")).toContain("order-2");
       expect(toggle.closest("[class~='order-3']")).toBeTruthy();
+      expect(results.className.split(" ")).toContain("order-9");
       cleanup();
 
-      // Sin notas, la columna derecha lleva solo las casillas.
+      // Sin notas, la columna derecha lleva solo los resultados; las casillas siguen en la tarjeta.
       versionHook = { version: { title: "Demo", slides }, error: null, retry: retryVersion };
       show({ ...openActivity, activityPhase: "open" });
       setup();
       expect(screen.queryByRole("region", { name: "Notas privadas" })).toBeNull();
       expect(columnOf(screen.getByRole("checkbox", { name: "Reacciones en el proyector" }))).not.toBe(columnOf(screen.getByRole("region", { name: "Resultados (privados)" })));
+      expect(screen.getByRole("region", { name: "Opción múltiple" }).contains(screen.getByRole("checkbox", { name: "Reacciones en el proyector" }))).toBe(true);
       cleanup();
 
       // Nube de palabras con muchas palabras pendientes: aprobar es la tarea en vivo. La moderación va justo tras la
@@ -1281,6 +1285,10 @@ describe("ControlPage", () => {
       expect(columnOf(cloudResults)).toBe(columnOf(moderation));
       expect(columnOf(cloudActivity)).toBe(columnOf(moderation));
       expect(columnOf(cloudNotes)).not.toBe(columnOf(moderation));
+      // Con moderación las casillas siguen fuera de la tarjeta (junto a las notas): la lista queda justo tras las teclas.
+      const cloudToggle = screen.getByRole("checkbox", { name: "Reacciones en el proyector" });
+      expect(cloudActivity.contains(cloudToggle)).toBe(false);
+      expect(columnOf(cloudToggle)).toBe(columnOf(cloudNotes));
       // En laptop la lista de la moderación tiene alto acotado y se desplaza dentro.
       const scroll = moderation.querySelector("[data-moderation-scroll]")!;
       expect(scroll.className.split(" ")).toEqual(expect.arrayContaining(["lg:max-h-[24rem]", "lg:overflow-y-auto"]));
