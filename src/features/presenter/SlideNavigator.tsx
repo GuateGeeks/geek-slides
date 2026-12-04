@@ -37,7 +37,7 @@ export function SlideNavigator({
 
   return (
     <nav aria-label="Slides">
-      <ol ref={listRef} className="grid max-h-[26rem] gap-1 overflow-y-auto overscroll-contain rounded-lg border border-slate-300 bg-white p-1">
+      <ol ref={listRef} className="grid max-h-[26rem] gap-1.5 overflow-y-auto overscroll-contain rounded-key border-(length:--stroke-quiet) border-line bg-surface p-1.5">
         {ordered.map((slide, i) => {
           const current = slide.id === currentSlideId;
           const badge = badgeOf(slide);
@@ -50,8 +50,10 @@ export function SlideNavigator({
                 onClick={() => {
                   if (!current) onNavigate(slide.id);
                 }}
-                className={`grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-md px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary disabled:cursor-not-allowed ${
-                  current ? "bg-ink text-fg" : "text-ink hover:bg-slate-100 disabled:hover:bg-transparent"
+                // El contorno de foco mide 6 px hacia fuera: cabe en el margen de la lista y en la separación entre filas,
+                // y `scroll-my` deja ese sitio cuando el foco desplaza la lista (que recorta lo que sobresale).
+                className={`grid min-h-11 w-full scroll-my-2 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-lg px-3 py-2 text-left focus-visible:focus-ring disabled:cursor-not-allowed ${
+                  current ? "bg-inverse text-on-inverse" : "text-fg hover:bg-surface-2 disabled:hover:bg-transparent"
                 }`}
               >
                 <span className="grid min-w-0 gap-0.5">
@@ -59,15 +61,15 @@ export function SlideNavigator({
                   <span className="break-words font-semibold leading-snug">
                     {i + 1}. {slide.title}
                   </span>
-                  {slide.kicker && <span className={`order-first truncate text-xs font-semibold ${current ? "text-primary" : "text-slate-600"}`}>{slide.kicker}</span>}
+                  {slide.kicker && <span className={`order-first truncate text-xs font-semibold ${current ? "text-on-inverse" : "text-muted"}`}>{slide.kicker}</span>}
                   {badge && (
-                    <span className={`justify-self-start rounded border px-1.5 text-xs font-semibold ${current ? "border-fg/40 text-fg" : "border-slate-300 bg-slate-50 text-slate-700"}`}>
+                    <span className={`justify-self-start rounded-md border px-1.5 text-xs font-semibold ${current ? "border-on-inverse text-on-inverse" : "border-line bg-surface-2 text-fg"}`}>
                       {badge}
                     </span>
                   )}
                 </span>
                 {slide.plannedMinute !== undefined && (
-                  <span className={`numerals pt-0.5 text-sm ${current ? "text-muted" : "text-slate-600"}`}>min {slide.plannedMinute}</span>
+                  <span className={`numerals pt-0.5 text-sm ${current ? "text-on-inverse" : "text-muted"}`}>min {slide.plannedMinute}</span>
                 )}
               </button>
             </li>

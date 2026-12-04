@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
-import { aggregate, isModerated, neighborSlideId, orderSlides, type PublicState, type QuizConfig, type Slide } from "@geek-slides/shared";
-import { Button } from "../../components/Button";
+import { aggregate, isModerated, neighborSlideId, orderSlides, type PublicState, type QuizConfig, type SessionStatus, type Slide } from "@geek-slides/shared";
+import { Button, buttonClasses } from "../../components/Button";
+import { Card } from "../../components/Card";
+import { Chip } from "../../components/Chip";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { QrCode } from "../../components/QrCode";
+import { Ribbon } from "../../components/Ribbon";
 import { RoomClock } from "../../components/RoomClock";
 import { callFunction } from "../../lib/callFunction";
 import { AppError } from "../../lib/errors";
@@ -13,24 +16,32 @@ import { TYPE_LABEL } from "../../interactions/typeLabels";
 import { usePublicState } from "../sessions/usePublicState";
 import { useSessionDoc } from "../sessions/useSessionDoc";
 import { useVersion } from "../sessions/useVersion";
+import { ConnectedCount } from "./ConnectedCount";
+import { clearLiveNodes } from "./liveCleanup";
 import { ModerationPanel } from "./ModerationPanel";
+import { MomentsControls } from "./MomentsControls";
 import { PaceClock } from "./PaceClock";
+import { QuickStatusCounts } from "./QuickStatusCounts";
 import { ScoreboardPreview } from "./ScoreboardPreview";
 import { SlideNavigator } from "./SlideNavigator";
 import { TeamsCard } from "./TeamsCard";
 import { TimerControls } from "./TimerControls";
-import { usePresenceCount } from "./usePresenceCount";
 import { useResponses } from "./useResponses";
 
 type Params = Record<string, unknown>;
 
-const LINK_CLASS =
-  "inline-flex min-h-11 items-center rounded-lg border border-slate-400 bg-white px-4 py-2 font-semibold text-ink hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary";
+/** Un enlace con aspecto de tecla quieta («Abrir proyector», «Ver reporte»). */
+const LINK_CLASS = buttonClasses("ghost");
+/** Título de tarjeta o de tramo lateral: Bricolage 800 algo condensada (spec 7.2). */
+const CARD_TITLE = "font-display leading-[1.1] font-extrabold font-stretch-[88%]";
+/** Casilla nativa con el color de la marca (spec 11.3). */
+const CHECKBOX = "size-6 shrink-0 accent-secondary focus-visible:focus-ring";
+const TOGGLE = "flex min-h-11 items-center gap-3 font-medium has-[:disabled]:text-muted";
 
-const STATUS: Record<PublicState["status"], { label: string; cls: string }> = {
-  lobby: { label: "Sala de espera", cls: "border-slate-400 bg-white text-slate-700" },
-  live: { label: "En vivo", cls: "border-emerald-700 bg-emerald-50 text-emerald-900" },
-  ended: { label: "Finalizada", cls: "border-slate-400 bg-slate-100 text-slate-700" },
+const STATUS: Record<SessionStatus, { label: string; tone: "quiet" | "success" | "inverse" }> = {
+  lobby: { label: "Sala de espera", tone: "quiet" },
+  live: { label: "En vivo", tone: "success" },
+  ended: { label: "Finalizada", tone: "inverse" },
 };
 
 const MODERATION_HEADING: Record<string, string> = {
@@ -47,13 +58,19 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || (editable !== null && editable.getAttribute("contenteditable") !== "false");
 }
 
+/** Borra lo efímero de RTDB (estado rápido, reacciones y aplausos) como mucho una vez por sesión. No espera ni falla. */
+function cleanLiveOnce(cleaned: { current: string | null }, sessionId: string) {
+  if (cleaned.current === sessionId) return;
+  cleaned.current = sessionId;
+  clearLiveNodes(sessionId);
+}
+
 export function ControlPage() {
   const { sessionId = "" } = useParams();
   const { state, error, retry, apply } = usePublicState(sessionId);
   const { session, loaded: sessionLoaded, error: sessionError, retry: retrySession } = useSessionDoc(sessionId);
   const { version, error: versionError, retry: retryVersion } = useVersion(session?.presentationId, session?.versionId);
   const { records, error: responsesError, retry: retryResponses } = useResponses(sessionId, state?.activityId ?? null);
-  const connected = usePresenceCount(sessionId);
   const [pending, setPending] = useState(false);
   // La ref corta un segundo envío (doble clic, flecha repetida) antes de que el estado se renderice.
   const busy = useRef(false);
@@ -64,6 +81,20 @@ export function ControlPage() {
   useEffect(() => {
     setFailure(null);
   }, [revision]);
+
+  // Limpieza final (spec 10.9): al terminar la sesión se borra lo efímero de RTDB (estado rápido, reacciones y
+  // aplausos), sin esperar y una sola vez por sesión. Dos disparadores: ver que el estado pasa a «ended» desde la
+  // sala de espera o desde el vivo (otra pestaña pudo finalizarla), y el éxito del comando `end` desde este panel,
+  // que puede llegar antes que la instantánea. Cargar una sesión ya finalizada no limpia: la primera instantánea
+  // no tiene estado anterior con el que compararse.
+  const cleaned = useRef<string | null>(null);
+  const status = state?.status;
+  const seen = useRef<{ sessionId: string; status: SessionStatus | undefined }>({ sessionId, status: undefined });
+  useEffect(() => {
+    const previous = seen.current.sessionId === sessionId ? seen.current.status : undefined;
+    seen.current = { sessionId, status };
+    if (status === "ended" && (previous === "lobby" || previous === "live")) cleanLiveOnce(cleaned, sessionId);
+  }, [sessionId, status]);
 
   async function run(command: string, params: Params = {}) {
     if (busy.current || !state) return;
@@ -79,6 +110,7 @@ export function ControlPage() {
       });
       // La respuesta puede llegar antes que el snapshot de Firestore: se aplica ya para no reutilizar una revisión vieja.
       if (res?.publicState) apply(res.publicState);
+      if (command === "end") cleanLiveOnce(cleaned, sessionId);
     } catch (err) {
       setFailure((err instanceof AppError ? err : new AppError("UNAVAILABLE")).message);
     } finally {
@@ -95,7 +127,6 @@ export function ControlPage() {
   const slides: Slide[] = version?.slides ?? [];
   const ordered = orderSlides(slides);
   const teams = version?.settings?.teams ?? null;
-  const status = state?.status;
   const live = status === "live";
   const current = state?.currentSlideId ? slides.find((s) => s.id === state.currentSlideId) ?? null : null;
   const currentIndex = current ? ordered.findIndex((s) => s.id === current.id) : -1;
@@ -140,15 +171,22 @@ export function ControlPage() {
   const hasActivity = live && !!state?.activityId;
   const off = pending;
   const showActivityControls = !!interaction || !!state?.activityId;
+  // Jerarquía de la tarjeta de actividad (spec 11.3): solo la acción siguiente es primaria. Abierta, toca cerrar;
+  // cerrada y sin publicar, toca abrir si nadie ha respondido y publicar si ya hay respuestas; con los resultados
+  // publicados lo siguiente es «Siguiente», que ya es la tecla primaria de la isla.
+  const activityOpen = state?.activityPhase === "open";
+  const nextIsPublish = !activityOpen && state?.resultsVisible === false && records.length > 0;
+  const nextIsOpen = !activityOpen && state?.resultsVisible === false && records.length === 0;
+  const reactionsOn = state?.reactionsEnabled ?? true;
   const teamsFormed = (session?.teamsFormed ?? false) || (state?.teams ?? null) !== null;
 
   return (
     <section className="grid gap-5" aria-label="Panel del presentador">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <h1 className="min-w-0 flex-1 basis-64 break-words font-display text-2xl font-bold leading-tight">{version?.title ?? "Panel del presentador"}</h1>
+        <h1 className={`min-w-0 flex-1 basis-64 break-words text-2xl text-balance sm:text-3xl ${CARD_TITLE}`}>{version?.title ?? "Panel del presentador"}</h1>
         {state && (
           <>
-            <p className={`rounded-full border px-3 py-1 text-sm font-semibold ${STATUS[state.status].cls}`}>{STATUS[state.status].label}</p>
+            <Chip tone={STATUS[state.status].tone}>{STATUS[state.status].label}</Chip>
             <div className="flex flex-wrap gap-2">
               <a href={`/present/${sessionId}`} target="_blank" rel="noreferrer" className={LINK_CLASS}>
                 Abrir proyector
@@ -189,40 +227,47 @@ export function ControlPage() {
         <p role="status">Conectando…</p>
       ) : (
         // En pantalla estrecha las dos columnas se funden (display: contents) y `order` pone primero los controles:
-        // slide y navegación, actividad, ritmo y cronómetro; después moderación, resultados, lista, equipos y código.
+        // slide y navegación, actividad, ritmo, cronómetro, momentos y estado de la sala; después moderación,
+        // resultados, lista, equipos y código.
         <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="contents lg:grid lg:min-w-0 lg:content-start lg:gap-5">
-            {/* Lo que ve la sala: mismo fondo que el proyector. */}
-            <section aria-labelledby="now-heading" className="theme-dark order-1 grid gap-4 rounded-2xl bg-ink p-5 text-fg sm:p-6 lg:order-none">
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 id="now-heading" className="text-sm font-semibold text-muted">
-                  Slide actual
-                </h2>
-                {currentIndex >= 0 && (
-                  <p className="numerals text-muted">
-                    <span className="font-bold text-fg">{currentIndex + 1}</span> de {ordered.length}
-                  </p>
+            {/* Lo que ve la sala: una isla con los tokens del escenario, sobre el mismo tablero que el proyector. */}
+            <section aria-labelledby="now-heading" className="theme-dark order-1 grid gap-4 rounded-card bg-canvas p-5 text-fg sm:p-6 lg:order-none">
+              {/* En un slide con límite de tiempo la fila reserva el alto de la ficha del reloj: al abrir la actividad
+                  nada baja bajo el dedo. */}
+              <div className={`flex items-center justify-between gap-3 ${interaction?.timeLimitSeconds != null ? "min-h-16" : ""}`.trim()}>
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <h2 id="now-heading" className="text-sm font-semibold text-muted">
+                    Slide actual
+                  </h2>
+                  {currentIndex >= 0 && (
+                    <p className="numerals text-muted">
+                      <span className="font-bold text-fg">{currentIndex + 1}</span> de {ordered.length}
+                    </p>
+                  )}
+                </div>
+                {/* El reloj que ve la sala: la cuenta atrás de una actividad con límite o el cronómetro (misma regla que el proyector).
+                    La ficha la pone quien aloja el reloj (spec 8.4) y solo se pinta en el estado `ok`, cuando el reloj dibuja
+                    nada más que la cifra: en los demás estados él mismo es la pastilla y la ficha sobraría alrededor. */}
+                {live && (state.activityEndsAtMs ?? null) !== null && (
+                  <div className="inline-flex shrink-0 rounded-[0.775rem] border-(length:--stroke-quiet) border-transparent has-[[data-state=ok]]:border-line-strong has-[[data-state=ok]]:bg-surface-2">
+                    <RoomClock timer={state.timer ?? null} activityEndsAtMs={state.activityEndsAtMs ?? null} labelled />
+                  </div>
                 )}
               </div>
-              {/* El reloj que ve la sala: la cuenta atrás de una actividad con límite o el cronómetro (misma regla que el proyector). */}
-              {live && (state.activityEndsAtMs ?? null) !== null && (
-                <div className="justify-self-start">
-                  <RoomClock timer={state.timer ?? null} activityEndsAtMs={state.activityEndsAtMs ?? null} labelled />
-                </div>
-              )}
               {current ? (
-                <div className="grid gap-1">
-                  {current.kicker && <p className="font-semibold text-primary">{current.kicker}</p>}
-                  <p className="break-words font-display text-3xl font-bold leading-tight sm:text-4xl">{current.title}</p>
+                <div className="grid gap-2.5">
+                  {current.kicker && <Ribbon>{current.kicker}</Ribbon>}
+                  <p className={`break-words text-3xl text-balance sm:text-4xl ${CARD_TITLE}`}>{current.title}</p>
                 </div>
               ) : (
-                <p className="font-display text-3xl font-bold leading-tight">{status === "lobby" ? "La sesión aún no empieza" : "—"}</p>
+                <p className={`text-3xl ${CARD_TITLE}`}>{status === "lobby" ? "La sesión aún no empieza" : "—"}</p>
               )}
-              <p className="border-t border-line pt-3 text-muted">
+              <p className="border-t-(length:--stroke-quiet) border-line pt-3 text-muted">
                 Siguiente slide:{" "}
                 {next ? <span className="break-words font-semibold text-fg">{next.title}</span> : <span>No hay más slides</span>}
               </p>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
                 {canStart && (
                   <Button size="lg" disabled={off} onClick={() => void run("start")}>
                     Iniciar
@@ -239,105 +284,122 @@ export function ControlPage() {
             </section>
 
             {current?.notes && (
-              <section aria-labelledby="notes-heading" className="order-2 grid gap-1 rounded-2xl border border-amber-300 bg-amber-50 p-5 lg:order-none">
-                <h2 id="notes-heading" className="text-sm font-semibold text-amber-900">
+              <section aria-labelledby="notes-heading" className="order-2 grid gap-1 rounded-card border-(length:--stroke-quiet) border-warning bg-surface-2 p-5 lg:order-none">
+                <h2 id="notes-heading" className="text-sm font-bold text-warning-fg">
                   Notas privadas
                 </h2>
                 <p className="whitespace-pre-wrap text-lg leading-relaxed">{current.notes}</p>
               </section>
             )}
 
-            <section aria-labelledby="activity-heading" className="order-3 grid gap-4 rounded-2xl border border-slate-300 bg-white p-5 lg:order-none">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h2 id="activity-heading" className="font-display text-xl font-bold">
-                  {interaction ? TYPE_LABEL[interaction.type] : current?.scoreboard ? "Tabla de puntos" : "Actividad"}
-                </h2>
-                <p className="numerals font-semibold text-slate-700">{responsesError ? "Respuestas: no disponible" : `Respuestas: ${records.length}`}</p>
-              </div>
-              {interaction ? (
-                <p className="break-words text-lg">{interaction.prompt}</p>
-              ) : (
-                !current?.scoreboard && <p className="text-slate-600">Este slide no tiene actividad.</p>
-              )}
-              {showActivityControls && (
-                <div className="flex flex-wrap gap-2">
-                  {state.activityPhase === "open" ? (
-                    <Button disabled={off || !hasActivity} onClick={() => void run("closeActivity")}>
-                      Cerrar actividad
-                    </Button>
-                  ) : (
-                    <Button disabled={off || !hasActivity} onClick={() => void run("openActivity")}>
-                      Abrir actividad
-                    </Button>
-                  )}
-                  {state.resultsVisible ? (
-                    <Button variant="ghost" disabled={off || !hasActivity} onClick={() => void run("hideResults")}>
-                      Ocultar resultados
-                    </Button>
-                  ) : (
-                    <Button variant="ghost" disabled={off || !hasActivity} onClick={() => void run("publishResults")}>
-                      Publicar resultados
-                    </Button>
-                  )}
-                  {state.resultsVisible && (
-                    <Button variant="ghost" disabled={off || !hasActivity} onClick={() => void run("refreshResults")}>
-                      Actualizar resultados
-                    </Button>
-                  )}
+            <section aria-labelledby="activity-heading" className="order-3 lg:order-none">
+              <Card className="grid gap-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <h2 id="activity-heading" className={`text-xl ${CARD_TITLE}`}>
+                    {interaction ? TYPE_LABEL[interaction.type] : current?.scoreboard ? "Tabla de puntos" : "Actividad"}
+                  </h2>
+                  <p className="numerals font-semibold">{responsesError ? "Respuestas: no disponible" : `Respuestas: ${records.length}`}</p>
                 </div>
-              )}
-              {current?.scoreboard && (
-                <Button disabled={off || !live} onClick={() => void run("refreshResults")} className="justify-self-start">
-                  Actualizar tabla
-                </Button>
-              )}
-              <div className="grid gap-1 border-t border-slate-200 pt-3">
-                <label className="flex min-h-11 items-center gap-3 font-medium">
-                  <input
-                    type="checkbox"
-                    className="size-6 accent-secondary"
-                    checked={state.liveResults}
-                    disabled={off || !canEnd}
-                    onChange={() => void run("setLiveResults", { enabled: !state.liveResults })}
-                  />
-                  Resultados en vivo en el proyector
-                </label>
-                {moderated && (
-                  <label className="flex min-h-11 items-center gap-3 font-medium">
+                {interaction ? (
+                  <p className="break-words text-lg">{interaction.prompt}</p>
+                ) : (
+                  !current?.scoreboard && <p className="text-muted">Este slide no tiene actividad.</p>
+                )}
+                {showActivityControls && (
+                  <div className="flex flex-wrap gap-2">
+                    {activityOpen ? (
+                      <Button disabled={off || !hasActivity} onClick={() => void run("closeActivity")}>
+                        Cerrar actividad
+                      </Button>
+                    ) : (
+                      <Button variant={nextIsOpen ? "primary" : "ghost"} disabled={off || !hasActivity} onClick={() => void run("openActivity")}>
+                        Abrir actividad
+                      </Button>
+                    )}
+                    {state.resultsVisible ? (
+                      <Button variant="ghost" disabled={off || !hasActivity} onClick={() => void run("hideResults")}>
+                        Ocultar resultados
+                      </Button>
+                    ) : (
+                      <Button variant={nextIsPublish ? "primary" : "ghost"} disabled={off || !hasActivity} onClick={() => void run("publishResults")}>
+                        Publicar resultados
+                      </Button>
+                    )}
+                    {state.resultsVisible && (
+                      <Button variant="ghost" disabled={off || !hasActivity} onClick={() => void run("refreshResults")}>
+                        Actualizar resultados
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {current?.scoreboard && (
+                  <Button disabled={off || !live} onClick={() => void run("refreshResults")} className="justify-self-start">
+                    Actualizar tabla
+                  </Button>
+                )}
+                <div className="grid gap-1 border-t-(length:--stroke-quiet) border-line pt-3">
+                  <label className={TOGGLE}>
                     <input
                       type="checkbox"
-                      className="size-6 accent-secondary"
-                      checked={session?.autoApproveText === true}
+                      className={CHECKBOX}
+                      checked={state.liveResults}
                       disabled={off || !canEnd}
-                      onChange={() => void run("setAutoApprove", { enabled: session?.autoApproveText !== true })}
+                      onChange={() => void run("setLiveResults", { enabled: !state.liveResults })}
                     />
-                    Aprobar textos automáticamente
+                    Resultados en vivo en el proyector
                   </label>
-                )}
-              </div>
+                  {/* Vale en la sala de espera y en vivo (spec 10.1). Un estado público anterior no trae el campo: encendidas. */}
+                  <label className={TOGGLE}>
+                    <input
+                      type="checkbox"
+                      className={CHECKBOX}
+                      checked={reactionsOn}
+                      disabled={off || !canEnd}
+                      onChange={() => void run("setReactions", { enabled: !reactionsOn })}
+                    />
+                    Reacciones en el proyector
+                  </label>
+                  {moderated && (
+                    <label className={TOGGLE}>
+                      <input
+                        type="checkbox"
+                        className={CHECKBOX}
+                        checked={session?.autoApproveText === true}
+                        disabled={off || !canEnd}
+                        onChange={() => void run("setAutoApprove", { enabled: session?.autoApproveText !== true })}
+                      />
+                      Aprobar textos automáticamente
+                    </label>
+                  )}
+                </div>
+              </Card>
             </section>
 
             {moderated && interaction && state.activity && (
-              <section aria-labelledby="moderation-heading" className="order-6 grid gap-3 rounded-2xl border border-slate-300 bg-white p-5 lg:order-none">
-                <h2 id="moderation-heading" className="font-display text-xl font-bold">
-                  {MODERATION_HEADING[interaction.type] ?? "Textos recibidos"}
-                </h2>
-                <ModerationPanel
-                  sessionId={sessionId}
-                  records={records}
-                  teams={interaction.type === "team-link" ? teams : null}
-                  onApplied={(ps) => ps && apply(ps)}
-                />
+              <section aria-labelledby="moderation-heading" className="order-8 lg:order-none">
+                <Card className="grid gap-3">
+                  <h2 id="moderation-heading" className={`text-xl ${CARD_TITLE}`}>
+                    {MODERATION_HEADING[interaction.type] ?? "Textos recibidos"}
+                  </h2>
+                  <ModerationPanel
+                    sessionId={sessionId}
+                    records={records}
+                    teams={interaction.type === "team-link" ? teams : null}
+                    onApplied={(ps) => ps && apply(ps)}
+                  />
+                </Card>
               </section>
             )}
 
             {interaction?.type !== "free-text" && privateResults && Results && state.activity && (
-              <section aria-labelledby="private-heading" className="order-7 grid gap-3 rounded-2xl border border-slate-300 bg-white p-5 lg:order-none">
-                <h2 id="private-heading" className="font-display text-xl font-bold">
-                  Resultados (privados)
-                </h2>
-                {correctLabel !== null && <p className="font-semibold">Respuesta correcta: {correctLabel}</p>}
-                <Results results={privateResults} activity={state.activity} teams={teams} />
+              <section aria-labelledby="private-heading" className="order-9 lg:order-none">
+                <Card className="grid gap-3">
+                  <h2 id="private-heading" className={`text-xl ${CARD_TITLE}`}>
+                    Resultados (privados)
+                  </h2>
+                  {correctLabel !== null && <p className="font-semibold">Respuesta correcta: {correctLabel}</p>}
+                  <Results results={privateResults} activity={state.activity} teams={teams} />
+                </Card>
               </section>
             )}
 
@@ -355,7 +417,7 @@ export function ControlPage() {
           </div>
 
           {/* En laptop la columna lateral queda fija a la vista: cronómetro y lista siempre a mano al moderar. */}
-          <aside className="contents lg:sticky lg:top-4 lg:grid lg:max-h-[calc(100vh-2rem)] lg:content-start lg:overflow-y-auto lg:rounded-2xl lg:border lg:border-slate-300 lg:bg-white">
+          <aside className="contents lg:sticky lg:top-4 lg:grid lg:max-h-[calc(100vh-2rem)] lg:content-start lg:overflow-y-auto lg:rounded-card lg:border-(length:--stroke-quiet) lg:border-line lg:bg-surface">
             {(status === "lobby" || (live && (session?.startedAtMs ?? null) !== null)) && (
               <SidePart title="Ritmo" order="order-4">
                 <PaceClock status={status} startedAtMs={session?.startedAtMs ?? null} plannedMinute={current?.plannedMinute ?? null} />
@@ -372,11 +434,36 @@ export function ControlPage() {
                 />
               </SidePart>
             )}
-            <SidePart title="Slides" order="order-8">
+            {/* Solo en vivo (spec 10.1): en la sala de espera todos sus botones estarían deshabilitados y al terminar no hacen nada. */}
+            {live && (
+              <SidePart title="Momentos" order="order-6">
+                <MomentsControls
+                  cheer={state.cheer ?? null}
+                  status={state.status}
+                  activityPhase={state.activityPhase}
+                  pending={off}
+                  run={(command, params) => void run(command, params)}
+                />
+              </SidePart>
+            )}
+            {live && (
+              <SidePart title="Estado de la sala" order="order-7">
+                {/* «Limpiar» borra en RTDB, no pasa por `run`: sus fallos van al mismo aviso que los de los comandos. */}
+                <QuickStatusCounts
+                  sessionId={sessionId}
+                  h={state.horizontalIndex}
+                  v={state.verticalIndex}
+                  disabled={off}
+                  onStart={() => setFailure(null)}
+                  onError={setFailure}
+                />
+              </SidePart>
+            )}
+            <SidePart title="Slides" order="order-10">
               <SlideNavigator slides={slides} currentSlideId={state.currentSlideId} disabled={off || !live} onNavigate={(id) => void run("navigate", { targetSlideId: id })} />
             </SidePart>
             {teams && teams.length > 0 && (
-              <SidePart title="Equipos" order="order-9">
+              <SidePart title="Equipos" order="order-11">
                 <TeamsCard
                   sessionId={sessionId}
                   expectedRevision={state.revision}
@@ -389,20 +476,21 @@ export function ControlPage() {
                 />
               </SidePart>
             )}
-            <SidePart title={status === "ended" ? "Sesión" : "Código para unirse"} order="order-10">
+            <SidePart title={status === "ended" ? "Sesión" : "Código para unirse"} order="order-12">
               {status === "ended" ? (
                 <p className="text-xl font-bold">Sesión finalizada</p>
               ) : (
                 session && (
                   <div className="grid justify-items-start gap-3">
-                    <p className="numerals text-4xl font-bold tracking-[0.2em]" aria-label="Código de la sesión">
+                    {/* El código va en Atkinson 800 (spec 7.2): su cero con barra no se confunde con la «O». */}
+                    <p className="font-sans text-4xl font-extrabold tracking-[0.2em]" aria-label="Código de la sesión">
                       {session.joinCode}
                     </p>
                     <QrCode value={joinUrl(session.joinCode)} label={`Código QR para unirse: ${joinUrl(session.joinCode)}`} size={168} />
                   </div>
                 )
               )}
-              <p className="numerals font-semibold">Conectados (aprox.): {connected}</p>
+              <ConnectedCount sessionId={sessionId} />
             </SidePart>
           </aside>
         </div>
@@ -414,8 +502,8 @@ export function ControlPage() {
 function SidePart({ title, order, children }: { title: string; order: string; children: ReactNode }) {
   // Tarjeta propia en pantalla estrecha; en laptop, un tramo de la columna lateral.
   return (
-    <section className={`${order} grid gap-3 rounded-2xl border border-slate-300 bg-white p-4 lg:order-none lg:rounded-none lg:border-x-0 lg:border-t-0 lg:border-slate-200 lg:bg-transparent lg:last:border-b-0`}>
-      <h2 className="font-display text-lg font-bold">{title}</h2>
+    <section className={`${order} grid gap-3 rounded-card border-(length:--stroke-quiet) border-line bg-surface p-4 lg:order-none lg:rounded-none lg:border-x-0 lg:border-t-0 lg:bg-transparent lg:last:border-b-0`}>
+      <h2 className={`text-lg ${CARD_TITLE}`}>{title}</h2>
       {children}
     </section>
   );

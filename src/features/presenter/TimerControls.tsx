@@ -21,8 +21,12 @@ export function TimerControls({
   return (
     <div className="grid gap-3">
       {timer && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2">
-          <Countdown endsAtMs={timer.endsAtMs} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* La ficha la pone quien aloja el reloj (spec 8.4) y solo se pinta en el estado `ok`, cuando el reloj dibuja
+              nada más que la cifra: en los demás estados él mismo es la pastilla y la ficha sobraría alrededor. */}
+          <div className="inline-flex rounded-full border-(length:--stroke-quiet) border-transparent has-[[data-state=ok]]:border-line-strong has-[[data-state=ok]]:bg-surface-2">
+            <Countdown endsAtMs={timer.endsAtMs} />
+          </div>
           <Button variant="ghost" disabled={disabled} onClick={onStop}>
             Detener
           </Button>

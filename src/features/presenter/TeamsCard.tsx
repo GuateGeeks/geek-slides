@@ -74,7 +74,8 @@ export function TeamsCard({
           <ul className="grid gap-1">
             {teams.map((t, i) => (
               <li key={t.id} className="flex items-center gap-2 py-1">
-                <span aria-hidden="true" className="inline-block size-3.5 shrink-0 rounded-full border border-ink/40" style={{ backgroundColor: teamColor(i).bg }} />
+                {/* Sobre blanco el relleno del equipo no llega a 3:1: el límite lo da el contorno de 2 px en edge (spec 7.3). */}
+                <span aria-hidden="true" className="inline-block size-4 shrink-0 rounded-full border-2 border-edge" style={{ backgroundColor: teamColor(i).bg }} />
                 <span className="min-w-0 flex-1 break-words">Equipo {i + 1} · {t.name}:</span>{" "}
                 <span className="numerals text-lg font-bold">{sizes[t.id] ?? 0}</span>
               </li>
@@ -92,7 +93,7 @@ export function TeamsCard({
         </>
       ) : (
         <>
-          <p className="text-slate-700">
+          <p className="text-muted">
             Se repartirá al azar a todas las personas unidas en {teams.length} equipos. Quien entre después irá al equipo más pequeño.
           </p>
           <Button disabled={off} onClick={() => void form(false)} className="justify-self-start">

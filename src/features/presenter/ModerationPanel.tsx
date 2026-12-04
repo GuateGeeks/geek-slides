@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { isHttpsUrl, type PublicState, type ResponseRecord, type Team } from "@geek-slides/shared";
-import { Button } from "../../components/Button";
+import { Button, buttonClasses } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { callFunction } from "../../lib/callFunction";
 import { AppError } from "../../lib/errors";
@@ -8,8 +8,8 @@ import { teamColor } from "../../lib/teamColors";
 import { groupTexts, type TextRecord } from "./textGroups";
 
 type Decision = "approve" | "hide";
-const LINK_CLASS =
-  "inline-flex min-h-11 items-center rounded-lg border border-slate-400 bg-white px-4 py-2 font-semibold text-ink hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary";
+/** «Abrir»: un enlace con aspecto de tecla quieta, igual que las decisiones que lo acompañan. */
+const LINK_CLASS = buttonClasses("ghost");
 
 /**
  * Moderación de respuestas con texto (tipos moderados): las decisiones se aplican en el servidor y la lista se actualiza con el snapshot en vivo.
@@ -60,11 +60,12 @@ export function ModerationPanel({
       {rows.map((row) => {
         const team = teamOf(row.teamId);
         return (
-          <li key={row.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 rounded-lg border border-slate-300 bg-white p-3">
+          <li key={row.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 rounded-key border-(length:--stroke-quiet) border-line bg-surface p-3">
             <div className="grid min-w-0 flex-1 basis-56 gap-1">
               {team && (
-                <p className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                  <span aria-hidden="true" className="inline-block size-3 shrink-0 rounded-full border border-ink/40" style={{ backgroundColor: team.color }} />
+                <p className="flex items-center gap-2 text-sm font-semibold text-muted">
+                  {/* Sobre blanco el relleno del equipo no llega a 3:1: el límite lo da el contorno de 2 px en edge (spec 7.3). */}
+                  <span aria-hidden="true" className="inline-block size-4 shrink-0 rounded-full border-2 border-edge" style={{ backgroundColor: team.color }} />
                   {team.label}
                 </p>
               )}
@@ -100,7 +101,7 @@ export function ModerationPanel({
         {list(approved, [{ label: "Ocultar", decision: "hide" }])}
       </section>
       <details>
-        <summary className="numerals min-h-11 cursor-pointer py-2 font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-secondary">{`Ocultos (${hidden.length})`}</summary>
+        <summary className="numerals min-h-11 cursor-pointer rounded-lg py-2 font-bold focus-visible:focus-ring">{`Ocultos (${hidden.length})`}</summary>
         <div className="mt-2">{list(hidden, [{ label: "Aprobar", decision: "approve" }])}</div>
       </details>
     </div>

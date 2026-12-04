@@ -40,6 +40,35 @@ vi.mock("../../../src/features/sessions/useVersion", () => ({ useVersion: () => 
 let records: unknown[] = [];
 vi.mock("../../../src/features/presenter/useResponses", () => ({ useResponses: () => ({ records, error: responsesError, retry: retryResponses }) }));
 vi.mock("../../../src/features/presenter/usePresenceCount", () => ({ usePresenceCount: () => 2 }));
+// Los módulos nuevos importan `rtdb` (que inicializa Firebase al importarse): se simulan, igual que la presencia.
+vi.mock("../../../src/lib/serverClock", () => ({
+  serverNow: () => Date.now(),
+  isServerClockSettled: () => true,
+  isRealtimeConnected: () => true,
+  startServerClock: () => undefined,
+}));
+let quickCounts = { pregunta: 0, perdido: 2, listo: 1 };
+const quickCountsHook = vi.fn();
+vi.mock("../../../src/features/presenter/useQuickStatusCounts", () => ({
+  useQuickStatusCounts: (...a: unknown[]) => {
+    quickCountsHook(...a);
+    return quickCounts;
+  },
+}));
+const clearQuickStatus = vi.fn();
+const clearLiveNodes = vi.fn();
+vi.mock("../../../src/features/presenter/liveCleanup", () => ({
+  clearQuickStatus: (...a: unknown[]) => clearQuickStatus(...a),
+  clearLiveNodes: (...a: unknown[]) => clearLiveNodes(...a),
+}));
+// El medidor (y su pico) existe solo en el proyector: si el panel lo montara, este espía lo vería.
+const cheerMeterHook = vi.fn();
+vi.mock("../../../src/features/projector/useCheerMeter", () => ({
+  useCheerMeter: (...a: unknown[]) => {
+    cheerMeterHook(...a);
+    return null;
+  },
+}));
 let members: unknown[] = [];
 let quizResponses: unknown[] = [];
 const membersHook = vi.fn();
@@ -133,6 +162,12 @@ describe("ControlPage", () => {
     retrySession.mockReset();
     retryVersion.mockReset();
     retryResponses.mockReset();
+    quickCounts = { pregunta: 0, perdido: 2, listo: 1 };
+    quickCountsHook.mockReset();
+    clearQuickStatus.mockReset();
+    clearQuickStatus.mockResolvedValue(undefined);
+    clearLiveNodes.mockReset();
+    cheerMeterHook.mockReset();
     sessionHook = {
       session: { joinCode: "ABC234", presentationId: "p1", versionId: "v1", hostId: "u1" },
       error: null,
@@ -680,6 +715,416 @@ describe("ControlPage", () => {
         expect(screen.queryByRole("checkbox", { name: "Mostrar alias en la tabla del proyector" })).toBeNull();
         expect(membersHook).not.toHaveBeenCalledWith("S1", true);
       });
+    });
+  });
+
+  describe("panel de la Entrega 4", () => {
+    const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
+    const reactionsBox = () => screen.getByRole("checkbox", { name: "Reacciones en el proyector" }) as HTMLInputElement;
+    const cheerOn = () => ({ id: 3, endsAtMs: Date.now() + 60_000, totalSec: 10 });
+    const openActivity = {
+      currentSlideId: "s2",
+      horizontalIndex: 1,
+      activityId: "a1",
+      activity: { id: "a1", type: "multiple-choice", prompt: "¿Cuál prefieres?", config: mcInteraction.config, resultMode: "bar-chart" } as never,
+    };
+    const MOMENTS = ["Aplausómetro 10 s", "Aplausómetro 20 s", "Terminar ahora", "Quitar medidor", "Celebrar"];
+
+    it("casilla «Reacciones en el proyector»: marcada por defecto (también sin el campo), envía setReactions con el valor contrario, vale en la sala de espera y en vivo", async () => {
+      const u = setup();
+      expect(reactionsBox().checked).toBe(true);
+      expect(reactionsBox().disabled).toBe(false);
+      // Vive en la tarjeta de actividad, dentro de un <label>, junto a los otros interruptores.
+      expect(reactionsBox().closest("label")).not.toBeNull();
+      expect(reactionsBox().closest("label")!.parentElement).toBe(screen.getByLabelText("Resultados en vivo en el proyector").closest("label")!.parentElement);
+      await u.click(reactionsBox());
+      expect(callFunction).toHaveBeenLastCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, command: "setReactions", enabled: false });
+      cleanup();
+
+      // Un estado público escrito por la versión anterior no trae el campo: cuenta como encendidas.
+      const old: Partial<PublicState> = { ...base };
+      delete old.reactionsEnabled;
+      hookValue = { state: old as PublicState, connection: "live", error: null, retry: () => undefined };
+      const u2 = setup();
+      expect(reactionsBox().checked).toBe(true);
+      await u2.click(reactionsBox());
+      expect(callFunction).toHaveBeenLastCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, command: "setReactions", enabled: false });
+      cleanup();
+
+      show({ reactionsEnabled: false });
+      const u3 = setup();
+      expect(reactionsBox().checked).toBe(false);
+      await u3.click(reactionsBox());
+      expect(callFunction).toHaveBeenLastCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, command: "setReactions", enabled: true });
+      cleanup();
+
+      // En la sala de espera también se puede apagar antes de empezar.
+      callFunction.mockClear();
+      show({ status: "lobby", currentSlideId: null });
+      const u4 = setup();
+      expect(reactionsBox().checked).toBe(true);
+      expect(reactionsBox().disabled).toBe(false);
+      await u4.click(reactionsBox());
+      expect(callFunction).toHaveBeenCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, command: "setReactions", enabled: false });
+      cleanup();
+
+      // Finalizada: ya no hace nada.
+      show({ status: "ended" });
+      setup();
+      expect(reactionsBox().disabled).toBe(true);
+    });
+
+    it("«Momentos» y «Estado de la sala» solo se dibujan con la sesión en vivo", () => {
+      show({ horizontalIndex: 2, verticalIndex: 1 });
+      setup();
+      const heading = (name: string) => screen.getByRole("heading", { name });
+      const follows = (a: HTMLElement, b: HTMLElement) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+      // Dos tramos laterales, en este orden: tras «Cronómetro» y antes de «Slides».
+      expect(follows(heading("Cronómetro"), heading("Momentos"))).toBe(true);
+      expect(follows(heading("Momentos"), heading("Estado de la sala"))).toBe(true);
+      expect(follows(heading("Estado de la sala"), heading("Slides"))).toBe(true);
+      for (const name of MOMENTS) expect(button(name)).toBeTruthy();
+      const list = screen.getByRole("list", { name: "Estado de la sala" });
+      expect(within(list).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Tengo una pregunta: 0", "Me perdí: 2", "Listo: 1"]);
+      expect(button("Limpiar").disabled).toBe(false);
+      // Los conteos son los del slide que la sala está viendo.
+      expect(quickCountsHook).toHaveBeenLastCalledWith("S1", 2, 1, true);
+
+      for (const over of [{ status: "lobby" as const, currentSlideId: null }, { status: "ended" as const }]) {
+        cleanup();
+        quickCountsHook.mockClear();
+        show(over);
+        setup();
+        expect(screen.queryByRole("heading", { name: "Momentos" })).toBeNull();
+        expect(screen.queryByRole("heading", { name: "Estado de la sala" })).toBeNull();
+        expect(screen.queryByRole("list", { name: "Estado de la sala" })).toBeNull();
+        for (const name of [...MOMENTS, "Limpiar"]) expect(screen.queryByRole("button", { name })).toBeNull();
+        // Fuera del vivo el panel ni siquiera escucha el estado rápido.
+        expect(quickCountsHook).not.toHaveBeenCalled();
+      }
+    });
+
+    it("en pantalla estrecha van tras «Cronómetro»: cada tarjeta tiene un puesto propio y creciente", () => {
+      const ft = { id: "w1", type: "word-cloud", prompt: "Una palabra", config: { maxWords: 3, maxWordLength: 20 }, resultMode: "word-cloud", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null };
+      versionHook = {
+        version: { title: "Demo", slides: [...slides, { id: "s4", h: 3, v: 0, title: "Nube", notes: "Nota", interaction: ft } as unknown as Slide], settings: { teams: [{ id: "t1", name: "Jaguares", mission: "m1" }] } },
+        error: null,
+        retry: retryVersion,
+      };
+      sessionHook = { ...sessionHook, session: { ...(sessionHook.session as object), startedAtMs: Date.now() - 60_000 } };
+      records = [{ id: "r1", value: { words: ["agente"] }, moderation: "approved", updatedAtMs: 1, teamId: null }];
+      show({ currentSlideId: "s4", activityId: "w1", activityPhase: "open", activity: { id: "w1", type: "word-cloud", prompt: "Una palabra", config: ft.config, resultMode: "word-cloud" } as never });
+      setup();
+      const orderOf = (name: string) => {
+        const section = screen.getByRole("heading", { name }).closest("section")!;
+        const cls = section.className.split(" ").find((c) => /^order-\d+$/.test(c));
+        expect(section.className.split(" ")).toContain("lg:order-none");
+        return Number(cls?.slice("order-".length));
+      };
+      const names = ["Slide actual", "Notas privadas", "Nube de palabras", "Ritmo", "Cronómetro", "Momentos", "Estado de la sala", "Palabras recibidas", "Resultados (privados)", "Slides", "Equipos", "Código para unirse"];
+      const orders = names.map(orderOf);
+      expect(orders).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    });
+
+    it("desde el panel, cada control de «Momentos» llama a controlSession con su comando y la revisión actual", async () => {
+      show({ cheer: cheerOn() });
+      const u = setup();
+      const expected: [string, Record<string, unknown>][] = [
+        ["Aplausómetro 10 s", { command: "startCheer", seconds: 10 }],
+        ["Aplausómetro 20 s", { command: "startCheer", seconds: 20 }],
+        ["Terminar ahora", { command: "stopCheer" }],
+        ["Quitar medidor", { command: "clearCheer" }],
+        ["Celebrar", { command: "celebrate" }],
+      ];
+      for (const [name, command] of expected) {
+        await waitFor(() => expect(button(name).disabled).toBe(false));
+        await u.click(button(name));
+        expect(callFunction).toHaveBeenLastCalledWith("controlSession", { sessionId: "S1", expectedRevision: 4, ...command });
+      }
+      expect(callFunction).toHaveBeenCalledTimes(5);
+    });
+
+    it("«Momentos» usa la revisión que devolvió el comando anterior", async () => {
+      callFunction.mockResolvedValueOnce({ revision: 5, publicState: { ...base, revision: 5, cheer: { id: 5, endsAtMs: Date.now() + 10_000, totalSec: 10 } } });
+      const u = setup();
+      expect(button("Terminar ahora").disabled).toBe(true);
+      await u.click(button("Aplausómetro 10 s"));
+      // El estado devuelto trae la ronda: «Terminar ahora» se habilita y aparece la cuenta.
+      await waitFor(() => expect(button("Terminar ahora").disabled).toBe(false));
+      expect(screen.getByText(/^Quedan (9|10) s$/)).toBeTruthy();
+      await u.click(button("Terminar ahora"));
+      expect(callFunction).toHaveBeenLastCalledWith("controlSession", { sessionId: "S1", expectedRevision: 5, command: "stopCheer" });
+    });
+
+    it("«Aplausómetro 10 s» está deshabilitado con la actividad abierta", () => {
+      show({ ...openActivity, activityPhase: "open" });
+      setup();
+      expect(button("Aplausómetro 10 s").disabled).toBe(true);
+      expect(button("Aplausómetro 20 s").disabled).toBe(true);
+      // «Celebrar» vale en cualquier fase.
+      expect(button("Celebrar").disabled).toBe(false);
+      cleanup();
+      show({ ...openActivity, activityPhase: "closed" });
+      setup();
+      expect(button("Aplausómetro 10 s").disabled).toBe(false);
+      expect(button("Aplausómetro 20 s").disabled).toBe(false);
+    });
+
+    it("sin medidor, «Terminar ahora» y «Quitar medidor» están deshabilitados; con la ronda terminada solo queda «Quitar medidor»", () => {
+      setup();
+      expect(button("Terminar ahora").disabled).toBe(true);
+      expect(button("Quitar medidor").disabled).toBe(true);
+      cleanup();
+      show({ cheer: { id: 3, endsAtMs: Date.now() - 5_000, totalSec: 10 } });
+      setup();
+      expect(button("Terminar ahora").disabled).toBe(true);
+      expect(button("Quitar medidor").disabled).toBe(false);
+      expect(screen.getByText("Aplausómetro en pantalla")).toBeTruthy();
+    });
+
+    describe("limpieza final", () => {
+      it("limpieza final: al pasar a ended desde lobby o desde live se llama a clearLiveNodes(sessionId); también al resolverse con éxito el comando end, aunque la instantánea con ended aún no haya llegado; nunca al cargar una sesión ya finalizada", async () => {
+        // Desde el vivo, por una instantánea (otra pestaña finalizó la sesión).
+        setup();
+        expect(clearLiveNodes).not.toHaveBeenCalled();
+        act(() => pushSnapshot({ ...base, revision: 5, status: "ended" }));
+        expect(clearLiveNodes).toHaveBeenCalledTimes(1);
+        expect(clearLiveNodes).toHaveBeenCalledWith("S1");
+        // Las instantáneas siguientes de la sesión ya finalizada no vuelven a limpiar.
+        act(() => pushSnapshot({ ...base, revision: 6, status: "ended" }));
+        expect(clearLiveNodes).toHaveBeenCalledTimes(1);
+        cleanup();
+
+        // Desde la sala de espera.
+        clearLiveNodes.mockClear();
+        show({ status: "lobby", currentSlideId: null });
+        setup();
+        expect(clearLiveNodes).not.toHaveBeenCalled();
+        act(() => pushSnapshot({ ...base, revision: 5, status: "ended", currentSlideId: null }));
+        expect(clearLiveNodes).toHaveBeenCalledTimes(1);
+        expect(clearLiveNodes).toHaveBeenCalledWith("S1");
+        cleanup();
+
+        // El comando `end` tuvo éxito, pero ni la respuesta ni Firestore han traído aún el estado finalizado.
+        clearLiveNodes.mockClear();
+        show();
+        vi.spyOn(window, "confirm").mockReturnValue(true);
+        callFunction.mockResolvedValueOnce({ revision: 5 });
+        const u = setup();
+        await u.click(button("Finalizar"));
+        await waitFor(() => expect(clearLiveNodes).toHaveBeenCalledTimes(1));
+        expect(clearLiveNodes).toHaveBeenCalledWith("S1");
+        expect(document.querySelector("header [data-chip]")?.textContent).toBe("En vivo");
+        // Cuando por fin llega la instantánea, no se limpia otra vez.
+        act(() => pushSnapshot({ ...base, revision: 5, status: "ended" }));
+        expect(document.querySelector("header [data-chip]")?.textContent).toBe("Finalizada");
+        expect(clearLiveNodes).toHaveBeenCalledTimes(1);
+        cleanup();
+
+        // Cargar una sesión que ya estaba finalizada: la primera instantánea no cuenta.
+        clearLiveNodes.mockClear();
+        show({ status: "ended" });
+        setup();
+        act(() => pushSnapshot({ ...base, revision: 9, status: "ended" }));
+        expect(clearLiveNodes).not.toHaveBeenCalled();
+      });
+
+      it("el comando end que trae el estado finalizado en su respuesta limpia una sola vez", async () => {
+        vi.spyOn(window, "confirm").mockReturnValue(true);
+        callFunction.mockResolvedValueOnce({ revision: 5, publicState: { ...base, revision: 5, status: "ended" } });
+        const u = setup();
+        await u.click(button("Finalizar"));
+        await waitFor(() => expect(document.querySelector("header [data-chip]")?.textContent).toBe("Finalizada"));
+        expect(clearLiveNodes).toHaveBeenCalledTimes(1);
+        expect(clearLiveNodes).toHaveBeenCalledWith("S1");
+      });
+
+      it("no limpia si end falla, si se cancela la confirmación ni con otros comandos", async () => {
+        const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+        const u = setup();
+        await u.click(button("Finalizar"));
+        expect(clearLiveNodes).not.toHaveBeenCalled();
+        rejectWith = new AppError("REVISION_CONFLICT", { currentRevision: 6 });
+        await u.click(button("Finalizar"));
+        await screen.findByRole("alert");
+        expect(confirm).toHaveBeenCalledTimes(2);
+        rejectWith = null;
+        await u.click(button("Siguiente"));
+        await waitFor(() => expect(button("Siguiente").disabled).toBe(false));
+        await u.click(button("Celebrar"));
+        await waitFor(() => expect(button("Celebrar").disabled).toBe(false));
+        // Pasar de la sala de espera al vivo tampoco.
+        act(() => pushSnapshot({ ...base, revision: 7 }));
+        expect(clearLiveNodes).not.toHaveBeenCalled();
+      });
+    });
+
+    it("un fallo de «Limpiar» aparece en el ErrorBanner de fallos del panel", async () => {
+      clearQuickStatus.mockRejectedValueOnce(new Error("PERMISSION_DENIED"));
+      const u = setup();
+      expect(screen.queryByRole("alert")).toBeNull();
+      await u.click(button("Limpiar"));
+      expect(clearQuickStatus).toHaveBeenCalledWith("S1");
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).toBe(new AppError("UNAVAILABLE").message);
+      expect(alert.textContent).toBe(messageFor("UNAVAILABLE"));
+      // No es un comando de la sesión: no pasa por controlSession ni bloquea el resto del panel.
+      expect(callFunction).not.toHaveBeenCalled();
+      expect(button("Siguiente").disabled).toBe(false);
+      // Reintentar con éxito retira el aviso.
+      await waitFor(() => expect(button("Limpiar").disabled).toBe(false));
+      await u.click(button("Limpiar"));
+      await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+      expect(clearQuickStatus).toHaveBeenCalledTimes(2);
+    });
+
+    it("el panel no monta Geeky animado ni llama a useCheerMeter", () => {
+      for (const over of [{ cheer: cheerOn() }, { cheer: { id: 3, endsAtMs: Date.now() - 1_000, totalSec: 10 } }, { status: "lobby" as const, currentSlideId: null }, { status: "ended" as const }]) {
+        show(over);
+        setup();
+        expect(document.querySelector("[data-geeky]")).toBeNull();
+        expect(document.querySelector("[data-live]")).toBeNull();
+        expect(screen.queryByRole("meter")).toBeNull();
+        cleanup();
+      }
+      expect(cheerMeterHook).not.toHaveBeenCalled();
+    });
+
+    it("la isla «Slide actual» sigue siendo theme-dark con fondo canvas y cinta para el kicker", () => {
+      versionHook = {
+        version: { title: "Demo", slides: [{ id: "s1", h: 0, v: 0, title: "Intro", kicker: "Parte 1 · Arranque", interaction: null } as Slide, ...slides.slice(1)] },
+        error: null,
+        retry: retryVersion,
+      };
+      setup();
+      const island = screen.getByRole("region", { name: "Slide actual" });
+      const classes = island.className.split(" ");
+      expect(classes).toContain("theme-dark");
+      expect(classes).toContain("bg-canvas");
+      expect(classes).toContain("text-fg");
+      expect(island.className).not.toMatch(/\bbg-ink\b/);
+      const kicker = within(island).getByText("Parte 1 · Arranque");
+      expect(kicker.hasAttribute("data-ribbon")).toBe(true);
+      // El título sigue entero en su elemento y el contador «n de N» en la isla.
+      expect(within(island).getByText("Intro")).toBeTruthy();
+      expect(island.textContent).toContain("1 de 3");
+      // Sin kicker no hay cinta vacía.
+      cleanup();
+      versionHook = { version: { title: "Demo", slides }, error: null, retry: retryVersion };
+      setup();
+      expect(screen.getByRole("region", { name: "Slide actual" }).querySelector("[data-ribbon]")).toBeNull();
+    });
+
+    it("el reloj de la isla va en una ficha surface-2 con borde line-strong que solo se pinta en el estado ok", () => {
+      const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+      show({ ...openActivity, activityPhase: "open", activityEndsAtMs: 1_000_000 + 300_000 });
+      setup();
+      const island = screen.getByRole("region", { name: "Slide actual" });
+      const timer = within(island).getByRole("timer");
+      expect(timer.getAttribute("data-state")).toBe("ok");
+      const chip = timer.parentElement!;
+      expect(chip.className).toContain("has-[[data-state=ok]]:bg-surface-2");
+      expect(chip.className).toContain("has-[[data-state=ok]]:border-line-strong");
+      // Nada nuevo entra en role="timer": la etiqueta y la hora, como antes.
+      expect(timer.textContent).toBe("Actividad5:00");
+      now.mockRestore();
+    });
+
+    it("pastilla de estado: una ficha con el texto de cada estado", () => {
+      const chip = () => document.querySelector("header [data-chip]");
+      show({ status: "lobby", currentSlideId: null });
+      setup();
+      expect(chip()?.textContent).toBe("Sala de espera");
+      expect(chip()?.className).toContain("bg-surface-2");
+      cleanup();
+      show();
+      setup();
+      expect(chip()?.textContent).toBe("En vivo");
+      expect(chip()?.className).toContain("bg-success");
+      cleanup();
+      show({ status: "ended" });
+      setup();
+      expect(chip()?.textContent).toBe("Finalizada");
+      expect(chip()?.className).toContain("bg-inverse");
+    });
+
+    it("tarjeta de actividad: la acción siguiente es la única tecla primaria", () => {
+      const primary = (name: string) => button(name).className.split(" ").includes("bg-primary");
+      // Recién llegado al slide, cerrada y sin respuestas: toca abrir.
+      show({ ...openActivity, activityPhase: "closed" });
+      setup();
+      expect(primary("Abrir actividad")).toBe(true);
+      expect(primary("Publicar resultados")).toBe(false);
+      cleanup();
+      // Abierta: toca cerrar.
+      show({ ...openActivity, activityPhase: "open" });
+      setup();
+      expect(primary("Cerrar actividad")).toBe(true);
+      expect(primary("Publicar resultados")).toBe(false);
+      cleanup();
+      // Cerrada con respuestas: toca publicar.
+      records = [{ id: "r1", value: { optionIds: ["o1"] }, moderation: null, updatedAtMs: 1 }];
+      show({ ...openActivity, activityPhase: "closed" });
+      setup();
+      expect(primary("Publicar resultados")).toBe(true);
+      expect(primary("Abrir actividad")).toBe(false);
+      cleanup();
+      // Publicados: lo siguiente es «Siguiente», que ya es primaria en la isla.
+      show({ ...openActivity, activityPhase: "closed", resultsVisible: true });
+      setup();
+      expect(primary("Abrir actividad")).toBe(false);
+      expect(primary("Ocultar resultados")).toBe(false);
+      expect(primary("Actualizar resultados")).toBe(false);
+      expect(primary("Siguiente")).toBe(true);
+    });
+
+    it("«Conectados (aprox.)» sigue en un solo nodo de texto, dentro del tramo del código", () => {
+      setup();
+      const p = screen.getByText("Conectados (aprox.): 2");
+      expect(p.childNodes.length).toBe(1);
+      expect(p.closest("section")).toBe(screen.getByRole("heading", { name: "Código para unirse" }).closest("section"));
+    });
+
+    it("el código de unión no usa la fuente de los numerales (va en Atkinson 800)", () => {
+      setup();
+      const code = screen.getByLabelText("Código de la sesión");
+      const classes = code.className.split(" ");
+      expect(classes).toContain("font-sans");
+      expect(classes).toContain("font-extrabold");
+      expect(classes).not.toContain("numerals");
+    });
+
+    it("ninguna clase de la paleta por defecto queda en el panel", () => {
+      const tl = { id: "l1", type: "team-link", prompt: "Su póster", config: { noteMaxLength: 80 }, resultMode: "gallery", revealPolicy: "presenter-controlled", allowUpdate: false, timeLimitSeconds: null };
+      const teams = [{ id: "t1", name: "Jaguares", mission: "m1" }];
+      versionHook = {
+        version: { title: "Demo", slides: [...slides, { id: "s4", h: 3, v: 0, title: "Entrega", kicker: "Parte 2", notes: "Nota", plannedMinute: 1, timerSeconds: 60, interaction: tl } as unknown as Slide], settings: { teams } },
+        error: null,
+        retry: retryVersion,
+      };
+      sessionHook = { ...sessionHook, session: { ...(sessionHook.session as object), startedAtMs: Date.now() - 10 * 60_000, teamsFormed: true, teamSizes: { t1: 3 } } };
+      records = [{ id: "e1", value: { url: "https://canva.com/p", note: "Afiche" }, moderation: "pending", updatedAtMs: 3, teamId: "t1" }];
+      show({ currentSlideId: "s4", activityId: "l1", activityPhase: "open", timer: { endsAtMs: Date.now() + 30_000, totalSec: 60 }, cheer: cheerOn(), activity: { id: "l1", type: "team-link", prompt: "Su póster", config: tl.config, resultMode: "gallery" } as never });
+      const { container } = render(
+        <MemoryRouter initialEntries={["/control/S1"]}>
+          <Routes>
+            <Route path="/control/:sessionId" element={<ControlPage />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      const stale = [...container.querySelectorAll<HTMLElement>("[class]")]
+        .map((el) => el.getAttribute("class") ?? "")
+        .filter((cls) => /\b(?:slate|amber|red|emerald|violet|indigo)-\d{2,3}\b|\b(?:bg|ring|text|border)-white\b|ring-secondary|focus-visible:outline-none|\b(?:duration|delay)-\d+\b/.test(cls));
+      expect(stale).toEqual([]);
+      // Los puntos de equipo llevan el contorno de 2 px en edge (moderación y lista de equipos).
+      const moderation = screen.getByRole("heading", { name: "Entregas recibidas" }).closest("section")!;
+      const teamList = screen.getByRole("heading", { name: "Equipos" }).closest("section")!;
+      const dots = [moderation, teamList].map((part) => part.querySelector<HTMLElement>("span[aria-hidden='true'][style*='background-color']")!);
+      for (const dot of dots) {
+        expect(dot).not.toBeNull();
+        expect(dot.className.split(" ")).toContain("border-2");
+        expect(dot.className.split(" ")).toContain("border-edge");
+      }
     });
   });
 });
